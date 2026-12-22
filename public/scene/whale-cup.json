@@ -1,0 +1,28 @@
+{
+  "source": "Whale_Cup_Original_Texture.blend",
+  "sourceSha256": "c0966030cb5aecfe04b37b95f59601d384685d4dfc85f0b3b1626d16b01c864f",
+  "sourceObjects": 54,
+  "sourcePolygons": 841678,
+  "triangles": 64628,
+  "bytes": 1121424,
+  "dimensionsMetres": [
+    0.114505,
+    0.082779,
+    0.086221
+  ],
+  "colour": "Original artwork and procedural glaze baked to 4096px UV texture",
+  "sourceTextures": [
+    {
+      "name": "Cup_Original_Artwork_BaseColor_4K.png",
+      "size": [
+        4096,
+        2048
+      ]
+    }
+  ],
+  "compression": "KHR_draco_mesh_compression, self-hosted decoder",
+  "units": "metres",
+  "up": "Y",
+  "front": "+Z",
+  "sourceUnchanged": true
+}

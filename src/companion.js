@@ -1,0 +1,438 @@
+import * as T from 'three';
+import {seatedDrape} from './drape.js';
+import {seatedContacts} from './seat-contact.js';
+import {handContacts,handCupping} from './hands.js';
+import {actionDurations} from './director.js';
+import {buildDrinkMotion} from './drink-motion.js';
+import {bookGesture,pageTurn,readingBook,readingDuration,readingPose} from './reading-book.js';
+import {skinMaterial,hairFollowThrough,outfitMaterial} from './character-look.js';
+
+const V = (x,y,z)=>new T.Vector3(x,y,z);
+const smooth = T.MathUtils.smoothstep;
+const envelope = (t,start,peak,hold,end)=>smooth(t,start,peak)*(1-smooth(t,hold,end));
+const damp = (a,b,dt,rate)=>T.MathUtils.damp(a,b,rate,dt);
+export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry) {
+  const model=new T.Group();model.add(asset);
+  asset.rotation.y=-Math.PI/2;asset.updateMatrixWorld(true);
+  const bounds=new T.Box3().setFromObject(asset);
+  model.scale.setScalar(1.58/bounds.getSize(V(0,0,0)).y);
+  const bones={},morphs=[],eyeSurfaces=[];
+  const hair=hairFollowThrough();
+  asset.traverse(o=>{
+    if(o.isBone)bones[o.name.replace(/^mixamorig_?/,'')]=o;
+    if(!o.isMesh)return;
+    o.frustumCulled=false;
+    if(/^(EyeWhite_|Iris_)/.test(o.name)){
+      // The source blink lowers the eye surface without pulling it behind the lid.
+      // Recess both layers in bind space so head turns retain the same occlusion.
+      const geometry=o.geometry;
+      const recess=new Float32Array(geometry.attributes.position.count*3);
+      for(let i=0;i<recess.length;i+=3)recess[i]=-.0045;
+      const index=geometry.morphAttributes.position.length;
+      const channels={...o.morphTargetDictionary};
+      const weights=o.morphTargetInfluences.slice();
+      const correction=new T.BufferAttribute(recess,3);
+      correction.name='Interlude_eye_recess';
+      geometry.morphAttributes.position.push(correction);
+      if(geometry.morphAttributes.normal){
+        geometry.morphAttributes.normal.push(new T.BufferAttribute(new Float32Array(recess.length),3));
+      }
+      const gaze={};
+      if(o.name.startsWith('Iris_')){
+        for(const [name,axis,distance] of [['scan',2,.0007],['down',1,-.0005]]){
+          const offset=new Float32Array(recess.length);
+          for(let i=axis;i<offset.length;i+=3)offset[i]=distance;
+          gaze[name]=geometry.morphAttributes.position.length;
+          geometry.morphAttributes.position.push(new T.BufferAttribute(offset,3));
+          if(geometry.morphAttributes.normal){
+            geometry.morphAttributes.normal.push(new T.BufferAttribute(new Float32Array(recess.length),3));
+          }
+        }
+      }
+      o.updateMorphTargets();
+      o.morphTargetDictionary={...channels,Interlude_eye_recess:index};
+      weights.forEach((weight,i)=>{o.morphTargetInfluences[i]=weight});
+      eyeSurfaces.push({mesh:o,index,gaze});
+    }
+    if(o.morphTargetDictionary)morphs.push(o);
+    const adapt=mat=>{
+      if(/No duplicated mouth outline/.test(mat.name))return new T.MeshBasicMaterial({visible:false});
+      if(/Head_Skin|Hand_Skin|Arm_Skin/.test(mat.name))return skinMaterial(mat);
+      if(o.name==='Hair'||o.name==='Hair_Front')return hair.materialFor(o,mat);
+      if(/Iris|EyeWhite/.test(mat.name)){mat.alphaTest=.25;mat.transparent=false;mat.depthWrite=true;}
+      return outfitMaterial(mat);
+    };
+    o.material=Array.isArray(o.material)?o.material.map(adapt):adapt(o.material);
+  });
+  const at=b=>b.getWorldPosition(new T.Vector3());
+  model.updateMatrixWorld(true);
+  const drape=seatedDrape(asset,at(bones.Hips));
+  for(const [side,sign] of [['Left',1],['Right',-1]]){
+    const shoulder=bones[side+'Shoulder'];
+    shoulder.position.copy(shoulder.parent.worldToLocal(at(shoulder).add(V(sign*.050,0,0))));
+    shoulder.updateWorldMatrix(false,true);
+  }
+  for(const side of ['Left','Right'])bones[side+'HandThumb1'].scale.multiplyScalar(.80);
+  const contacts=handContacts(bones,keyboard,asset,roomGeometry);
+  const cupPalms=handCupping(asset,bones);
+  function aim(a,b,direction){
+    const joint=bones[a], child=bones[b]; if(!joint || !child)return;
+    const delta=new T.Quaternion().setFromUnitVectors(at(child).sub(at(joint)).normalize(),direction.normalize());
+    const parent=joint.parent.getWorldQuaternion(new T.Quaternion());
+    joint.quaternion.premultiply(parent.clone().invert().multiply(delta).multiply(parent));
+    joint.updateWorldMatrix(false,true);
+  }
+  // Pose against the modelled lounge chair. Camera-facing directions use metres, Y up.
+  for(const [side,sign] of [['Left',1],['Right',-1]]){
+    aim(side+'UpLeg',side+'Leg',V(sign*.16,-.095,1));
+    aim(side+'Leg',side+'Foot',V(sign*.07,-1,.12));
+    aim(side+'Foot',side+'ToeBase',V(0,-.1,1));
+  }
+  const hips=at(bones.Hips);
+  model.position.add(V(-.53-hips.x,.61-hips.y,-1.74-hips.z));
+  const base=new Map(Object.values(bones).map(j=>[j,j.quaternion.clone()]));
+  const holding=V(-.53,.871,-1.495);
+  const book=readingBook(),prop=book.binding;
+  prop.position.copy(holding);prop.rotation.x=-.66;
+  const group=new T.Group();group.add(model,prop);
+  const seatContact=seatedContacts(asset,group);
+  group.updateMatrixWorld(true);
+  let contour=null;
+  asset.traverse(o=>{if(o.name==='DeepSeek_mouth_contour')contour=o;if(o.isSkinnedMesh)o.skeleton.update()});
+  const lipBounds=new T.Box3(),lipVertex=new T.Vector3();
+  for(let i=0;i<contour.geometry.attributes.position.count;i++){
+    contour.getVertexPosition(i,lipVertex);
+    lipBounds.expandByPoint(bones.Head.worldToLocal(contour.localToWorld(lipVertex)));
+  }
+  const mouthLocal=lipBounds.getCenter(new T.Vector3());
+  const faceForwardLocal=V(0,0,1).applyQuaternion(bones.Head.getWorldQuaternion(new T.Quaternion()).invert());
+  const facing=V(0,0,1),headOrientation=new T.Quaternion(),seatOrientation=new T.Quaternion();
+  const worldUp=V(0,1,0),eyeTarget=new T.Vector3();
+  const pageHeadTarget=new T.Vector3();
+  const drink=buildDrinkMotion({bones,group,contacts,mouthLocal,faceForwardLocal,placements:cupPlacements??{
+    sofa:{position:[-.62,.568,-1.25],rotation:Math.PI},computer:{position:[.085,.7834,-5.005],rotation:0}
+  }});
+  const expression=(name,weight)=>{for(const mesh of morphs){const idx=mesh.morphTargetDictionary[name];if(idx!==undefined)mesh.morphTargetInfluences[idx]=weight}};
+  const running={time:0,start:-20,type:'read',priority:0,motion:true,focus:false,
+    nextBlink:2.7,blinkAt:-1,gaze:0,head:0,side:0,replies:0};
+  let seat, bookRest=0,bookDown=false,bookStart=0,actionEpoch=0;
+  let holdingForSeat=false, bookWait=null;
+  let typingTime=0,typingSpeed=1;
+  let readingTime=0,readingBlend=0,turnTime=null,spread=0,trackingBook=false;
+  let turnWait=null,turnComplete=null;
+  function finishTurn(){
+    if(turnTime!==null && turnTime>=pageTurn.release)spread++;
+    turnTime=null;readingTime=0;
+    book.update(spread,0);
+    const resolve=turnComplete;turnComplete=null;turnWait=null;resolve?.();
+  }
+  function setSeat(value){
+    if(value===seat)return;
+    actionEpoch++;
+    drink.reset();
+    hair.reset();
+    contacts.resetClearance();
+    seat=value;const atDesk=value==='computer';
+    if(turnTime!==null)finishTurn();
+    readingBlend=0;trackingBook=false;running.head=running.gaze=0;
+    typingTime=running.time;typingSpeed=1;
+    group.rotation.y=atDesk?Math.PI:0;
+    group.position.copy(atDesk?V(-.20,.668,-4.704).sub(V(-.53,.61,-1.74).applyAxisAngle(V(0,1,0),Math.PI)):V(.05,.045,.106));
+    for(const [joint,q] of base)joint.quaternion.copy(q);
+    drape(seat);seatContact.configure(seat);
+    prop.visible=!atDesk;bookRest=Number(bookDown&&!atDesk);
+    running.start=-20;running.priority=0;drink.configure(value);completeAction();
+  }
+  const durations=actionDurations;
+  let actionComplete=null;
+  function completeAction(){const complete=actionComplete;actionComplete=null;bookWait=null;complete?.()}
+  function whenSettled(){
+    if(drink.returning)return drink.whenDone();
+    if(turnTime!==null){
+      turnWait??=new Promise(resolve=>{turnComplete=resolve});
+      return turnWait;
+    }
+    return bookWait;
+  }
+  function cancelInteraction(){
+    actionEpoch++;
+    if(document.hidden&&turnTime!==null)finishTurn();
+    if(bookWait&&!document.hidden)return bookWait;
+    const recovery=drink.cancel(document.hidden);
+    if(document.hidden)bookRest=Number(bookDown);
+    if(!drink.active){completeAction();running.start=-20;running.priority=0}
+    return recovery;
+  }
+  function act(type,priority=3) {
+    if(type==='drink'&&!drink.ready)return false;
+    const movingBook=type==='bookDown'||type==='bookUp';
+    if(movingBook && (seat!=='sofa'||bookDown===(type==='bookDown')))return false;
+    const t=running.time-running.start;
+    if(t<(durations[running.type]??0) && (priority<running.priority || (t<.65 && type===running.type)))return false;
+    if(turnTime!==null||drink.returning||holdingForSeat)return false;
+    completeAction();
+    if(movingBook){
+      bookStart=bookRest;
+      bookDown=type==='bookDown';
+    }
+    Object.assign(running,{type,start:running.time,priority,replies:running.replies+1});
+    if(type==='drink')drink.start();
+    if(movingBook)bookWait=new Promise(resolve=>{actionComplete=resolve});
+    return true;
+  }
+  async function perform(type){
+    const epoch=actionEpoch;
+    const settled=whenSettled();
+    if(settled)await settled;
+    if(epoch!==actionEpoch)return false;
+    if(!durations[type] || !act(type))return Promise.resolve(false);
+    return bookWait??new Promise(resolve=>{actionComplete=resolve});
+  }
+  const limbs=Object.fromEntries(['Left','Right'].map(side=>[side,Object.entries(bones).filter(([name])=>name.startsWith(side) && /Arm|Hand/.test(name))]));
+  let jaw=0;
+  function update(dt, amplitude=0) {
+    running.time+=dt;const now=running.time;
+    const t=now-running.start, dur=durations[running.type]??0;
+    const phase=drink.advance(dt);
+    cupPalms(phase);
+    const live=drink.active||(running.type!=='drink'&&t<dur),action=drink.active?'drink':live?running.type:'read';
+    const movingBook=action==='bookDown'||action==='bookUp';
+    const w=live?envelope(t,.16,.82,dur-.83,dur):0;
+    const energy=running.motion?1:.28;
+    const desk=seat==='computer';
+    const deskDrink=desk&&drink.active;
+    const h=bones.Head,sp=bones.Spine2;
+    h.quaternion.copy(base.get(h));sp.quaternion.copy(base.get(sp));
+    running.gaze=damp(running.gaze,live?1:0,dt,15);
+    running.head=damp(running.head,live && !drink.active && !movingBook && t>.10 && t<dur-.38?1:0,dt,5.4);
+    const quiet=running.motion?1:0;
+    const reading=!desk&&!live&&running.motion&&!bookDown;
+    readingBlend=damp(readingBlend,Number(reading),dt,10);
+    const readFor=readingDuration(spread);
+    if(turnTime!==null){
+      turnTime+=dt;
+      if(turnTime>=pageTurn.end)finishTurn();
+    }else if(reading&&!holdingForSeat){
+      readingTime=Math.min(readFor,readingTime+dt);
+      if(readingTime>=readFor)turnTime=0;
+    }
+    const pagePose=readingPose(readingTime,turnTime,readingDuration(spread));
+    const bookMove=movingBook?bookGesture(t,dur,action==='bookDown',bookStart):null;
+    const breath=Math.sin(now*1.39+.21*Math.sin(now*.39));
+    const shift=(Math.sin(now*.32)+.47*Math.sin(now*.59+.8))*.5;
+    const idleSway=shift*.035*quiet;
+    const lower=bones.Spine;
+    lower.quaternion.copy(base.get(lower));
+    lower.rotation.x+=(desk?.10:-.055)+(.018*breath+.031*shift)*quiet;
+    if(bookMove)lower.rotation.x+=.043*bookMove.follow;
+    const stretch=action==='stretch'?envelope(t,.18,1.42,dur-1.35,dur-.18)*energy:0;
+    lower.rotation.z+=.031*shift*quiet+.105*stretch;
+    if(desk){
+      // Roll forward from the waist so the shoulder can follow the hand to the far row.
+      const axis=V(1,0,0).applyQuaternion(group.quaternion)
+        .applyQuaternion(lower.parent.getWorldQuaternion(new T.Quaternion()).invert());
+      const deskLean=deskDrink?.235+.045*phase.lean+.025*phase.carry:.235*(1-.70*w);
+      lower.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(axis,deskLean));
+    }
+    if(drink.active&&!desk){
+      const axis=V(1,0,0).applyQuaternion(group.quaternion)
+        .applyQuaternion(lower.parent.getWorldQuaternion(new T.Quaternion()).invert());
+      lower.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(axis,.59*phase.lean+.12*phase.carry));
+    }
+    sp.rotation.z+=.072*stretch;
+    sp.rotation.x-=.062*stretch;
+    sp.rotation.x+=(desk?.075:.048)+(.019*breath+.018*shift)*quiet;
+    sp.rotation.y+=shift*.055*quiet;
+    const slowBreath=action==='breathe'?Math.sin(Math.PI*T.MathUtils.clamp((t-.6)/5.9,0,1))*w:0;
+    sp.rotation.x-=.032*slowBreath;
+    for(const [side,sign] of [['Left',1],['Right',-1]]){
+      const shoulder=bones[side+'Shoulder'];
+      shoulder.quaternion.copy(base.get(shoulder));
+      shoulder.rotation.z+=sign*(.035+.015*breath*quiet+.021*slowBreath);
+    }
+    h.rotation.x+=(desk?.08:.24)*(1-running.head)+(.11*Math.sin(t*6.4)*w*(action==='nod'))*energy;
+    h.rotation.y+=-.09*(1-running.head)+(desk?-.58:.34)*running.head+Math.sin(now*.30)*.018*quiet;
+    h.rotation.z+=idleSway+(action==='cheer'?.027*w:0);
+    if(action==='cheer')h.rotation.x+=.038*envelope(t,.87,1.10,1.16,1.52)*energy;
+    if(action==='lookOutside'){
+      h.rotation.y+=(desk?-.40:-.34)*w;
+      h.rotation.x-=.055*w;
+      sp.rotation.y-=.045*w;
+    }
+    if(action==='listen')h.rotation.z+=.075*w;
+    if(deskDrink){
+      // Look down to the actual placement before either reach, then lift the chin at the rim.
+      const eyeLine=at(bones.LeftEye).lerp(at(bones.RightEye),.5);
+      const target=drink.homePosition.clone().sub(eyeLine);target.y+=.055;
+      const forward=faceForwardLocal.clone().applyQuaternion(h.getWorldQuaternion(headOrientation));
+      const yaw=Math.atan2(forward.x,forward.z),pitch=Math.asin(T.MathUtils.clamp(forward.y,-1,1));
+      const turn=Math.atan2(target.x,target.z)-yaw;
+      const glance=Math.max(phase.lean,.58*phase.book*(1-phase.carry));
+      const azimuth=yaw+T.MathUtils.clamp(Math.atan2(Math.sin(turn),Math.cos(turn)),-.42,.42)*glance;
+      const elevation=pitch+T.MathUtils.clamp(Math.atan2(target.y,Math.hypot(target.x,target.z))-pitch,-.48,.12)*glance+.08*phase.sip;
+      const direction=V(Math.sin(azimuth)*Math.cos(elevation),Math.sin(elevation),Math.cos(azimuth)*Math.cos(elevation));
+      const delta=new T.Quaternion().setFromUnitVectors(forward,direction);
+      const parent=h.parent.getWorldQuaternion(new T.Quaternion());
+      h.quaternion.premultiply(parent.clone().invert().multiply(delta).multiply(parent));
+    }else if(drink.active){
+      h.rotation.x+=.22*phase.lean-.095*phase.sip;
+      h.rotation.y+=-.48*phase.lean-.07*phase.sip;
+    }
+    if(now>=running.nextBlink){running.blinkAt=now;running.nextBlink=now+2.7+Math.random()*4.4;}
+    const blink=quiet*envelope(now-running.blinkAt,0,.075,.10,.235);
+    const restful=(action==='breathe'?.40:action==='listen'?.22:0)*w+.37*phase.sip;
+    const eyeClosure=Math.max(blink,restful);
+    const gazeFreedom=1-smooth(eyeClosure,.05,.78);
+    for(const eye of ['LeftEye','RightEye']){
+      // These imported pivots have different local axes from the head. Keep their
+      // bind orientation and scan with small iris offsets inside the eye opening.
+      const j=bones[eye];if(j)j.quaternion.copy(base.get(j));
+    }
+    // A book already on the lap stays there through gestures and drinking.
+    let resting=0;
+    if(bookMove){
+      resting=bookMove.rest;
+    }else if(!desk){
+      if(bookDown||action==='cheer')resting=1;
+      else if(drink.active)resting=phase.book;
+      else if(action==='stretch')resting=envelope(t,0,.63,dur-.68,dur);
+    }
+    bookRest=bookMove?resting:damp(bookRest,resting,dt,22);
+    const lapHandRest=bookMove?.relax??(bookDown?1:0);
+    prop.position.copy(holding);
+    prop.position.y+=.006*breath*quiet*(1-bookRest)-.207*bookRest;
+    const turnLift=turnTime===null?0:envelope(turnTime,.07,.57,1.44,pageTurn.end);
+    prop.position.z+=.016*turnLift-.027*bookRest;
+    prop.rotation.x=T.MathUtils.lerp(-.71+.014*breath*quiet+.19*turnLift,.32,bookRest);
+    prop.rotation.z=.018*shift*quiet*(1-bookRest);
+    if(bookMove){
+      prop.position.z+=.018*bookMove.arc;
+      prop.rotation.z+=.042*bookMove.arc;
+    }
+    prop.updateWorldMatrix(true,false);
+    const bookAttention=Math.max(readingBlend,bookMove?.look??0);
+    if(bookAttention>.001){
+      prop.localToWorld(eyeTarget.copy(pagePose.gaze).lerp(V(0,.02,.025),bookMove?.look??0));
+      if(trackingBook)pageHeadTarget.lerp(eyeTarget,1-Math.exp(-dt*7));
+      else pageHeadTarget.copy(eyeTarget);
+      const eyeLine=at(bones.LeftEye).lerp(at(bones.RightEye),.5);
+      const forward=faceForwardLocal.clone().applyQuaternion(h.getWorldQuaternion(headOrientation));
+      const target=pageHeadTarget.clone().sub(eyeLine).normalize();
+      const yaw=Math.atan2(forward.x,forward.z);
+      const pitch=Math.asin(T.MathUtils.clamp(forward.y,-1,1));
+      const turn=Math.atan2(target.x,target.z)-yaw;
+      const azimuth=yaw+T.MathUtils.clamp(Math.atan2(Math.sin(turn),Math.cos(turn))*.52,-.21,.21)*bookAttention;
+      const elevation=pitch+T.MathUtils.clamp((Math.asin(T.MathUtils.clamp(target.y,-1,1))-pitch)*.48,-.23,.12)*bookAttention;
+      const direction=V(Math.sin(azimuth)*Math.cos(elevation),Math.sin(elevation),Math.cos(azimuth)*Math.cos(elevation));
+      const delta=new T.Quaternion().setFromUnitVectors(forward,direction);
+      const parent=h.parent.getWorldQuaternion(new T.Quaternion());
+      h.quaternion.premultiply(parent.clone().invert().multiply(delta).multiply(parent));
+    }
+    trackingBook=bookAttention>.001;
+    // Measure in seat space so switching between opposing camera angles never swings the hair.
+    h.getWorldQuaternion(headOrientation);
+    group.getWorldQuaternion(seatOrientation);
+    const forward=facing.copy(faceForwardLocal).applyQuaternion(headOrientation);
+    const right=bookAttention>.001?forward.clone().cross(worldUp).normalize():null;
+    const up=right?.clone().cross(forward);
+    forward.applyQuaternion(seatOrientation.invert());
+    hair.update(forward,dt,running.motion);
+    book.update(spread,pagePose.progress);
+    drink.worldPose();
+    if(desk){
+      // Coast to rest on the current phrase; restart the same beat once the hand returns.
+      const speed=deskDrink?1-phase.book:1;
+      const previousSpeed=typingSpeed;
+      typingSpeed=damp(typingSpeed,speed,dt,12);
+      typingTime+=dt*(previousSpeed+typingSpeed)*.5;
+    }
+    for(const [side,k] of [['Left',1],['Right',-1]]){
+      const limb=limbs[side];
+      const cheering=action==='cheer';
+      let lift=0;
+      if(action==='stretch')lift=(desk?w:envelope(t,.69,1.32,dur-1.39,dur-.70))*energy;
+      else if(side==='Right'&&action==='wave')lift=w*energy;
+      else if(cheering)lift=envelope(t,.72,1.22,dur-1.05,dur-.32)*energy
+        *(desk?1:T.MathUtils.smoothstep(bookRest,.90,.99));
+      for(const [,joint] of limb)joint.quaternion.copy(base.get(joint));
+      let gestures;
+      if(lift>0&&!cheering){
+        contacts.gesture(side,k,action,t,group.quaternion);
+        gestures=limb.map(([,joint])=>joint.quaternion.clone());
+        for(const [,joint] of limb)joint.quaternion.copy(base.get(joint));
+      }
+      if(desk)contacts.keyboard(side,k,typingTime,quiet);
+      else contacts.reading(side,k,prop,lapHandRest,group.quaternion);
+      if(!desk&&side==='Right'&&pagePose.hand>0){
+        const corner=book.corner(pagePose.gripProgress);
+        contacts.turnPage(prop,corner,pagePose.hand,pagePose.pinch,pagePose.withdraw);
+      }
+      if(gestures){
+        limb.forEach(([,joint],i)=>joint.quaternion.slerp(gestures[i],lift));
+        if(desk)contacts.clearKeyboard(side,k,lift);
+      }
+      if(cheering&&lift>0){
+        const grip=T.MathUtils.smoothstep(lift,.20,.68);
+        contacts.cheer(side,t,group.quaternion,lift,grip,desk);
+      }
+      if(drink.active)drink.applyHand(side);
+      const cupContact=side==='Right'?phase.reach:phase.support;
+      const reachingFromBook=!desk&&side==='Right'&&cupContact>0&&cupContact<1;
+      if(!desk&&!reachingFromBook&&!cheering)contacts.leaveBook(side,prop,Math.max(lift,cupContact));
+      const bookContact=desk?0:(1-lift)*(1-cupContact);
+      const typingContact=desk?.85*(1-lift)*(1-cupContact):0;
+      contacts.clearBody(side,dt,Math.max(bookContact,cupContact,typingContact),reachingFromBook?cupContact:0,cheering?lift:0);
+      if(reachingFromBook)contacts.relaxCupApproach(side,cupContact);
+    }
+    contacts.resolveBody(desk&&phase.reach<.001&&phase.support<.001);seatContact.update();
+    for(const {mesh,index,gaze} of eyeSurfaces){
+      mesh.morphTargetInfluences[index]=smooth(eyeClosure,.18,.86);
+      if(gaze.scan!==undefined){
+        const scan=Math.tanh(3*Math.sin(now*(desk?1.42:.71)))*(1-running.gaze)*quiet;
+        const down=Math.max(1-running.gaze,phase.lean,.64*phase.sip);
+        let horizontal=scan,vertical=down;
+        if(right){
+          const eye=bones[mesh.name.endsWith('_L')?'LeftEye':'RightEye'];
+          const direction=eyeTarget.clone().sub(at(eye)).normalize();
+          const pageScan=T.MathUtils.clamp(direction.dot(right)*4,-1.25,1.25);
+          const pageDown=T.MathUtils.clamp(-direction.dot(up)*2.7,-.28,1.35);
+          horizontal=T.MathUtils.lerp(scan,pageScan,bookAttention);
+          vertical=T.MathUtils.lerp(down,pageDown,bookAttention);
+        }
+        mesh.morphTargetInfluences[gaze.scan]=horizontal*gazeFreedom;
+        mesh.morphTargetInfluences[gaze.down]=vertical*gazeFreedom;
+      }
+    }
+    expression('QC_mix_blink_l',eyeClosure);expression('QC_mix_blink_r',eyeClosure);
+    expression('QC_mix_smile_l',.23*w);expression('QC_mix_smile_r',.25*w);
+    const thought=quiet*(1-running.gaze)*smooth(Math.sin(now*.36+.9),.35,.99);
+    const warmth=(action==='cheer'?.68:action==='wave'?.54:.25)*w;
+    expression('QC_serious',thought*(desk?.19:.10));
+    expression('QC_brow_down',thought*.16);
+    expression('QC_brow_smile',warmth*.82+.07*(1-thought));
+    expression('OD_corner_up',warmth+.07*(1-thought));
+    expression('OD_smile',warmth*.30);
+    jaw=damp(jaw,amplitude,dt,amplitude>jaw?28:18);
+    expression('OD_aa',jaw*(1-phase.sip));
+    expression('OD_ou',.22*phase.sip);
+    if(!live){running.priority=0;completeAction()}
+  }
+  return {group,model,bones,act,perform,cancelInteraction,whenSettled,update,setSeat,state:running,drink,
+    holdForSeat(value){holdingForSeat=value},
+    get turningPage(){return turnTime!==null},
+    get bookDown(){return bookDown},
+    seekDrink(seconds){
+      drink.reset();hair.reset();contacts.resetClearance();completeAction();
+      Object.assign(running,{start:-20,time:0,priority:0,head:0,gaze:0,nextBlink:Infinity,blinkAt:-1});
+      jaw=0;bookRest=0;bookDown=false;typingTime=0;typingSpeed=1;
+      finishTurn();spread=0;readingBlend=0;
+      update(1/60,0);act('drink',99);
+      const steps=Math.floor(seconds*60);
+      for(let i=0;i<steps;i++)update(1/60,0);
+      if(seconds-steps/60>1e-8)update(seconds-steps/60,0);
+      running.nextBlink=running.time+2.7;
+    },
+    inspect(){return {seat,...drink.inspect(),reading:{time:readingTime,turn:turnTime,spread,bookRest,bookDown,action:running.type,elapsed:running.time-running.start},
+      bones:Object.fromEntries(['Head','RightArm','RightForeArm','RightHand','RightHandMiddle1','LeftHand'].map(n=>[n,at(bones[n]).toArray()]))}}
+  };
+}

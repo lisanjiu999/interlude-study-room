@@ -1,0 +1,9 @@
+{
+  "fixtures": [
+    { "name": "Lounge", "position": [-1.12, 2.083, -2.37] },
+    { "name": "Desk", "position": [-1.12, 2.083, -3.91] }
+  ],
+  "diameter": 0.423,
+  "color": [1, 0.89, 0.75],
+  "watts": 66
+}

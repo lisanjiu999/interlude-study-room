@@ -1,0 +1,11 @@
+node_modules/
+dist/
+tmp/
+output/
+__pycache__/
+
+# Local tooling and OS files
+.env
+.env.*
+.DS_Store
+Thumbs.db

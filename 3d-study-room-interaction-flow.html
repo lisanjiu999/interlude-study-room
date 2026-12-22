@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D自习室摄像头交互流程图</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js" integrity="sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2" crossorigin="anonymous"></script>
+    <style>
+        :root {
+            color-scheme: light;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+        .section {
+            margin-bottom: 50px;
+        }
+        .section h2 {
+            color: #764ba2;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+            margin-bottom: 25px;
+        }
+        .mermaid {
+            background: #fafafa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        .feature-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .feature-card h3 {
+            margin-top: 0;
+            font-size: 1.3em;
+            border-bottom: 2px solid rgba(255,255,255,0.3);
+            padding-bottom: 10px;
+        }
+        .feature-card ul {
+            margin: 15px 0;
+            padding-left: 20px;
+        }
+        .feature-card li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+        .note {
+            background: #fff3cd;
+            border-left: 5px solid #ffc107;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .note strong {
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎓 3D自习室摄像头交互流程图</h1>
+        <p class="subtitle">AI驱动的智能学习伙伴系统</p>
+
+        <div class="section">
+            <h2>📊 核心系统架构流程</h2>
+            <pre class="mermaid">
+graph TB
+    Start[用户进入3D自习室] --> CameraCheck{摄像头权限}
+    CameraCheck -->|授权| InitCamera[初始化摄像头]
+    CameraCheck -->|拒绝| ManualMode[手动模式]
+
+    InitCamera --> AIEngine[AI识别引擎启动]
+    AIEngine --> Monitor[实时监控循环]
+
+    Monitor --> Detect1[姿态识别]
+    Monitor --> Detect2[物体识别]
+    Monitor --> Detect3[表情识别]
+    Monitor --> Detect4[手势识别]
+
+    Detect1 --> Analysis[行为分析]
+    Detect2 --> Analysis
+    Detect3 --> Analysis
+    Detect4 --> Analysis
+
+    Analysis --> Decision{识别结果}
+
+    Decision -->|学习状态| Learning[专注学习模式]
+    Decision -->|分心行为| Distract[分心处理流程]
+    Decision -->|疲劳状态| Tired[疲劳关怀流程]
+    Decision -->|互动动作| Interact[同步互动流程]
+
+    Learning --> Avatar1[小人安静学习]
+    Distract --> Avatar2[小人提醒动作]
+    Tired --> Avatar3[小人关怀动作]
+    Interact --> Avatar4[小人镜像动作]
+
+    Avatar1 --> Monitor
+    Avatar2 --> Monitor
+    Avatar3 --> Monitor
+    Avatar4 --> Monitor
+
+    ManualMode --> ManualControl[用户手动切换状态]
+    ManualControl --> Avatar5[小人响应手动指令]
+    Avatar5 --> ManualControl
+
+    style Start fill:#667eea,color:#fff
+    style AIEngine fill:#764ba2,color:#fff
+    style Decision fill:#ffc107,color:#000
+    style Learning fill:#28a745,color:#fff
+    style Distract fill:#dc3545,color:#fff
+    style Tired fill:#fd7e14,color:#fff
+    style Interact fill:#17a2b8,color:#fff
+            </pre>
+        </div>
+
+        <div class="section">
+            <h2>🚨 分心检测与分级响应流程</h2>
+            <pre class="mermaid">
+graph LR
+    A[检测到分心行为] --> B{识别类型}
+
+    B -->|玩手机| C[手机检测]
+    B -->|长时间不动| D[离开检测]
+    B -->|视线偏离| E[注意力检测]
+
+    C --> F{分心次数}
+    E --> F
+
+    F -->|第1次| G1[轻度提醒]
+    F -->|第2次| G2[中度警告]
+    F -->|第3次及以上| G3[强度督促]
+
+    G1 --> H1[小人抬头看向用户<br/>做嘘手势]
+    G2 --> H2[小人走近敲桌子<br/>语音提醒]
+    G3 --> H3[小人举牌显示摸鱼时长<br/>房间灯光变暗]
+
+    D --> I{离开时长}
+    I -->|5-15分钟| J1[小人继续学习<br/>等待用户]
+    I -->|15-30分钟| J2[小人进入休息状态]
+    I -->|超过30分钟| J3[小人进入待机<br/>暂停计时]
+
+    H1 --> K[记录行为数据]
+    H2 --> K
+    H3 --> K
+    J1 --> K
+    J2 --> K
+    J3 --> K
+
+    K --> L[更新学习报告]
+
+    style A fill:#dc3545,color:#fff
+    style G3 fill:#bd2130,color:#fff
+    style L fill:#28a745,color:#fff
+            </pre>
+        </div>
+
+        <div class="section">
+            <h2>💧 同步互动行为流程（镜像陪伴）</h2>
+            <pre class="mermaid">
+graph TB
+    Start[检测用户动作] --> Action{动作类型}
+
+    Action -->|喝水| A1[识别水杯/饮料]
+    Action -->|吃东西| A2[识别食物]
+    Action -->|伸懒腰| A3[姿态识别]
+    Action -->|打哈欠| A4[表情识别]
+    Action -->|托腮发呆| A5[姿态识别]
+    Action -->|手势| A6[手势识别]
+
+    A1 --> B1[小人拿起水杯<br/>喝水动画]
+    B1 --> C1[语音: 多喝水对身体好]
+
+    A2 --> B2[小人拿出零食<br/>吃东西动画]
+    B2 --> C2[语音: 看起来很好吃呀]
+
+    A3 --> B3[小人同步伸懒腰]
+    B3 --> C3[语音: 一起放松一下]
+
+    A4 --> B4[小人打哈欠]
+    B4 --> C4[提示: 要不要休息一下?]
+    C4 --> D4{用户选择}
+    D4 -->|休息| E4[进入休息模式<br/>番茄钟暂停]
+    D4 -->|继续| F4[小人鼓励<br/>继续学习]
+
+    A5 --> B5[小人也发呆]
+    B5 --> Wait[等待3秒]
+    Wait --> C5[语音: 遇到难题了吗?]
+    C5 --> D5{提供帮助选项}
+    D5 -->|需要提示| E5[显示学习提示]
+    D5 -->|休息一下| E4
+    D5 -->|没事| F5[小人继续陪伴]
+
+    A6 --> B6{识别手势}
+    B6 -->|比心| C6[小人回比心]
+    B6 -->|挥手| C7[小人挥手]
+    B6 -->|加油| C8[小人打气动画]
+
+    C1 --> Record[记录互动数据]
+    C2 --> Record
+    C3 --> Record
+    E4 --> Record
+    F4 --> Record
+    E5 --> Record
+    F5 --> Record
+    C6 --> Record
+    C7 --> Record
+    C8 --> Record
+
+    Record --> UpdateEmotion[更新小人情绪值]
+    UpdateEmotion --> End[继续监控]
+
+    style Start fill:#17a2b8,color:#fff
+    style Record fill:#28a745,color:#fff
+    style UpdateEmotion fill:#ffc107,color:#000
+            </pre>
+        </div>
+
+        <div class="section">
+            <h2>😴 疲劳检测与关怀流程</h2>
+            <pre class="mermaid">
+graph TB
+    Monitor[持续监控用户状态] --> Check{疲劳信号}
+
+    Check -->|揉眼睛| T1[疲劳等级+1]
+    Check -->|趴桌子| T2[疲劳等级+2]
+    Check -->|频繁打哈欠| T3[疲劳等级+1]
+    Check -->|持续时长>90分钟| T4[疲劳等级+1]
+
+    T1 --> Level{疲劳等级}
+    T2 --> Level
+    T3 --> Level
+    T4 --> Level
+
+    Level -->|等级1-2| L1[轻度提醒]
+    Level -->|等级3-4| L2[建议休息]
+    Level -->|等级5+| L3[强烈建议休息]
+
+    L1 --> A1[小人: 注意休息眼睛哦]
+    L1 --> A2[房间光线微调]
+
+    L2 --> B1[小人站起来伸展]
+    B1 --> B2[语音: 一起休息一下?]
+    B2 --> B3[显示伸展运动动画]
+    B3 --> Choice1{用户响应}
+
+    L3 --> C1[小人走到面前]
+    C1 --> C2[语音: 该休息了!]
+    C2 --> C3[强制进入休息模式]
+    C3 --> C4[播放放松音乐<br/>显示休息倒计时]
+
+    Choice1 -->|跟随运动| D1[记录完成休息]
+    Choice1 -->|忽略| D2[继续监控<br/>15分钟后再次提醒]
+
+    C4 --> D3[休息结束]
+    D3 --> D4[小人: 休息好了继续加油!]
+
+    A1 --> Reset1[疲劳等级-1]
+    A2 --> Reset1
+    D1 --> Reset2[疲劳等级清零]
+    D2 --> Monitor
+    D4 --> Reset2
+
+    Reset1 --> Monitor
+    Reset2 --> Monitor
+
+    style Monitor fill:#17a2b8,color:#fff
+    style L3 fill:#dc3545,color:#fff
+    style Reset2 fill:#28a745,color:#fff
+            </pre>
+        </div>
+
+        <div class="section">
+            <h2>🎯 功能特性总览</h2>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <h3>🤖 AI识别能力</h3>
+                    <ul>
+                        <li>姿态识别：坐姿、站立、离开</li>
+                        <li>物体识别：手机、书本、水杯</li>
+                        <li>表情识别：专注、疲惫、开心</li>
+                        <li>手势识别：比心、挥手、加油</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <h3>👤 小人行为系统</h3>
+                    <ul>
+                        <li>8种基础动作：学习、喝水、吃东西、伸懒腰等</li>
+                        <li>3种性格模式：严格型、温柔型、平衡型</li>
+                        <li>情绪系统：根据互动频率调整亲密度</li>
+                        <li>语音反馈：50+条情景化语音</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <h3>🔒 隐私保护</h3>
+                    <ul>
+                        <li>本地AI处理：不上传视频流</li>
+                        <li>骨架识别模式：只识别动作骨架</li>
+                        <li>随时关闭：一键切换手动模式</li>
+                        <li>数据透明：显示正在检测的内容</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <h3>📊 数据统计</h3>
+                    <ul>
+                        <li>专注时长记录</li>
+                        <li>分心次数与类型分析</li>
+                        <li>休息频率建议</li>
+                        <li>互动行为统计</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="note">
+            <strong>💡 技术实现建议：</strong>
+            <ul style="margin: 10px 0; padding-left: 20px;">
+                <li><strong>前端：</strong> Three.js (3D渲染) + MediaPipe (姿态识别) + TensorFlow.js (物体/表情识别)</li>
+                <li><strong>性能：</strong> 识别频率10-15 FPS，响应延迟<100ms，CPU占用<20%</li>
+                <li><strong>兼容性：</strong> 支持Chrome/Edge/Safari，桌面端优先，移动端简化版</li>
+                <li><strong>降级方案：</strong> 低配设备自动关闭AI识别，改用手动模式</li>
+            </ul>
+        </div>
+
+        <div style="text-align: center; margin-top: 50px; color: #666; font-size: 0.9em;">
+            <p>Created with ❤️ for 3D Study Room Project</p>
+        </div>
+    </div>
+
+    <script>
+        mermaid.initialize({
+            startOnLoad: true,
+            securityLevel: "strict",
+            theme: 'default',
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis'
+            }
+        });
+    </script>
+</body>
+</html>

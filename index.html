@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#252c23"><title>间奏 · 雨后书房</title><link rel="icon" href="data:,"><link rel="preload" as="image" href="/scene/sofa.webp"></head>
+<body>
+<script>
+// A file:// tab cannot resolve Vite modules or the room's server-root assets.
+// Keep this entry guard independent of module loading and external styles.
+if(location.protocol==='file:'){
+  document.documentElement.dataset.localEntry='true';
+  const css=document.createElement('style');
+  css.textContent='html[data-local-entry] body{margin:0;background:#242d26;color:#fff6da;font:16px/1.8 "Microsoft YaHei",sans-serif;min-height:100vh;display:grid;place-items:center}html[data-local-entry] #stage{display:none}#local-entry{box-sizing:border-box;width:min(540px,90vw);padding:32px}#local-entry h1{font-size:28px;font-weight:400;margin:0 0 20px}#local-entry p{margin:12px 0;color:#d3ccb3}#local-entry a{display:inline-block;color:#fff6da;background:#435641;padding:10px 22px;border-radius:4px;text-decoration:none;margin-top:12px}#local-entry a:focus-visible{outline:2px solid #f8de91;outline-offset:4px}#local-entry code{overflow-wrap:anywhere}';
+  document.head.append(css);
+  addEventListener('DOMContentLoaded',()=>{
+    const panel=document.createElement('section');panel.id='local-entry';
+    const heading=document.createElement('h1');heading.textContent='间奏 · 雨后书房';
+    const message=document.createElement('p');message.setAttribute('role','status');message.textContent='正在连接本机自习室…';
+    const help=document.createElement('p');help.textContent='请通过项目里的「进入自习室.cmd」启动。直接打开 HTML 文件无法加载房间。';
+    const link=document.createElement('a');link.href='http://127.0.0.1:4178/';link.textContent='进入自习室';
+    panel.append(heading,message,help,link);document.body.prepend(panel);
+    const probe=new Image();
+    const timer=setTimeout(()=>{message.textContent='自习室尚未启动，请先双击「进入自习室.cmd」。'},3000);
+    probe.onload=()=>{clearTimeout(timer);location.replace(link.href)};
+    probe.onerror=()=>{clearTimeout(timer);message.textContent='自习室尚未启动，请先双击「进入自习室.cmd」。'};
+    probe.src=link.href+'scene/sofa.webp?entry='+Date.now();
+  },{once:true});
+}
+</script>
+<main id="stage" data-seat="sofa" aria-label="雨后书房">
+  <img src="/scene/sofa.webp" id="plate" alt="雨后的河畔书房"><canvas aria-label="实时三维伙伴小深，点击人物打招呼"></canvas><div class="vignette"></div><div class="turning"></div>
+  <div class="place quiet-ui"><span>间奏</span><i></i><span id="seat-name">沙发共读</span></div>
+  <div class="clock-hud">
+    <button id="clock-open" data-open="timer" aria-label="打开专注计时"><span id="clock">25:00</span><span id="timer-state" aria-live="polite">准备就绪</span></button>
+  </div>
+  <button id="save-state" class="save-state" data-open="journal" hidden><i data-icon="book-marked"></i>未保存</button>
+  <button id="world-seat" class="world" hidden><b></b><span>去书桌</span></button><button id="world-journal" class="world" data-open="journal" hidden><b></b><span>翻开手记</span></button>
+  <button id="world-cup" class="world" data-open="cup" aria-label="拿近鲸鱼杯" hidden><b></b><span>看看鲸鱼杯</span></button>
+  <div id="partner-state" aria-live="polite"></div><span id="scene-msg" role="status"></span>
+  <div class="bottom-left quiet-ui"><button class="listen" id="quick-play" aria-label="播放声景"><i data-icon="play"></i></button><button class="track-hud" data-open="sound" title="调节声音"><span id="track-name"></span><small id="artist"></small></button></div>
+  <nav class="room-tools quiet-ui" aria-label="房间操作">
+    <button id="swap" title="换座" aria-label="换座"><i data-icon="armchair"></i><span>换座</span></button>
+    <button data-open="partner" title="与小深互动"><i data-icon="hand"></i><span>伙伴</span></button>
+    <button data-open="cup" title="看看鲸鱼杯"><i data-icon="coffee"></i><span>杯子</span></button>
+    <button id="furnish-open" data-open="furnish" title="布置房间"><i data-icon="layout-template"></i><span>布置</span></button>
+    <button data-open="sound" title="声音"><i data-icon="headphones"></i><span>声音</span></button>
+    <button data-open="journal" title="学习手记"><i data-icon="book-open"></i><span>手记</span></button>
+    <button id="hide" title="隐藏界面，按 H 恢复" aria-label="隐藏界面"><i data-icon="scan-eye"></i></button>
+  </nav>
+  <button id="wake" class="quiet-ui" hidden>显示操作</button>
+  <div id="furnish-controls" hidden aria-label="摆件编辑操作">
+    <button id="furnish-swap" type="button" title="切换布置视角" aria-label="切换布置视角"><i data-icon="armchair"></i></button>
+    <button id="furnish-catalog-open" type="button" title="添加摆件" aria-label="添加摆件"><i data-icon="layout-template"></i></button>
+    <button id="furnish-undo" type="button" title="撤销" aria-label="撤销"><i data-icon="undo-2"></i></button>
+    <button id="furnish-rotate-left" type="button" title="向左旋转" aria-label="向左旋转"><i data-icon="rotate-ccw"></i></button>
+    <button id="furnish-rotate-right" type="button" title="向右旋转" aria-label="向右旋转"><i data-icon="rotate-cw"></i></button>
+    <button id="furnish-scale-down" type="button" title="缩小" aria-label="缩小"><i data-icon="zoom-out"></i></button>
+    <button id="furnish-scale-up" type="button" title="放大" aria-label="放大"><i data-icon="zoom-in"></i></button>
+    <button id="furnish-remove" type="button" title="移除选中摆件" aria-label="移除选中摆件"><i data-icon="trash-2"></i></button>
+    <button id="furnish-save" type="button" title="保存布置" aria-label="保存布置"><i data-icon="save"></i><span>保存</span></button>
+    <button id="furnish-cancel" type="button" title="取消布置" aria-label="取消布置"><i data-icon="x"></i></button>
+  </div>
+  <button id="wave-camera-stop" type="button" hidden title="关闭摄像头" aria-label="关闭摄像头"><i data-icon="video-off"></i><span>摄像头开启</span></button>
+  <div id="sheet-shade" hidden></div>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+    <header><h1 id="sheet-title"></h1><button class="icon" id="close-sheet" title="返回房间" aria-label="返回房间"><i data-icon="x"></i></button></header>
+    <div id="timer" class="leaf" hidden>
+      <div class="mode-tabs"><button data-mode="focus">专注</button><button data-mode="break">短休</button><button data-mode="free">自由计时</button></div>
+      <div class="leaf-clock" id="detail-clock"></div>
+      <label class="write-label" for="note">此刻要做的事</label><input id="note" maxlength="120" placeholder="记下今天想做的一件事" autocomplete="off">
+      <div class="row session-actions"><button id="toggle-session" class="ink-action"></button><button id="stop-session" hidden>结束并保存</button></div>
+      <section id="session-review" aria-labelledby="session-review-title" hidden>
+        <h2 id="session-review-title">上一轮学习</h2>
+        <p id="session-review-summary"></p>
+        <div class="session-review-actions">
+          <button id="review-session-tasks" class="ink-action" type="button" hidden><i data-icon="notebook-pen"></i>勾选本轮任务</button>
+          <button id="view-session-record" class="ink-action" type="button"><i data-icon="book-open"></i>查看这条手记</button>
+          <button id="carry-session-tasks" class="ink-action" type="button"><i data-icon="notebook-pen"></i>续做未完成任务</button>
+        </div>
+      </section>
+      <section id="study-checklist" aria-labelledby="checklist-title">
+        <div class="checklist-heading">
+          <h2 id="checklist-title">学习清单</h2>
+          <output id="checklist-count" aria-label="任务进度" hidden></output>
+        </div>
+        <form id="checklist-form" class="checklist-form">
+          <input id="checklist-input" aria-label="任务名称" placeholder="添加一项任务" maxlength="120" autocomplete="off" required>
+          <button id="save-task" type="submit" class="ink-action">添加</button>
+          <button id="cancel-task-edit" class="ink-action" type="button" aria-label="取消编辑" title="取消编辑" hidden><i data-icon="x"></i></button>
+        </form>
+        <ul id="checklist-items" class="checklist-items" hidden></ul>
+      </section>
+      <details><summary>计时偏好</summary><label class="option-row">专注时长（分钟）<input type="number" min="1" max="240" id="focus-min"></label><label class="option-row">短休时长（分钟）<input type="number" min="1" max="60" id="break-min"></label><label class="check"><input type="checkbox" id="auto-break">完成后自动短休</label></details>
+    </div>
+    <div id="task-review" class="leaf" hidden>
+      <h2 id="task-review-question">小深：这次完成了哪些任务呢？</h2>
+      <p id="task-review-count" role="status"></p>
+      <ul id="task-review-items" class="checklist-items" aria-labelledby="task-review-question"></ul>
+      <button id="view-reviewed-record" class="ink-action" type="button"><i data-icon="book-open"></i>查看本轮手记</button>
+    </div>
+    <div id="furnish" class="leaf" hidden>
+      <div class="furnish-heading"><p>房间摆件</p><output id="furnish-count"></output></div>
+      <div id="furnish-catalog" class="furnish-catalog"></div>
+      <ul id="furnish-list" class="furnish-list"></ul>
+      <button id="furnish-reset" class="ink-action" type="button"><i data-icon="refresh-cw"></i>重置为清空</button>
+    </div>
+    <div id="partner" class="leaf" hidden>
+      <p id="partner-desc">她在沙发上读书。</p>
+      <div class="gesture-list">
+        <button data-act="wave"><i data-icon="hand"></i>招个手</button>
+        <button data-act="cheer"><i data-icon="sparkles"></i>一起加油</button>
+        <button data-act="stretch"><i data-icon="person-standing"></i>伸个懒腰</button>
+        <button data-act="drink" disabled><i data-icon="coffee"></i>喝口水</button>
+        <button data-act="lookOutside"><i data-icon="wind"></i>看看窗外</button>
+        <button data-act="breathe"><i data-icon="waves"></i>慢慢呼吸</button>
+        <button data-act="listen"><i data-icon="headphones"></i>听一会儿</button>
+        <button data-act="support"><i data-icon="book-marked"></i>给我鼓励</button>
+        <button data-act="celebrate"><i data-icon="sparkles"></i>我完成啦</button>
+      </div>
+      <button id="book-control" class="ink-action book-control" data-act="bookDown" hidden><i data-icon="book-marked"></i><span>暂时放下书</span></button>
+      <p id="interaction-status" class="interaction-status" role="status">可以和小深打个招呼</p>
+      <button id="cancel-interaction" class="ink-action" hidden>回到安静陪伴</button>
+      <div class="wave-camera">
+        <button id="wave-camera-toggle" type="button" class="ink-action" aria-pressed="false" aria-describedby="wave-camera-status"><i data-icon="video"></i>摄像头互动</button>
+        <video id="wave-camera-preview" aria-label="本地摄像头取景" muted playsinline hidden></video>
+        <p id="wave-camera-status" class="preference-note" role="status">开启后仅在本机识别挥手和双手张开举起伸展；画面不会上传或保存。镜头需拍到头部和双手。</p>
+      </div>
+      <label class="option-row">陪伴方式<select id="mode"><option value="quiet">安静陪读</option><option value="gentle">温柔互动</option><option value="active">主动伙伴</option></select></label>
+      <label class="check"><input type="checkbox" id="motion">自然微动</label>
+      <details><summary>互动节奏</summary>
+        <label class="check"><input type="checkbox" id="proactive-enabled">学习时偶尔主动陪我聊一句</label>
+        <label class="option-row">主动互动间隔<select id="proactive-minutes"><option value="4">约 4 分钟</option><option value="8">约 8 分钟</option><option value="12">约 12 分钟</option><option value="20">约 20 分钟</option></select></label>
+        <label class="option-row">每段最多<select id="proactive-limit"><option value="2">2 次</option><option value="4">4 次</option><option value="8">8 次</option></select></label>
+        <p id="proactive-note" class="preference-note"></p>
+        <label class="check"><input type="checkbox" id="quiet-hours">固定时段停止主动互动</label>
+        <div class="quiet-hours"><label>从 <input type="time" id="quiet-start" required></label><label>到 <input type="time" id="quiet-end" required></label></div>
+        <label class="check"><input type="checkbox" id="celebration">计时完成时回应我</label>
+      </details>
+    </div>
+    <div id="cup" class="leaf" hidden>
+      <p>蓝色的鲸鱼，陪你读下一页。</p>
+      <div class="cup-viewer" id="cup-viewer">
+        <img src="/scene/whale-cup.webp" alt="暖白瓷杯上的小深原画、蓝色鲸鱼与把手蝴蝶结" loading="lazy" width="800" height="800">
+        <canvas tabindex="0" aria-label="鲸鱼杯三维近看，拖动旋转，滚轮缩放，左右方向键旋转，Home 恢复正面"></canvas>
+        <p class="cup-status" role="status">正在拿近杯子…</p>
+        <button class="cup-retry" data-cup-retry hidden>重新加载</button>
+        <div class="cup-views" role="group" aria-label="杯子视角"><button data-cup-view="front" disabled>正面</button><button data-cup-view="back" disabled>背面</button><button data-cup-view="handle" disabled>把手</button></div>
+      </div>
+      <p class="preference-note">拖动转一转 · 滚轮或双指缩放</p>
+      <p class="cup-detail">暖白瓷釉，深蓝内壁。小深和鲸鱼的原画环绕杯身，把手上系着蓝色蝴蝶结。</p>
+      <button class="ink-action cup-rest" data-act="breathe"><i data-icon="waves"></i>陪我放松一下</button>
+      <button class="ink-action cup-rest" data-act="drink" disabled><i data-icon="coffee"></i>一起喝口水</button>
+    </div>
+    <div id="sound" class="leaf" hidden><div class="row transport"><button id="previous" class="icon" aria-label="上一首"><i data-icon="skip-back"></i></button><button class="audio-toggle icon" aria-label="播放声景"></button><button id="next" class="icon" aria-label="下一首"><i data-icon="skip-forward"></i></button><b id="sleeve-title"></b></div>
+      <div id="presets" class="chips"></div><div id="faders"></div><details><summary>唱片与本地音乐</summary><div id="playlist"></div><label class="file"><i data-icon="folder-plus"></i>导入本地音乐<input type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus" multiple id="import-music"></label></details><details><summary>录音与音乐署名</summary><div id="attributions"></div></details></div>
+    <div id="journal" class="leaf" hidden>
+      <div id="storage-note" class="margin-note" role="alert" hidden>
+        <strong id="storage-reason"></strong>
+        <p id="storage-detail"></p>
+        <button id="retry-save" class="ink-action"><i data-icon="refresh-cw"></i>重试保存</button>
+      </div>
+      <p class="journal-total">今日专注 <b id="today-min">0</b> 分钟，共 <b id="today-count">0</b> 次</p>
+      <section class="study-insights" aria-labelledby="insights-title">
+        <h2 id="insights-title">近 8 周趋势</h2>
+        <p id="insights-summary" aria-live="polite"></p>
+        <div id="weekly-trend" class="weekly-trend" role="list" aria-label="最近八周学习时长和清单完成情况"></div>
+      </section>
+      <section class="weekly-review" aria-labelledby="weekly-review-title">
+        <h2 id="weekly-review-title">本周复盘</h2>
+        <p id="weekly-review-summary" aria-live="polite"></p>
+        <label for="weekly-reflection">这周有什么进展</label>
+        <textarea id="weekly-reflection" maxlength="240" rows="2" placeholder="记下一件值得肯定的事"></textarea>
+        <label for="weekly-plan">下周想推进什么</label>
+        <textarea id="weekly-plan" maxlength="240" rows="2" placeholder="写一个下周的学习目标"></textarea>
+        <button id="save-weekly-review" class="ink-action" type="button"><i data-icon="notebook-pen"></i>保存复盘</button>
+      </section>
+      <section class="journal-review" aria-labelledby="review-title">
+        <h2 id="review-title">学习日历</h2>
+        <p id="week-summary"></p>
+        <div id="study-calendar" class="study-calendar" role="group" aria-label="最近 13 周学习活动"></div>
+        <div class="calendar-legend" aria-label="颜色由浅到深代表学习时长增加">
+          <span>少</span><i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i><span>多</span>
+        </div>
+      </section>
+      <div class="journal-actions">
+        <button id="export" class="ink-action"><i data-icon="download"></i>导出手记</button>
+        <label class="ink-action import-journal"><i data-icon="folder-plus"></i>导入手记<input id="import-journal" type="file" accept="application/json,.json"></label>
+      </div>
+      <div id="import-result" role="status" aria-atomic="true" class="margin-note"></div>
+      <div class="journal-record-heading">
+        <h2 id="record-range" aria-live="polite">全部记录</h2>
+        <button id="clear-journal-day" class="ink-action" type="button" hidden>查看全部</button>
+      </div>
+      <p id="day-summary" hidden></p>
+      <div id="records" aria-labelledby="record-range"></div>
+      <button id="more-records" class="ink-action" hidden><i data-icon="chevron-down"></i>查看更多</button>
+    </div>
+  </section>
+  <div id="toast" role="status" hidden></div>
+</main>
+<script type="module" src="/src/main.js"></script></body></html>

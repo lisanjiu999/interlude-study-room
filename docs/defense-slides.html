@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>间奏 · 雨后书房 —— 答辩讲解 PPT</title>
+  <style>
+    :root {
+      --bg-deep: #1d231c;
+      --bg-room: #242b23;
+      --bg-card: rgba(255, 246, 218, 0.055);
+      --border: rgba(246, 221, 165, 0.22);
+      --border-soft: rgba(211, 204, 179, 0.14);
+      --ivory: #fff6da;
+      --dim: #d3ccb3;
+      --accent: #f6dda5;
+      --accent-bright: #ffe9af;
+      --celadon: #99c1b1;
+      --celadon-soft: rgba(153, 193, 177, 0.16);
+      --warn: #ffc39d;
+      --warn-soft: rgba(255, 195, 157, 0.14);
+      --serif: "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      --sans: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+      --mono: "Cascadia Code", "Consolas", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 75% 18%, rgba(72, 92, 76, 0.35), transparent 48%),
+                  radial-gradient(circle at 15% 85%, rgba(62, 54, 34, 0.28), transparent 44%),
+                  var(--bg-deep);
+      color: var(--ivory);
+      font-family: var(--sans);
+      overflow: hidden;
+    }
+
+    .deck {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 28px 36px 76px;
+    }
+
+    .slide {
+      display: none;
+      width: min(1160px, 100%);
+      height: min(650px, 100%);
+      padding: 40px 48px 36px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: linear-gradient(155deg, rgba(38, 46, 36, 0.96), rgba(26, 32, 25, 0.96));
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.45);
+      flex-direction: column;
+      justify-content: flex-start;
+      position: relative;
+      overflow: hidden;
+      animation: fadeSlide 0.28s ease-out;
+    }
+
+    .slide.active { display: flex; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse 480px 260px at 96% 4%, rgba(246, 221, 165, 0.08), transparent 70%);
+    }
+
+    .eyebrow {
+      font-size: 13px;
+      letter-spacing: 0.16em;
+      color: var(--celadon);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .rubric-tag {
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--accent);
+      background: rgba(246, 221, 165, 0.08);
+    }
+
+    h1 {
+      font-family: var(--serif);
+      font-weight: normal;
+      font-size: clamp(40px, 4.5vw, 56px);
+      line-height: 1.2;
+      letter-spacing: 0.08em;
+      margin: 0 0 16px;
+      color: var(--ivory);
+    }
+
+    h2 {
+      font-family: var(--serif);
+      font-weight: normal;
+      font-size: clamp(28px, 3vw, 36px);
+      line-height: 1.25;
+      letter-spacing: 0.06em;
+      margin: 0 0 22px;
+      color: var(--ivory);
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--accent-bright);
+    }
+
+    p {
+      margin: 0;
+      color: var(--dim);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+
+    .cover-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .cover-sub {
+      font-size: 20px;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      max-width: 760px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-card);
+      color: var(--ivory);
+      font-size: 13px;
+    }
+
+    .pill.good { border-color: rgba(153, 193, 177, 0.45); background: var(--celadon-soft); color: #def5ea; }
+    .pill.gold { border-color: var(--border); background: rgba(246, 221, 165, 0.12); color: var(--accent-bright); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      flex: 1;
+      align-content: start;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      padding: 18px 20px;
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      background: var(--bg-card);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card.highlight {
+      border-color: var(--border);
+      background: rgba(246, 221, 165, 0.07);
+    }
+
+    .card.security {
+      border-color: rgba(255, 195, 157, 0.35);
+      background: var(--warn-soft);
+    }
+
+    .card.celadon {
+      border-color: rgba(153, 193, 177, 0.35);
+      background: var(--celadon-soft);
+    }
+
+    ul.clean {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--dim);
+      font-size: 14.5px;
+      line-height: 1.7;
+    }
+
+    ul.clean li strong { color: var(--ivory); }
+
+    .quote-banner {
+      margin-top: auto;
+      padding: 14px 18px;
+      border-left: 3px solid var(--accent);
+      background: rgba(246, 221, 165, 0.08);
+      border-radius: 0 10px 10px 0;
+      font-size: 15.5px;
+      color: var(--ivory);
+    }
+
+    .quote-banner strong { color: var(--accent-bright); }
+
+    .flow-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .flow-step {
+      padding: 14px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(255, 246, 218, 0.06);
+      position: relative;
+      text-align: center;
+    }
+
+    .flow-step .num {
+      display: inline-block;
+      font-family: var(--serif);
+      font-size: 20px;
+      color: var(--accent-bright);
+      margin-bottom: 4px;
+    }
+
+    .flow-step b {
+      display: block;
+      font-size: 14px;
+      color: var(--ivory);
+      margin-bottom: 4px;
+    }
+
+    .flow-step small {
+      display: block;
+      font-size: 12px;
+      color: var(--dim);
+      line-height: 1.45;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      margin-top: 6px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-soft);
+      text-align: left;
+      vertical-align: top;
+      line-height: 1.5;
+    }
+
+    th {
+      color: var(--accent);
+      font-weight: 600;
+      background: rgba(246, 221, 165, 0.06);
+    }
+
+    td { color: var(--dim); }
+    td strong { color: var(--ivory); }
+
+    code {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #d9f3e7;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .stat-box {
+      padding: 14px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: rgba(255, 246, 218, 0.04);
+      text-align: center;
+    }
+
+    .stat-box b {
+      display: block;
+      font-family: var(--serif);
+      font-size: 28px;
+      color: var(--accent-bright);
+      margin-bottom: 2px;
+    }
+
+    .stat-box span {
+      font-size: 12.5px;
+      color: var(--dim);
+    }
+
+    .controls {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 58px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(19, 24, 18, 0.9);
+      border-top: 1px solid var(--border-soft);
+      backdrop-filter: blur(8px);
+      font-size: 13px;
+      color: var(--dim);
+      z-index: 20;
+    }
+
+    .ctrl-btns {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    button.ctrl {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 246, 218, 0.06);
+      color: var(--ivory);
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    button.ctrl:hover:not(:disabled) {
+      background: rgba(246, 221, 165, 0.16);
+      color: var(--accent-bright);
+    }
+
+    button.ctrl:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .progress {
+      position: fixed;
+      left: 0;
+      bottom: 58px;
+      height: 3px;
+      background: linear-gradient(90deg, var(--celadon), var(--accent));
+      transition: width 0.25s ease;
+      z-index: 21;
+    }
+
+    .notes-drawer {
+      position: fixed;
+      right: 24px;
+      bottom: 72px;
+      width: min(460px, 90vw);
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(20, 26, 19, 0.96);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      color: var(--ivory);
+      font-size: 13px;
+      line-height: 1.65;
+      z-index: 30;
+    }
+
+    .notes-drawer[hidden] { display: none; }
+    .notes-drawer strong { color: var(--accent); display: block; margin-bottom: 4px; }
+
+    @media print {
+      html, body { overflow: visible; height: auto; background: #1d231c; }
+      .deck { display: block; padding: 0; }
+      .slide {
+        display: flex !important;
+        width: 100%;
+        height: 190mm;
+        border-radius: 0;
+        page-break-after: always;
+        box-shadow: none;
+      }
+      .controls, .progress, .notes-drawer { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck" id="deck">
+    <!-- Slide 1: Cover -->
+    <section class="slide active" data-notes="开场约 20 秒：各位评委老师好，今天汇报的是全栈伴学与督学闭环系统《间奏 · 雨后书房》。下面我从一页产品说明、业务闭环与规则、工程与安全架构三个部分汇报，随后直接切到实机演示。">
+      <div class="eyebrow">
+        <span>项目答辩汇报 · 2026</span>
+        <span class="rubric-tag">建议讲解时长：3 ~ 5 分钟</span>
+      </div>
+      <div class="cover-body">
+        <h1>间奏 · 雨后书房</h1>
+        <p class="cover-sub">三维沉浸伴学 × 服务端核定打卡 × 督学审批闭环</p>
+        <p style="max-width: 720px; font-size: 16px;">
+          让自主备考者在浏览器里进入一间雨后书房，完成「清单规划 → 专注计时 → 云端手记 → 自动核定打卡 → 督学点评」的完整闭环。
+        </p>
+        <div class="pill-row">
+          <span class="pill gold">Three.js 实时三维陪伴</span>
+          <span class="pill good">Node.js + SQLite 全栈持久化</span>
+          <span class="pill good">双角色鉴权 · 防越权 · 防 SQL 注入</span>
+          <span class="pill">80 / 80 自动化实测通过</span>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; color:var(--dim); font-size:13px;">
+        <span>快捷键：<code>←</code> <code>→</code> 翻页 · <code>N</code> 展开演讲逐字稿 · <code>Ctrl + P</code> 导出 PDF</span>
+        <span>第 1 / 8 页</span>
+      </div>
+    </section>
+
+    <!-- Slide 2: Product Insight (Rubric 4) -->
+    <section class="slide" data-notes="本页约 50 秒（对应评分点 4 需求洞察）：先说清目标用户是考研/考公等独自备考大学生；再抛出真实痛点与试用反馈后的两项核心改动（休眠跨午夜补记、纯本地升级云端同步+督学核定）；最后用一句话收住产品价值。">
+      <div class="eyebrow">
+        <span>01 · 一页产品说明</span>
+        <span class="rubric-tag">评分点 4：需求洞察与用户价值</span>
+      </div>
+      <h2>为独自备考的学生，省去工具割裂与手工打卡成本</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>目标用户与高频场景</h3>
+          <ul class="clean">
+            <li><strong>目标用户：</strong>考研、考公及长周期自主备考大学生</li>
+            <li><strong>核心场景：</strong>宿舍/居家独自自习，需要低打扰陪伴、稳定计时与周期性复盘监督</li>
+            <li><strong>原有做法的麻烦：</strong>番茄钟 + B 站陪学视频 + 微信群接龙统计，切屏易分心且时长难核验</li>
+          </ul>
+        </div>
+        <div class="card celadon">
+          <h3>真实试用反馈 → 产品改进</h3>
+          <ul class="clean">
+            <li><strong>反馈 ①：</strong>「笔记本休眠或跨零点后，计时容易算错」<br>→ 改为<strong>墙钟锚点补记</strong>，跨夜手记自动归档结束日</li>
+            <li><strong>反馈 ②：</strong>「只存本地换电脑丢数据，督学没法核实」<br>→ 升级<strong>账号云端同步 + 服务端自动核定打卡</strong></li>
+          </ul>
+        </div>
+      </div>
+      <div class="quote-banner">
+        <strong>一句话产品价值：</strong>打开浏览器即进雨后书房，把「陪伴 + 计时 + 手记 + 打卡审批」合为一步，<strong>杜绝手工虚填时长</strong>，帮用户省下多工具切换与复盘统计成本。
+      </div>
+    </section>
+
+    <!-- Slide 3: Differentiation & Design (Rubric 5 & 6) -->
+    <section class="slide" data-notes="本页约 40 秒（对应评分点 5 创意与差异化、评分点 6 设计理念）：评委常问「和市面上的番茄 Todo / StudyWithMe 视频有什么不同？」直接指表格三行回答：实时 3D 联动、服务端防伪造核定、低打扰雨后美学。">
+      <div class="eyebrow">
+        <span>02 · 创意与设计理念</span>
+        <span class="rubric-tag">评分点 5 & 6：差异化与体验一致</span>
+      </div>
+      <h2>不是静态模板换皮：可当场演示的三处差异化</h2>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 19%;">对比维度</th>
+            <th style="width: 28%;">市面常见做法</th>
+            <th>间奏 · 雨后书房（现场可演示）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>陪伴沉浸感</strong></td>
+            <td>循环播放录像，与学习状态完全无关</td>
+            <td><strong>双机位实时 3D 书房</strong>：球谐光照 + 深度遮挡；小深 55 条原声、口型与动作队列随计时/互动响应</td>
+          </tr>
+          <tr>
+            <td><strong>计时与复盘</strong></td>
+            <td>切后台易卡停，打卡全靠人工填写数字</td>
+            <td><strong>防休眠墙钟恢复 + 系统自动核定</strong>：实学分钟数与清单完成数由服务端从有效手记聚合，杜绝伪造</td>
+          </tr>
+          <tr>
+            <td><strong>交互取向</strong></td>
+            <td>功能堆砌、弹窗打扰、高饱和蓝白后台</td>
+            <td><strong>低打扰雨后美学</strong>：深松绿 + 暖象牙白 + 青瓷热力图，操作自动隐退，关键路径不超过 2 步</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="grid-3" style="margin-top: 20px;">
+        <div class="stat-box"><b>2 步</b><span>核心专注启动路径</span></div>
+        <div class="stat-box"><b>55 条</b><span>同声线伴学语音与动作队列</span></div>
+        <div class="stat-box"><b>全端</b><span>桌面与窄屏自适应演示</span></div>
+      </div>
+    </section>
+
+    <!-- Slide 4: Business Closed Loop (Rubric 1, 2, 3) -->
+    <section class="slide" data-notes="本页约 45 秒（对应评分点 1 闭环、2 数据一致、3 异常边界）：强调主流程从注册登录开始一直走到督学审批完毕，中间包含三条系统硬规则：实学时长自动计算、clientRequestId 幂等防重、状态机拦截越界操作。">
+      <div class="eyebrow">
+        <span>03 · 业务闭环与规则</span>
+        <span class="rubric-tag">评分点 1、2、3：闭环、一致与异常</span>
+      </div>
+      <h2>端到端主流程 + 系统规则硬约束</h2>
+      <div class="flow-row">
+        <div class="flow-step"><span class="num">01</span><b>通行证登录</b><small>注册 / 双角色登录<br>服务端签发会话</small></div>
+        <div class="flow-step"><span class="num">02</span><b>专注与清单</b><small>添加任务 → 计时<br>跨浏览器实时同步</small></div>
+        <div class="flow-step"><span class="num">03</span><b>手记归档</b><small>写入主表 + 子表<br>检索或二次确认作废</small></div>
+        <div class="flow-step"><span class="num">04</span><b>提交打卡</b><small>服务端核定实学时长<br>幂等防重复入库</small></div>
+        <div class="flow-step"><span class="num">05</span><b>督学审批</b><small>通过 / 退回重提<br>全过程写审计日志</small></div>
+      </div>
+      <div class="grid-3">
+        <div class="card highlight">
+          <h3>系统规则自动判定</h3>
+          <ul class="clean">
+            <li>无当日有效专注记录 → 禁止打卡（<code>400</code>）</li>
+            <li>实学分钟与清单数 → <strong>忽略前端伪造值</strong>，服务端重算</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>一致性与防重幂等</h3>
+          <ul class="clean">
+            <li>刷新、退出重登、换浏览器 → 云端状态一致</li>
+            <li>双击提交 → <code>client_request_id</code> 唯一约束防重复入库</li>
+          </ul>
+        </div>
+        <div class="card security">
+          <h3>三类异常边界全覆盖</h3>
+          <ul class="clean">
+            <li><strong>非法输入：</strong>空值 / 超长 / 越界数值校验</li>
+            <li><strong>越界状态：</strong>已作废/已通过再操作 → <code>409</code></li>
+            <li><strong>不可逆操作：</strong>作废弹出二次确认框</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 5: Architecture & Engineering (Rubric 8) -->
+    <section class="slide" data-notes="本页约 40 秒（对应评分点 8 工程结构与可交付）：展示清晰的前后端分层、7 张表规范命名、.env 外置配置与零编译依赖 SQLite，强调新机器按 README 两步就能跑通。">
+      <div class="eyebrow">
+        <span>04 · 工程分层与可交付性</span>
+        <span class="rubric-tag">评分点 8：工程结构与 README</span>
+      </div>
+      <h2>前后端清晰分层，新机器 5 分钟内跑通全栈</h2>
+      <div class="flow-row" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+        <div class="flow-step"><span class="num">UI</span><b>前端交互层</b><small><code>src/ui/*.js</code><br>鉴权 / 打卡 / 督学台</small></div>
+        <div class="flow-step"><span class="num">API</span><b>统一路由与守卫</b><small><code>server/app.js</code><br><code>/api/v1/*</code> 统一响应</small></div>
+        <div class="flow-step"><span class="num">SVC</span><b>业务规则服务层</b><small><code>server/services/*.js</code><br>鉴权 / 幂等 / 状态机</small></div>
+        <div class="flow-step"><span class="num">SQL</span><b>参数化仓储与库</b><small><code>server/repositories/*.js</code><br><code>node:sqlite</code> 零编译</small></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>数据库建表（<code>server/schema.sql</code>）</h3>
+          <ul class="clean">
+            <li><strong>用户与会话：</strong><code>users</code>、<code>auth_sessions</code></li>
+            <li><strong>工作区与手记：</strong><code>user_study_states</code>、<code>study_records</code>、<code>study_record_tasks</code></li>
+            <li><strong>业务闭环与安全：</strong><code>study_checkins</code>、<code>audit_logs</code></li>
+          </ul>
+        </div>
+        <div class="card celadon">
+          <h3>工程规范与自动化验收</h3>
+          <ul class="clean">
+            <li><strong>配置外置：</strong><code>.env.example</code> 管理端口/库路径/密钥</li>
+            <li><strong>统一错误码：</strong>无异常堆栈与数据库表结构泄露</li>
+            <li><strong>启动命令：</strong><code>npm ci → npm run dev</code>（或 <code>npm start</code>）</li>
+            <li><strong>测试保障：</strong><code>npm test</code> <strong>80 / 80 通过</strong></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 6: Security (Rubric 9) -->
+    <section class="slide" data-notes="本页约 40 秒（对应评分点 9 系统安全性，10 分必测项）：直接点明两个现场必测项我们已经做好并有自动化用例覆盖——① 未登录/改 ID 越权全部拦截并写审计日志；② 全量参数化 SQL，6 种常见注入载荷均返回空结果且不泄露报错。">
+      <div class="eyebrow">
+        <span>05 · 系统安全与必测防线</span>
+        <span class="rubric-tag">评分点 9：权限与数据安全</span>
+      </div>
+      <h2>双角色后端逐接口鉴权，正面迎接两项必测安全核查</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>账号、密码与隐私脱敏</h3>
+          <ul class="clean">
+            <li><strong>双角色隔离：</strong><code>learner</code>（自习学员）与 <code>supervisor</code>（督学管理员），菜单与后端接口双重校验</li>
+            <li><strong>密码存储：</strong><code>scrypt</code> + 16 字节随机盐哈希，<code>timingSafeEqual</code> 防时序攻击</li>
+            <li><strong>会话管理：</strong><code>HttpOnly</code> Cookie + 数据库 SHA-256 摘要，支持过期与注销</li>
+            <li><strong>敏感脱敏：</strong>所有界面、接口与日志手机号均脱敏为 <code>138****8801</code></li>
+          </ul>
+        </div>
+        <div class="card security">
+          <h3>评委现场必测两组实操</h3>
+          <ul class="clean">
+            <li><strong>必测 ① 未登录 & 改 ID 越权：</strong><br>未登录直连 <code>/supervisor</code> → 服务端 <code>302</code> 拦回登录；<br>学员篡改他人手记/打卡 ID → 返回 <code>403 FORBIDDEN</code> 并记入 <code>audit_logs</code></li>
+            <li style="margin-top: 8px;"><strong>必测 ② 查询接口 SQL 注入：</strong><br>仓储层 100% <code>db.prepare(...)</code> 参数绑定 + <code>LIKE ESCAPE</code>；<br>输入 <code>' OR '1'='1</code>、<code>DROP TABLE</code> → 安全返回空结果，零报错泄露</li>
+          </ul>
+        </div>
+      </div>
+      <div class="quote-banner" style="border-left-color: var(--celadon);">
+        <strong>实测结果：</strong><code>tests/backend-security-and-flow.test.js</code> 已完整覆盖哈希、脱敏、注销过期、越权拦截与 6 种 SQL 注入载荷。
+      </div>
+    </section>
+
+    <!-- Slide 7: Live Demo Script -->
+    <section class="slide" data-notes="本页用来作为切屏演示前的过渡页（停留 10 秒即可），然后直接切到浏览器 http://127.0.0.1:4178/ 按 1→2→3→4 的顺序实机操作。">
+      <div class="eyebrow">
+        <span>06 · 现场实机演示路线</span>
+        <span class="rubric-tag">实时服务：http://127.0.0.1:4178/</span>
+      </div>
+      <h2>5 分钟端到端实机核查顺序</h2>
+      <div class="grid-2">
+        <div class="card highlight">
+          <h3>Step 1 · 学员主闭环（linxi）</h3>
+          <p>登录 <code>linxi / Study@2026</code> → 计时添加清单并结束保存 → 「手记」查看/检索/体验作废二次确认 → 「打卡」提交今日复盘（看系统自动核定实学时长）。</p>
+        </div>
+        <div class="card">
+          <h3>Step 2 · 跨浏览器数据一致</h3>
+          <p>打开无痕窗口或另一浏览器登录同一账号 <code>linxi</code>，刷新/重登确认手记、清单进度、座位与摆件偏好完整一致。</p>
+        </div>
+        <div class="card celadon">
+          <h3>Step 3 · 督学审批（mentor_shen）</h3>
+          <p>登录 <code>mentor_shen / Mentor@2026</code> → 打开专属「督学台」→ 查看脱敏学员名册、审批 <code>linxi</code> 打卡单并查看安全审计日志。</p>
+        </div>
+        <div class="card security">
+          <h3>Step 4 · 安全与异常边界实测</h3>
+          <p>未登录直连 <code>/supervisor</code>（302 拦截）；学员改 ID 请求（403）；搜索框输入 <code>' OR '1'='1</code>（安全空结果）。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 8: Q&A Code Navigation (Rubric 10) -->
+    <section class="slide" data-notes="最后一页常驻屏幕，方便评委按评分点 8 和评分点 10 随机抽查任意模块时，小组成员 5 秒内定位到对应前端、接口、服务和 SQL 文件。">
+      <div class="eyebrow">
+        <span>07 · 代码走查与提问备答</span>
+        <span class="rubric-tag">评分点 8 & 10：页面 → 接口 → SQL</span>
+      </div>
+      <h2>核心模块代码位置速查表</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>核心模块</th>
+            <th>前端界面</th>
+            <th>后端路由</th>
+            <th>业务服务层</th>
+            <th>参数化 SQL 仓储</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>认证与会话</strong></td>
+            <td><code>src/ui/auth-panel.js</code></td>
+            <td><code>/api/v1/auth/*</code></td>
+            <td><code>services/auth-service.js</code></td>
+            <td><code>repositories/user-repo.js</code></td>
+          </tr>
+          <tr>
+            <td><strong>计时与手记</strong></td>
+            <td><code>src/ui/timer-panel.js</code><br><code>src/ui/journal-panel.js</code></td>
+            <td><code>/api/v1/records*</code></td>
+            <td><code>services/study-service.js</code></td>
+            <td><code>repositories/study-repo.js</code></td>
+          </tr>
+          <tr>
+            <td><strong>打卡与核定</strong></td>
+            <td><code>src/ui/checkin-panel.js</code></td>
+            <td><code>/api/v1/checkins*</code></td>
+            <td><code>services/checkin-service.js</code></td>
+            <td><code>repositories/checkin-repo.js</code></td>
+          </tr>
+          <tr>
+            <td><strong>督学与审计</strong></td>
+            <td><code>src/ui/supervisor-panel.js</code></td>
+            <td><code>/api/v1/supervisor/*</code></td>
+            <td><code>auth-service.requireRole</code></td>
+            <td><code>user-repo.js (audit_logs)</code></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="quote-banner" style="text-align:center;">
+        感谢各位评委老师聆听 · 欢迎现场抽测与提问
+      </div>
+    </section>
+  </main>
+
+  <div class="progress" id="progress"></div>
+
+  <aside class="notes-drawer" id="notes" hidden>
+    <strong>本页演讲逐字稿（按 N 隐藏）：</strong>
+    <span id="notes-text"></span>
+  </aside>
+
+  <footer class="controls">
+    <div><strong>间奏 · 雨后书房</strong> · 答辩演示稿</div>
+    <div class="ctrl-btns">
+      <button class="ctrl" id="btn-notes" type="button">演讲稿 (N)</button>
+      <button class="ctrl" id="btn-print" type="button">导出 PDF</button>
+      <button class="ctrl" id="btn-prev" type="button">上一页</button>
+      <span id="page-indicator" style="min-width: 56px; text-align: center;">1 / 8</span>
+      <button class="ctrl" id="btn-next" type="button">下一页</button>
+    </div>
+  </footer>
+
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    const progress = document.getElementById('progress');
+    const indicator = document.getElementById('page-indicator');
+    const notesBox = document.getElementById('notes');
+    const notesText = document.getElementById('notes-text');
+    const btnPrev = document.getElementById('btn-prev');
+    const btnNext = document.getElementById('btn-next');
+    const btnNotes = document.getElementById('btn-notes');
+    const btnPrint = document.getElementById('btn-print');
+
+    let index = 0;
+
+    function render() {
+      slides.forEach((s, i) => s.classList.toggle('active', i === index));
+      indicator.textContent = `${index + 1} / ${slides.length}`;
+      progress.style.width = `${((index + 1) / slides.length) * 100}%`;
+      btnPrev.disabled = index === 0;
+      btnNext.disabled = index === slides.length - 1;
+      notesText.textContent = slides[index].dataset.notes || '本页无额外提示。';
+    }
+
+    function go(delta) {
+      const next = Math.max(0, Math.min(slides.length - 1, index + delta));
+      if (next !== index) {
+        index = next;
+        render();
+      }
+    }
+
+    btnPrev.onclick = () => go(-1);
+    btnNext.onclick = () => go(1);
+    btnNotes.onclick = () => { notesBox.hidden = !notesBox.hidden; };
+    btnPrint.onclick = () => window.print();
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        go(1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        go(-1);
+      } else if (e.key.toLowerCase() === 'n') {
+        notesBox.hidden = !notesBox.hidden;
+      } else if (e.key.toLowerCase() === 'f') {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

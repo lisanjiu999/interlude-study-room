@@ -1,0 +1,530 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "间奏 · 雨后书房 API",
+    "version": "1.0.0",
+    "description": "间奏 · 雨后书房全栈伴学与督学闭环系统 REST API v1。可直接导入 Apifox 进行接口调试与安全实测。\n\n**快速调试提示**：先调用 `POST /api/v1/auth/login`（默认学员 `linxi / Study@2026`，督学 `mentor_shen / Mentor@2026`），Apifox 会自动保存返回的 `HttpOnly` Cookie（`interlude_sid`），后续接口即可直接携带登录态请求。"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:4178",
+      "description": "本地开发环境"
+    }
+  ],
+  "tags": [
+    { "name": "系统健康", "description": "服务存活检查" },
+    { "name": "认证与会话", "description": "注册、登录、会话校验与注销" },
+    { "name": "跨浏览器同步", "description": "工作区状态与手记批量同步" },
+    { "name": "学习手记", "description": "专注记录 CRUD、参数化检索与作废" },
+    { "name": "学习打卡", "description": "学员打卡申请、系统时长核定与作废" },
+    { "name": "督学工作台", "description": "supervisor 角色专属管理、审批与审计日志" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "interlude_sid",
+        "description": "登录后由服务端 Set-Cookie 下发的会话凭证"
+      },
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "可选：通过 Authorization: Bearer <token> 传递会话凭证"
+      }
+    },
+    "schemas": {
+      "ApiResponse": {
+        "type": "object",
+        "properties": {
+          "ok": { "type": "boolean", "example": true },
+          "code": { "type": "string", "example": "OK" },
+          "message": { "type": "string", "example": "ok" },
+          "data": { "type": "object", "nullable": true }
+        }
+      },
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "ok": { "type": "boolean", "example": false },
+          "code": {
+            "type": "string",
+            "example": "AUTH_REQUIRED",
+            "description": "常见错误码：AUTH_REQUIRED / AUTH_EXPIRED / INVALID_CREDENTIALS / FORBIDDEN / VALIDATION_ERROR / BUSINESS_RULE_VIOLATION / CONFLICT_STATE / NOT_FOUND / INTERNAL_ERROR"
+          },
+          "message": { "type": "string", "example": "请先登录书房通行证后再操作。" }
+        }
+      },
+      "TaskItem": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "id": { "type": "string", "example": "task-1" },
+          "text": { "type": "string", "example": "完成高数第一章习题" },
+          "done": { "type": "boolean", "example": true }
+        }
+      }
+    }
+  },
+  "security": [{ "cookieAuth": [] }, { "bearerAuth": [] }],
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": ["系统健康"],
+        "summary": "健康检查",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "服务与数据库正常",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": ["认证与会话"],
+        "summary": "新学员注册",
+        "description": "公开注册接口，固定分配 learner 角色，密码采用 scrypt 随机盐哈希存储。",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["username", "displayName", "phone", "password"],
+                "properties": {
+                  "username": { "type": "string", "example": "demo_user" },
+                  "displayName": { "type": "string", "example": "阿泽同学" },
+                  "phone": { "type": "string", "example": "13800138000" },
+                  "password": { "type": "string", "example": "Demo@2026" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "注册成功并签发 Cookie", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "400": { "description": "参数校验失败", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } },
+          "409": { "description": "账号或手机号已存在", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": ["认证与会话"],
+        "summary": "账号登录（双角色）",
+        "description": "默认演示账号：学员 `linxi / Study@2026`，督学 `mentor_shen / Mentor@2026`。",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["username", "password"],
+                "properties": {
+                  "username": { "type": "string", "example": "linxi" },
+                  "password": { "type": "string", "example": "Study@2026" }
+                }
+              },
+              "examples": {
+                "learner": {
+                  "summary": "自习学员登录",
+                  "value": { "username": "linxi", "password": "Study@2026" }
+                },
+                "supervisor": {
+                  "summary": "督学管理员登录",
+                  "value": { "username": "mentor_shen", "password": "Mentor@2026" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "登录成功并签发 Cookie", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "401": { "description": "账号或密码错误", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": ["认证与会话"],
+        "summary": "获取当前登录身份",
+        "responses": {
+          "200": { "description": "返回当前用户（含脱敏手机号与角色）", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "401": { "description": "未登录或会话过期", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": ["认证与会话"],
+        "summary": "注销当前会话",
+        "responses": {
+          "200": { "description": "服务端吊销会话并清理 Cookie", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } }
+        }
+      }
+    },
+    "/api/v1/sync/bootstrap": {
+      "get": {
+        "tags": ["跨浏览器同步"],
+        "summary": "拉取工作区初始化数据",
+        "description": "包含活动计时、清单草稿、偏好、桌面摆件、全部有效手记与近期打卡。",
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "401": { "description": "未登录", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      }
+    },
+    "/api/v1/sync/state": {
+      "put": {
+        "tags": ["跨浏览器同步"],
+        "summary": "保存工作区实时状态",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "seat": { "type": "string", "enum": ["sofa", "computer"], "example": "computer" },
+                  "activeSession": { "type": "object", "nullable": true, "example": null },
+                  "draftTasks": { "type": "array", "items": { "$ref": "#/components/schemas/TaskItem" } },
+                  "preferences": { "type": "object", "example": { "focus": 25, "lighting": "day" } },
+                  "decorSlots": { "type": "object", "example": {} }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "同步成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } }
+        }
+      }
+    },
+    "/api/v1/sync/import": {
+      "post": {
+        "tags": ["跨浏览器同步"],
+        "summary": "批量导入备份手记",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["records"],
+                "properties": {
+                  "records": { "type": "array", "items": { "type": "object" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "返回 added / duplicates / invalid 统计", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } }
+        }
+      }
+    },
+    "/api/v1/records": {
+      "get": {
+        "tags": ["学习手记"],
+        "summary": "分页检索本人学习手记（参数化防注入）",
+        "parameters": [
+          { "name": "keyword", "in": "query", "schema": { "type": "string" }, "description": "关键词，可输入 `' OR '1'='1` 实测防 SQL 注入" },
+          { "name": "kind", "in": "query", "schema": { "type": "string", "enum": ["focus", "break", "free"] } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["normal", "voided"] } },
+          { "name": "date", "in": "query", "schema": { "type": "string", "example": "2026-12-24" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "pageSize", "in": "query", "schema": { "type": "integer", "default": 20 } }
+        ],
+        "responses": {
+          "200": { "description": "查询成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "401": { "description": "未登录", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      },
+      "post": {
+        "tags": ["学习手记"],
+        "summary": "归档学习手记（幂等防重）",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["kind", "started", "ended", "ms"],
+                "properties": {
+                  "clientRequestId": { "type": "string", "example": "apifox-rec-001" },
+                  "uid": { "type": "string", "example": "apifox-uid-001" },
+                  "kind": { "type": "string", "enum": ["focus", "break", "free"], "example": "focus" },
+                  "note": { "type": "string", "example": "Apifox 接口联调复习" },
+                  "started": { "type": "integer", "example": 1798070000000 },
+                  "ended": { "type": "integer", "example": 1798071500000 },
+                  "ms": { "type": "integer", "example": 1500000 },
+                  "pauses": { "type": "integer", "example": 0 },
+                  "completed": { "type": "boolean", "example": true },
+                  "tasks": { "type": "array", "items": { "$ref": "#/components/schemas/TaskItem" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "新建成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "200": { "description": "幂等命中（重复请求未重复入库）", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "400": { "description": "参数校验失败", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      }
+    },
+    "/api/v1/records/stats": {
+      "get": {
+        "tags": ["学习手记"],
+        "summary": "获取指定日期的服务端核定统计",
+        "parameters": [
+          { "name": "date", "in": "query", "schema": { "type": "string", "example": "2026-12-24" }, "description": "YYYY-MM-DD，默认当天" }
+        ],
+        "responses": {
+          "200": { "description": "返回实学分钟数、有效段数与已完成清单数", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } }
+        }
+      }
+    },
+    "/api/v1/records/{id}": {
+      "get": {
+        "tags": ["学习手记"],
+        "summary": "获取单条手记详情（含防越权校验）",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "example": 1 } }
+        ],
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "403": { "description": "禁止越权访问他人手记（记入安全审计）", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } },
+          "404": { "description": "记录不存在", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      }
+    },
+    "/api/v1/records/{id}/tasks": {
+      "patch": {
+        "tags": ["学习手记"],
+        "summary": "更新手记的任务清单状态",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "example": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["tasks"],
+                "properties": {
+                  "tasks": { "type": "array", "items": { "$ref": "#/components/schemas/TaskItem" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "更新成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "403": { "description": "越权拦截", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } },
+          "409": { "description": "已作废记录禁止修改", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      }
+    },
+    "/api/v1/records/{id}/void": {
+      "post": {
+        "tags": ["学习手记"],
+        "summary": "作废单条学习手记",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "example": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["reason"],
+                "properties": {
+                  "reason": { "type": "string", "example": "误触记录，申请作废" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "作废成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "403": { "description": "越权拦截", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } },
+          "409": { "description": "已作废，禁止重复作废", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      }
+    },
+    "/api/v1/checkins": {
+      "get": {
+        "tags": ["学习打卡"],
+        "summary": "查询本人打卡申请列表",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["pending", "approved", "returned", "voided"] } },
+          { "name": "keyword", "in": "query", "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "pageSize", "in": "query", "schema": { "type": "integer", "default": 20 } }
+        ],
+        "responses": {
+          "200": { "description": "查询成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } }
+        }
+      },
+      "post": {
+        "tags": ["学习打卡"],
+        "summary": "提交今日学习打卡（服务端核定时长）",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["clientRequestId", "checkinDate", "targetMinutes", "reflection"],
+                "properties": {
+                  "clientRequestId": { "type": "string", "example": "apifox-chk-001" },
+                  "checkinDate": { "type": "string", "example": "2026-12-24" },
+                  "targetMinutes": { "type": "integer", "minimum": 5, "maximum": 720, "example": 25 },
+                  "reflection": { "type": "string", "example": "今天完成了后端接口联调与安全自测。" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "提交成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "200": { "description": "幂等命中", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "400": { "description": "参数错误或当日无有效专注记录", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } },
+          "409": { "description": "当日已有待审核/已通过打卡单", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      }
+    },
+    "/api/v1/checkins/{id}": {
+      "get": {
+        "tags": ["学习打卡"],
+        "summary": "获取单条打卡详情（含防越权校验）",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "example": 1 } }
+        ],
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "403": { "description": "越权拦截", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      }
+    },
+    "/api/v1/checkins/{id}/void": {
+      "post": {
+        "tags": ["学习打卡"],
+        "summary": "作废本人打卡申请",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "example": 1 } }
+        ],
+        "responses": {
+          "200": { "description": "作废成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "403": { "description": "越权拦截", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } },
+          "409": { "description": "已审核通过或已作废", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      }
+    },
+    "/api/v1/supervisor/overview": {
+      "get": {
+        "tags": ["督学工作台"],
+        "summary": "督学总览指标（需 supervisor）",
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "403": { "description": "非督学角色无权访问", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      }
+    },
+    "/api/v1/supervisor/learners": {
+      "get": {
+        "tags": ["督学工作台"],
+        "summary": "检索学员名册（脱敏手机号，需 supervisor）",
+        "parameters": [
+          { "name": "keyword", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "403": { "description": "非督学角色无权访问", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      }
+    },
+    "/api/v1/supervisor/records": {
+      "get": {
+        "tags": ["督学工作台"],
+        "summary": "全员学习手记检索（需 supervisor）",
+        "parameters": [
+          { "name": "userId", "in": "query", "schema": { "type": "integer" } },
+          { "name": "keyword", "in": "query", "schema": { "type": "string" } },
+          { "name": "kind", "in": "query", "schema": { "type": "string", "enum": ["focus", "break", "free"] } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["normal", "voided"] } },
+          { "name": "date", "in": "query", "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "pageSize", "in": "query", "schema": { "type": "integer", "default": 20 } }
+        ],
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "403": { "description": "非督学角色无权访问", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      }
+    },
+    "/api/v1/supervisor/checkins": {
+      "get": {
+        "tags": ["督学工作台"],
+        "summary": "全员打卡审批队列（需 supervisor）",
+        "parameters": [
+          { "name": "userId", "in": "query", "schema": { "type": "integer" } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["pending", "approved", "returned", "voided"] } },
+          { "name": "keyword", "in": "query", "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "pageSize", "in": "query", "schema": { "type": "integer", "default": 20 } }
+        ],
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "403": { "description": "非督学角色无权访问", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      }
+    },
+    "/api/v1/supervisor/checkins/{id}/review": {
+      "post": {
+        "tags": ["督学工作台"],
+        "summary": "审批打卡单（通过 / 退回，需 supervisor）",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer", "example": 1 } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["decision", "reviewComment"],
+                "properties": {
+                  "decision": { "type": "string", "enum": ["approved", "returned"], "example": "approved" },
+                  "reviewComment": { "type": "string", "example": "专注时长扎实，复盘清晰，准予通过！" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "审批完成", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "403": { "description": "非督学角色无权访问", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } },
+          "409": { "description": "仅待审核单据可执行审批", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      }
+    },
+    "/api/v1/supervisor/audit-logs": {
+      "get": {
+        "tags": ["督学工作台"],
+        "summary": "获取安全与业务审计日志（需 supervisor）",
+        "responses": {
+          "200": { "description": "成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponse" } } } },
+          "403": { "description": "非督学角色无权访问", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } } }
+        }
+      }
+    }
+  }
+}

@@ -466,6 +466,10 @@ test('end-to-end closed loop: cross-browser sync, duplicate-submit idempotency, 
       body: {tasks: []}
     });
     assert.equal(editVoidedTasks.status, 409);
+
+    // Malformed / double-slash URLs must never crash the HTTP server
+    const doubleSlash = await fetch(`${srv.base}//`, {redirect: 'manual'});
+    assert.equal(doubleSlash.status, 200);
   } finally {
     await srv.close();
   }

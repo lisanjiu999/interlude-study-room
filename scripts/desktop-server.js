@@ -129,7 +129,14 @@ export function createDesktopServer({rootDir, host = '127.0.0.1', port = 4178, b
   const server = http.createServer(async (req, res) => {
     if (await backend.handleApi(req, res)) return;
 
-    const url = new URL(req.url || '/', `http://${host}:${port}`);
+    let url;
+    try {
+      const rawPath = req.url || '/';
+      const safePath = rawPath.startsWith('//') ? '/' + rawPath.replace(/^\/+/, '') : rawPath;
+      url = new URL(safePath, `http://${host}:${port}`);
+    } catch {
+      return sendJson(res, 400, {error: 'Invalid URL'});
+    }
     const pathname = url.pathname;
 
     if (pathname === '/api/dashscope/enroll') return handleEnroll(req, res);

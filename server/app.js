@@ -85,7 +85,19 @@ export function createBackendApp(rootDir, configOverrides = {}) {
   }
 
   async function handleApi(req, res) {
-    const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
+    let url;
+    try {
+      const rawPath = req.url || '/';
+      const safePath = rawPath.startsWith('//') ? '/' + rawPath.replace(/^\/+/, '') : rawPath;
+      url = new URL(safePath, `http://${req.headers.host || '127.0.0.1'}`);
+    } catch {
+      sendApiError(res, new AppError(400, 'INVALID_URL', '请求地址格式不正确。'), logger, {
+        method: req.method || 'GET',
+        path: String(req.url || '').slice(0, 120),
+        ip: clientIp(req)
+      });
+      return true;
+    }
     const pathname = url.pathname.replace(/\/+$/, '') || '/';
 
     if (!pathname.startsWith('/api/v1')) {

@@ -7,7 +7,11 @@ import {createDesktopServer} from '../scripts/desktop-server.js';
 const ROOT = resolve(import.meta.dirname, '..');
 
 test('desktop server serves dist assets, supports Range requests, and bridges status & SSE commands', async () => {
-  const app = createDesktopServer({rootDir: ROOT, port: 0});
+  const app = createDesktopServer({
+    rootDir: ROOT,
+    port: 0,
+    backendConfig: {INTERLUDE_DB_PATH: ':memory:', logSilent: true}
+  });
   const addr = await app.listen();
   const base = `http://127.0.0.1:${addr.port}`;
 

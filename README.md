@@ -2,9 +2,47 @@
 
 在浏览器里进入同一间雨后书房，和小深在沙发上看书，或换到电脑椅一起工作。房间铺满视口，移动鼠标、轻触画面或使用键盘可以唤回操作。
 
-## 进入房间
+## 快速安装与启动（新机器 5 分钟内跑通）
 
-Windows 双击同目录的「进入自习室.cmd」。当前机器已经安装依赖。开发环境使用 Node.js 22.12+，在项目目录执行 `npm ci` 和 `npm run dev`。本地地址为 http://127.0.0.1:4178/ 。音乐、模型、字体和环境图都随工程提供。
+环境要求：**Node.js 22.12+（推荐 22 LTS / 24 LTS，内置 `node:sqlite` 零编译依赖）**。
+
+1. 进入项目目录并按锁定的 `package-lock.json` 安装依赖：
+   ```bash
+   npm ci
+   ```
+2. （可选）复制环境配置模板并按需修改端口、数据库路径或会话时长：
+   ```bash
+   cp .env.example .env
+   ```
+3. 启动全栈开发服务（同时挂载前端热更新、`/api/v1` 后端接口与 SQLite 自动建表 `server/schema.sql`）：
+   ```bash
+   npm run dev
+   ```
+   或构建生产包并启动独立全栈服务：
+   ```bash
+   npm run build
+   npm start
+   ```
+   Windows 亦可直接双击同目录的「进入自习室.cmd」。默认访问地址：**http://127.0.0.1:4178/** 。
+
+### 双角色演示账号（空库首次启动自动初始化，亦支持当场注册新学员）
+
+| 角色 | 账号 | 默认密码 | 核心权限 |
+| --- | --- | --- | --- |
+| **自习学员 (`learner`)** | `linxi` | `Study@2026` | 专注计时、学习清单、跨浏览器手记同步、云端检索、作废手记、提交学习打卡复盘 |
+| **督学管理员 (`supervisor`)** | `mentor_shen` | `Mentor@2026` | 包含自习室功能 + 专属「督学台」（脱敏学员名册、打卡审批点评、安全审计日志） |
+
+## 工程分层与安全架构
+
+- **数据库与配置**：`server/schema.sql` 定义 `users`、`auth_sessions`、`user_study_states`、`study_records`、`study_record_tasks`、`study_checkins`、`audit_logs` 共 7 张表（统一 `snake_case` 命名与外键约束）；`server/config.js` 从 `.env` 读取外置配置，代码零硬编码密钥。
+- **后端分层（`server/`）**：
+  - `server/security.js` & `server/response.js` & `server/logger.js`：`scrypt` 随机盐密码哈希、手机号脱敏（`138****8801`）、统一响应结构与错误码、敏感字段脱敏日志（绝不向前端泄露异常堆栈与表结构）。
+  - `server/repositories/*.js`：100% 使用 `db.prepare(...)` 参数化 SQL 与 `LIKE ? ESCAPE '\'` 转义，从根源阻断 SQL 注入。
+  - `server/services/*.js`：服务端状态化会话校验（支持过期与主动注销）、逐接口角色鉴权与数据归属校验（防 ID 篡改水平越权）、`client_request_id` 唯一约束防重复提交、系统自动核定有效专注时长与状态流转机。
+  - `server/app.js`：统一挂载 `/api/v1/*` 接口及受保护业务路由（`/journal`、`/checkins`、`/supervisor`、`/timer`）服务端守卫。
+- **接口与答辩文档**：详见 [docs/API.md](docs/API.md) 与 [docs/DEFENSE_GUIDE.md](docs/DEFENSE_GUIDE.md)。
+
+## 书房交互说明
 
 请不要直接双击 `index.html` 或 `dist/index.html`：浏览器的本地文件模式无法加载模块和以 `/scene/` 开头的资源，会只剩未加样式的按钮。现在这两个入口会检测本机服务并自动进入；服务未启动时会显示启动方法。
 

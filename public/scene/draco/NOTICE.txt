@@ -1,0 +1,5 @@
+Draco 3D geometry decoder
+Copyright 2016 The Draco Authors. All rights reserved.
+Licensed under the Apache License, Version 2.0; see LICENSE in this folder.
+Upstream: https://github.com/google/draco
+Decoder distribution: three.js examples/jsm/libs/draco/gltf, three.js 0.182.0.

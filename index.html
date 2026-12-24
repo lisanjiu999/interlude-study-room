@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#252c23">
+  <title>间奏 · 雨后书房</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  <link rel="preload" as="image" href="/scene/sofa.webp">
+</head>
+<body>
+<script>
+// A file:// tab cannot resolve Vite modules or the room's server-root assets.
+// Keep this entry guard independent of module loading and external styles.
+if(location.protocol==='file:'){
+  document.documentElement.dataset.localEntry='true';
+  const css=document.createElement('style');
+  css.textContent='html[data-local-entry] body{margin:0;background:#242d26;color:#fff6da;font:16px/1.8 "Microsoft YaHei",sans-serif;min-height:100vh;display:grid;place-items:center}html[data-local-entry] #stage{display:none}#local-entry{box-sizing:border-box;width:min(540px,90vw);padding:32px}#local-entry h1{font-size:28px;font-weight:400;margin:0 0 20px}#local-entry p{margin:12px 0;color:#d3ccb3}#local-entry a{display:inline-block;color:#fff6da;background:#435641;padding:10px 22px;border-radius:4px;text-decoration:none;margin-top:12px}#local-entry a:focus-visible{outline:2px solid #f8de91;outline-offset:4px}#local-entry code{overflow-wrap:anywhere}';
+  document.head.append(css);
+  addEventListener('DOMContentLoaded',()=>{
+    const panel=document.createElement('section');panel.id='local-entry';
+    const heading=document.createElement('h1');heading.textContent='间奏 · 雨后书房';
+    const message=document.createElement('p');message.setAttribute('role','status');message.textContent='正在连接本机自习室…';
+    const help=document.createElement('p');help.textContent='请通过项目里的「进入自习室.cmd」启动。直接打开 HTML 文件无法加载房间。';
+    const link=document.createElement('a');link.href='http://127.0.0.1:4178/';link.textContent='进入自习室';
+    panel.append(heading,message,help,link);document.body.prepend(panel);
+    const probe=new Image();
+    const timer=setTimeout(()=>{message.textContent='自习室尚未启动，请先双击「进入自习室.cmd」。'},3000);
+    probe.onload=()=>{clearTimeout(timer);location.replace(link.href)};
+    probe.onerror=()=>{clearTimeout(timer);message.textContent='自习室尚未启动，请先双击「进入自习室.cmd」。'};
+    probe.src=link.href+'scene/sofa.webp?entry='+Date.now();
+  },{once:true});
+}
+</script>
+<main id="stage" class="auth-locked" data-seat="sofa" aria-label="雨后书房">
+  <img src="/scene/sofa.webp" id="plate" alt="雨后的河畔书房">
+  <canvas aria-label="实时三维伙伴小深，点击人物打招呼"></canvas>
+  <div class="vignette"></div>
+  <div class="turning"></div>
+
+  <div class="place quiet-ui">
+    <span>间奏</span><i></i><span id="seat-name">沙发共读</span>
+    <button id="lighting-toggle" class="lighting-toggle" type="button" title="切换雨后午后与雨夜暖灯" aria-label="切换光影氛围">
+      <i data-icon="sun"></i><span>午后</span>
+    </button>
+    <div id="account-bar" class="account-bar" hidden>
+      <span id="account-name"></span>
+      <span id="account-role" class="account-role-tag"></span>
+      <span id="account-phone" class="account-phone"></span>
+      <span id="cloud-sync-badge" class="cloud-sync-badge">云端已同步</span>
+      <button id="account-logout" class="account-logout-btn" type="button" title="安全注销会话">
+        <i data-icon="log-out"></i><span>退出</span>
+      </button>
+    </div>
+  </div>
+  <div class="clock-hud">
+    <button id="clock-open" data-open="timer" aria-label="打开专注计时">
+      <span id="clock">25:00</span>
+      <span id="timer-state" aria-live="polite">准备就绪</span>
+    </button>
+  </div>
+  <button id="save-state" class="save-state" data-open="journal" hidden><i data-icon="book-marked"></i>未保存</button>
+
+  <button id="world-seat" class="world" hidden><b></b><span>去书桌</span></button>
+  <button id="world-journal" class="world" data-open="journal" hidden><b></b><span>翻开手记</span></button>
+  <button id="world-cup" class="world" data-open="cup" aria-label="拿近鲸鱼杯" hidden><b></b><span>看看鲸鱼杯</span></button>
+
+  <div id="partner-state" aria-live="polite"></div>
+  <span id="scene-msg" role="status"></span>
+
+  <div class="bottom-left quiet-ui">
+    <button class="listen" id="quick-play" aria-label="播放声景"><i data-icon="play"></i></button>
+    <button class="track-hud" data-open="sound" title="调节声音">
+      <span id="track-name"></span>
+      <small id="artist"></small>
+    </button>
+  </div>
+
+  <nav class="room-tools quiet-ui" aria-label="房间操作">
+    <button id="swap" title="换座" aria-label="换座"><i data-icon="armchair"></i><span>换座</span></button>
+    <button data-open="partner" title="与小深互动"><i data-icon="hand"></i><span>伙伴</span></button>
+    <button data-open="cup" title="看看鲸鱼杯"><i data-icon="coffee"></i><span>杯子</span></button>
+    <button id="furnish-open" data-open="furnish" title="桌面摆件"><i data-icon="layout-template"></i><span>摆件</span></button>
+    <button data-open="sound" title="声音"><i data-icon="headphones"></i><span>声音</span></button>
+    <button data-open="journal" title="学习手记"><i data-icon="book-open"></i><span>手记</span></button>
+    <button data-open="checkin" title="学习打卡与复盘"><i data-icon="clipboard-check"></i><span>打卡</span></button>
+    <button id="supervisor-open" data-open="supervisor" title="督学审批工作台" hidden><i data-icon="shield-check"></i><span>督学台</span></button>
+    <button id="hide" title="隐藏界面，按 H 恢复" aria-label="隐藏界面"><i data-icon="scan-eye"></i></button>
+  </nav>
+  <button id="wake" class="quiet-ui" hidden>显示操作</button>
+
+  <button id="wave-camera-stop" type="button" hidden title="关闭摄像头" aria-label="关闭摄像头">
+    <i data-icon="video-off"></i><span>摄像头开启</span>
+  </button>
+
+  <div id="sheet-shade" hidden></div>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+    <header>
+      <h1 id="sheet-title"></h1>
+      <button class="icon" id="close-sheet" title="返回房间" aria-label="返回房间"><i data-icon="x"></i></button>
+    </header>
+
+    <div id="timer" class="leaf" hidden>
+      <div class="mode-tabs">
+        <button data-mode="focus">专注</button>
+        <button data-mode="break">短休</button>
+        <button data-mode="free">自由计时</button>
+      </div>
+      <div class="leaf-clock" id="detail-clock"></div>
+      <label class="write-label" for="note">此刻要做的事</label>
+      <input id="note" maxlength="120" placeholder="记下今天想做的一件事" autocomplete="off">
+      <div class="row session-actions">
+        <button id="toggle-session" class="ink-action"></button>
+        <button id="stop-session" hidden>结束并保存</button>
+      </div>
+      <section id="session-review" aria-labelledby="session-review-title" hidden>
+        <h2 id="session-review-title">上一轮学习</h2>
+        <p id="session-review-summary"></p>
+        <div class="session-review-actions">
+          <button id="review-session-tasks" class="ink-action" type="button" hidden><i data-icon="notebook-pen"></i>勾选本轮任务</button>
+          <button id="view-session-record" class="ink-action" type="button"><i data-icon="book-open"></i>查看这条手记</button>
+          <button id="carry-session-tasks" class="ink-action" type="button"><i data-icon="notebook-pen"></i>续做未完成任务</button>
+        </div>
+      </section>
+      <section id="study-checklist" aria-labelledby="checklist-title">
+        <div class="checklist-heading">
+          <h2 id="checklist-title">学习清单</h2>
+          <output id="checklist-count" aria-label="任务进度" hidden></output>
+        </div>
+        <form id="checklist-form" class="checklist-form">
+          <input id="checklist-input" aria-label="任务名称" placeholder="添加一项任务或大目标" maxlength="120" autocomplete="off" required>
+          <button id="breakdown-task" class="ink-action" type="button" title="把目标拆成 3 个小步骤" aria-label="把目标拆成小步骤"><i data-icon="sparkles"></i></button>
+          <button id="save-task" type="submit" class="ink-action">添加</button>
+          <button id="cancel-task-edit" class="ink-action" type="button" aria-label="取消编辑" title="取消编辑" hidden><i data-icon="x"></i></button>
+        </form>
+        <ul id="checklist-items" class="checklist-items" hidden></ul>
+      </section>
+      <details>
+        <summary>计时偏好</summary>
+        <label class="option-row">专注时长（分钟）<input type="number" min="1" max="240" id="focus-min"></label>
+        <label class="option-row">短休时长（分钟）<input type="number" min="1" max="60" id="break-min"></label>
+        <label class="check"><input type="checkbox" id="auto-break">完成后自动短休</label>
+        <label class="check"><input type="checkbox" id="desktop-notify">后台计时完成时桌面提醒</label>
+      </details>
+    </div>
+
+    <div id="task-review" class="leaf" hidden>
+      <h2 id="task-review-question">小深：这次完成了哪些任务呢？</h2>
+      <p id="task-review-count" role="status"></p>
+      <ul id="task-review-items" class="checklist-items" aria-labelledby="task-review-question"></ul>
+      <button id="view-reviewed-record" class="ink-action" type="button"><i data-icon="book-open"></i>查看本轮手记</button>
+    </div>
+
+    <div id="furnish" class="leaf" hidden>
+      <p class="preference-note">为房间里的三个桌面位置挑一件摆件，即时生效并自动保存。</p>
+      <div id="decor-slots" class="decor-slots"></div>
+      <button id="furnish-reset" class="ink-action" type="button"><i data-icon="refresh-cw"></i>全部清空</button>
+    </div>
+
+    <div id="partner" class="leaf" hidden>
+      <p id="partner-desc">她在沙发上读书。</p>
+      <p id="daily-bookmark" class="daily-bookmark"></p>
+      <div class="gesture-list">
+        <button data-act="wave"><i data-icon="hand"></i>招个手</button>
+        <button data-act="drink" disabled><i data-icon="coffee"></i>喝口水</button>
+        <button data-act="stretch"><i data-icon="person-standing"></i>伸个懒腰</button>
+        <button data-act="lookOutside"><i data-icon="wind"></i>看看窗外</button>
+        <button data-act="breathe"><i data-icon="waves"></i>慢慢呼吸</button>
+      </div>
+      <button id="book-control" class="ink-action book-control" data-act="bookDown" hidden><i data-icon="book-marked"></i><span>暂时放下书</span></button>
+      <p id="interaction-status" class="interaction-status" role="status">可以和小深打个招呼</p>
+      <button id="cancel-interaction" class="ink-action" hidden>回到安静陪伴</button>
+
+      <section class="companion-chat" aria-label="和小深轻声聊一句">
+        <div class="companion-chat-head">
+          <h2>和小深说一句</h2>
+          <small id="ai-mode-badge">纯本地模式</small>
+        </div>
+        <ul id="companion-chat-log" class="companion-chat-log" hidden></ul>
+        <p id="companion-voice-state" class="preference-note" role="status" hidden></p>
+        <form id="companion-chat-form" class="companion-chat-form">
+          <input id="companion-chat-input" maxlength="160" placeholder="卡住了、累了，或想聊聊刚学的" autocomplete="off">
+          <button id="companion-chat-mic" type="button" class="icon chat-mic" aria-label="语音输入" aria-pressed="false" title="点击说话，说完自动发送"><i data-icon="mic"></i></button>
+          <button id="companion-chat-send" type="submit" class="ink-action">发送</button>
+        </form>
+      </section>
+
+      <details id="ai-memory-box" class="ai-memory-box">
+        <summary>小深的记事本 <small id="ai-memory-count" class="memory-count"></small></summary>
+        <p class="preference-note">小深会悄悄记下你聊到的学习目标与习惯（仅存本机浏览器，随时可删改）。</p>
+        <ul id="ai-memory-list" class="memory-list"></ul>
+        <form id="ai-memory-form" class="memory-add-form">
+          <input id="ai-memory-input" maxlength="36" placeholder="记一条给小深，如：正在备考六级" autocomplete="off">
+          <button type="submit" class="ink-action"><i data-icon="plus"></i>记下</button>
+          <button id="ai-memory-clear" type="button" class="ink-action" hidden>清空</button>
+        </form>
+      </details>
+
+      <label class="option-row">陪伴方式
+        <select id="mode">
+          <option value="quiet">安静陪读</option>
+          <option value="gentle">温柔互动</option>
+          <option value="active">主动伙伴</option>
+        </select>
+      </label>
+      <label class="option-row">光影氛围
+        <select id="lighting-mode">
+          <option value="day">雨后午后</option>
+          <option value="night">雨夜暖灯</option>
+          <option value="auto">跟随时间自动</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="motion">自然微动</label>
+
+      <details>
+        <summary>互动节奏</summary>
+        <label class="check"><input type="checkbox" id="proactive-enabled">学习时偶尔主动陪我聊一句</label>
+        <label class="option-row">主动互动间隔
+          <select id="proactive-minutes">
+            <option value="4">约 4 分钟</option>
+            <option value="8">约 8 分钟</option>
+            <option value="12">约 12 分钟</option>
+            <option value="20">约 20 分钟</option>
+          </select>
+        </label>
+        <label class="option-row">每段最多
+          <select id="proactive-limit">
+            <option value="2">2 次</option>
+            <option value="4">4 次</option>
+            <option value="8">8 次</option>
+          </select>
+        </label>
+        <p id="proactive-note" class="preference-note"></p>
+        <label class="check"><input type="checkbox" id="quiet-hours">固定时段停止主动互动</label>
+        <div class="quiet-hours">
+          <label>从 <input type="time" id="quiet-start" required></label>
+          <label>到 <input type="time" id="quiet-end" required></label>
+        </div>
+        <label class="check"><input type="checkbox" id="celebration">计时完成时回应我</label>
+      </details>
+
+      <details id="ai-settings">
+        <summary>轻智能配置（自带 API Key）</summary>
+        <form id="ai-config-form" class="ai-config-form">
+          <p class="preference-note">密钥仅存在本机浏览器，直连你选择的模型服务。不配置也可离线轻聊与拆解清单。</p>
+          <label class="option-row">接口预设
+            <select id="ai-preset">
+              <option value="deepseek">DeepSeek</option>
+              <option value="openai">OpenAI</option>
+              <option value="siliconflow">硅基流动</option>
+              <option value="ollama">Ollama（本机）</option>
+              <option value="custom">自定义兼容接口</option>
+            </select>
+          </label>
+          <label class="ai-field">接口地址（Base URL）<input id="ai-base-url" type="url" placeholder="https://api.deepseek.com/v1" autocomplete="off"></label>
+          <label class="ai-field">模型名称<input id="ai-model" placeholder="deepseek-chat" autocomplete="off"></label>
+          <label class="ai-field">API Key（本地保存）<input id="ai-api-key" type="password" placeholder="sk-..." autocomplete="off"></label>
+          <label class="option-row">聊天语音（TTS）
+            <select id="ai-tts-mode">
+              <option value="cloud-qwen">云端高速 Qwen3-TTS（阿里云百炼）</option>
+              <option value="local-qwen">本机 Qwen3-TTS 原声</option>
+              <option value="browser">浏览器内置朗读</option>
+              <option value="off">仅字幕（静音）</option>
+            </select>
+          </label>
+          <div id="ai-tts-cloud-fields">
+            <label class="ai-field">阿里云百炼 Key（本地保存）<input id="ai-dashscope-key" type="password" placeholder="sk-..." autocomplete="off"></label>
+            <label class="ai-field">百炼语音端点<input id="ai-dashscope-base" type="url" placeholder="https://dashscope.aliyuncs.com/api/v1" autocomplete="off"></label>
+            <label class="ai-field">音色 ID（默认 Cherry，复刻后自动填入）<input id="ai-dashscope-voice" placeholder="Cherry" autocomplete="off"></label>
+            <div class="row ai-config-actions">
+              <button id="ai-enroll-voice" type="button" class="ink-action"><i data-icon="sparkles"></i>一键复刻小深原声</button>
+              <button id="ai-preview-tts" type="button" class="ink-action"><i data-icon="volume-2"></i>试听一句</button>
+            </div>
+          </div>
+          <div id="ai-tts-local-fields" hidden>
+            <label class="ai-field">本机语音地址<input id="ai-tts-url" type="url" placeholder="http://127.0.0.1:4179" autocomplete="off"></label>
+          </div>
+          <p id="ai-tts-status" class="preference-note">配置百炼 Key 即可秒速出声。</p>
+          <div class="row ai-config-actions">
+            <button type="submit" class="ink-action"><i data-icon="save"></i>保存配置</button>
+            <button id="ai-test-config" type="button" class="ink-action">测试连接</button>
+            <button id="ai-clear-config" type="button" class="ink-action" hidden>恢复本地</button>
+          </div>
+        </form>
+      </details>
+
+      <details id="experimental-camera">
+        <summary>实验性功能 · 摄像头手势</summary>
+        <div class="wave-camera">
+          <button id="wave-camera-toggle" type="button" class="ink-action" aria-pressed="false" aria-describedby="wave-camera-status">
+            <i data-icon="video"></i>开启摄像头手势
+          </button>
+          <video id="wave-camera-preview" aria-label="本地摄像头取景" muted playsinline hidden></video>
+          <p id="wave-camera-status" class="preference-note" role="status">仅在本机识别挥手和双手举起伸展，画面不会上传或保存。</p>
+        </div>
+      </details>
+
+      <button id="install-pwa" class="ink-action" type="button" hidden>
+        <i data-icon="download"></i>安装到桌面（独立窗口）
+      </button>
+    </div>
+
+    <div id="cup" class="leaf" hidden>
+      <p>蓝色的鲸鱼，陪你读下一页。</p>
+      <div class="cup-viewer" id="cup-viewer">
+        <img src="/scene/whale-cup.webp" alt="暖白瓷杯上的小深原画、蓝色鲸鱼与把手蝴蝶结" loading="lazy" width="800" height="800">
+        <canvas tabindex="0" aria-label="鲸鱼杯三维近看，拖动旋转，滚轮缩放，左右方向键旋转，Home 恢复正面"></canvas>
+        <p class="cup-status" role="status">正在拿近杯子…</p>
+        <button class="cup-retry" data-cup-retry hidden>重新加载</button>
+        <div class="cup-views" role="group" aria-label="杯子视角">
+          <button data-cup-view="front" disabled>正面</button>
+          <button data-cup-view="back" disabled>背面</button>
+          <button data-cup-view="handle" disabled>把手</button>
+        </div>
+      </div>
+      <p class="preference-note">拖动转一转 · 滚轮或双指缩放</p>
+      <p class="cup-detail">暖白瓷釉，深蓝内壁。小深和鲸鱼的原画环绕杯身，把手上系着蓝色蝴蝶结。</p>
+      <button class="ink-action cup-rest" data-act="breathe"><i data-icon="waves"></i>陪我放松一下</button>
+      <button class="ink-action cup-rest" data-act="drink" disabled><i data-icon="coffee"></i>一起喝口水</button>
+    </div>
+
+    <div id="sound" class="leaf" hidden>
+      <div class="row transport">
+        <button id="previous" class="icon" aria-label="上一首"><i data-icon="skip-back"></i></button>
+        <button class="audio-toggle icon" aria-label="播放声景"></button>
+        <button id="next" class="icon" aria-label="下一首"><i data-icon="skip-forward"></i></button>
+        <b id="sleeve-title"></b>
+      </div>
+      <div id="presets" class="chips"></div>
+      <div id="faders"></div>
+      <details>
+        <summary>唱片与本地音乐</summary>
+        <div id="playlist"></div>
+        <label class="file"><i data-icon="folder-plus"></i>导入本地音乐<input type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus" multiple id="import-music"></label>
+      </details>
+      <details>
+        <summary>录音与音乐署名</summary>
+        <div id="attributions"></div>
+      </details>
+    </div>
+
+    <div id="journal" class="leaf" hidden>
+      <div id="storage-note" class="margin-note" role="alert" hidden>
+        <strong id="storage-reason"></strong>
+        <p id="storage-detail"></p>
+        <button id="retry-save" class="ink-action"><i data-icon="refresh-cw"></i>重试保存</button>
+      </div>
+      <p class="journal-total">今日专注 <b id="today-min">0</b> 分钟，共 <b id="today-count">0</b> 次</p>
+      <section class="journal-review" aria-labelledby="review-title">
+        <h2 id="review-title">学习日历</h2>
+        <p id="week-summary"></p>
+        <div id="study-calendar" class="study-calendar" role="group" aria-label="最近 13 周学习活动"></div>
+        <div class="calendar-legend" aria-label="颜色由浅到深代表学习时长增加">
+          <span>少</span><i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i><span>多</span>
+        </div>
+      </section>
+      <div class="journal-actions">
+        <button id="export" class="ink-action"><i data-icon="download"></i>导出手记</button>
+        <label class="ink-action import-journal"><i data-icon="folder-plus"></i>导入手记<input id="import-journal" type="file" accept="application/json,.json"></label>
+      </div>
+      <div id="import-result" role="status" aria-atomic="true" class="margin-note"></div>
+      <form id="journal-search-form" class="cloud-search-bar" aria-label="云端学习手记检索">
+        <input id="journal-search-keyword" maxlength="80" placeholder="按主题或任务检索云端手记…" autocomplete="off">
+        <select id="journal-filter-kind" aria-label="筛选学习模式">
+          <option value="">全部类型</option>
+          <option value="focus">专注</option>
+          <option value="free">自由计时</option>
+          <option value="break">短休</option>
+        </select>
+        <select id="journal-filter-status" aria-label="筛选有效状态">
+          <option value="normal">有效记录</option>
+          <option value="voided">已作废</option>
+          <option value="all">全部状态</option>
+        </select>
+        <button type="submit" class="ink-action"><i data-icon="search"></i>查询</button>
+        <button id="journal-search-reset" type="button" class="ink-action" hidden>重置</button>
+      </form>
+      <div class="journal-record-heading">
+        <h2 id="record-range" aria-live="polite">全部记录</h2>
+        <button id="clear-journal-day" class="ink-action" type="button" hidden>查看全部</button>
+      </div>
+      <p id="day-summary" hidden></p>
+      <div id="records" aria-labelledby="record-range"></div>
+      <button id="more-records" class="ink-action" hidden><i data-icon="chevron-down"></i>查看更多</button>
+    </div>
+
+    <div id="checkin" class="leaf" hidden>
+      <p>结束专注后向督学提交当日学习复盘，有效时长与完成清单由服务端自动核定。</p>
+      <div id="checkin-system-stats" class="system-rule-banner" role="status">正在核定今日学习统计…</div>
+      <form id="checkin-form" class="biz-form">
+        <label class="option-row">打卡日期
+          <input id="checkin-date" type="date" required style="width: 145px;">
+        </label>
+        <label class="option-row">目标时长（5~720 分钟）
+          <input id="checkin-target-min" type="number" min="5" max="720" value="25" required style="width: 80px;">
+        </label>
+        <label class="write-label" for="checkin-reflection">今日学习复盘总结（必填，5~500 字）</label>
+        <textarea id="checkin-reflection" minlength="5" maxlength="500" placeholder="写下今天掌握的内容、卡点或明日计划…" required></textarea>
+        <div id="checkin-feedback" class="inline-feedback" role="status" hidden></div>
+        <button id="checkin-submit" type="submit" class="auth-submit-btn">提交打卡申请</button>
+      </form>
+      <div class="journal-record-heading">
+        <h2>我的打卡申请</h2>
+        <select id="checkin-filter-status" aria-label="筛选打卡状态">
+          <option value="">全部状态</option>
+          <option value="pending">待督学审核</option>
+          <option value="approved">已审核通过</option>
+          <option value="returned">退回待补充</option>
+          <option value="voided">已作废</option>
+        </select>
+      </div>
+      <div id="checkin-list" class="biz-list"></div>
+    </div>
+
+    <div id="supervisor" class="leaf" hidden>
+      <p>核验学员有效专注记录、审批打卡复盘并查看系统安全审计日志。</p>
+      <div class="sup-metrics" aria-label="督学概览指标">
+        <div class="sup-metric-box"><b id="sup-metric-learners">0</b><small>自习学员</small></div>
+        <div class="sup-metric-box"><b id="sup-metric-pending">0</b><small>待审打卡</small></div>
+        <div class="sup-metric-box"><b id="sup-metric-approved">0</b><small>累计通过</small></div>
+        <div class="sup-metric-box"><b id="sup-metric-minutes">0</b><small>总专注分</small></div>
+      </div>
+      <div class="mode-tabs" role="tablist">
+        <button id="sup-tab-checkins" type="button" aria-pressed="true">打卡审批</button>
+        <button id="sup-tab-learners" type="button" aria-pressed="false">学员名册（脱敏）</button>
+        <button id="sup-tab-audits" type="button" aria-pressed="false">安全审计日志</button>
+      </div>
+      <div id="sup-feedback" class="inline-feedback" role="alert" hidden></div>
+
+      <section id="sup-view-checkins">
+        <form id="sup-checkin-search-form" class="cloud-search-bar">
+          <input id="sup-checkin-keyword" maxlength="80" placeholder="搜学员、日期或复盘关键词…" autocomplete="off">
+          <select id="sup-checkin-status" aria-label="审批状态筛选">
+            <option value="pending">待审核</option>
+            <option value="">全部状态</option>
+            <option value="approved">已通过</option>
+            <option value="returned">已退回</option>
+            <option value="voided">已作废</option>
+          </select>
+          <button type="submit" class="ink-action"><i data-icon="search"></i>检索</button>
+        </form>
+        <div id="sup-checkin-list" class="biz-list"></div>
+      </section>
+
+      <section id="sup-view-learners" hidden>
+        <form id="sup-learner-search-form" class="cloud-search-bar">
+          <input id="sup-learner-keyword" maxlength="80" placeholder="按账号或昵称检索成员…" autocomplete="off">
+          <button type="submit" class="ink-action"><i data-icon="search"></i>检索</button>
+        </form>
+        <div id="sup-learner-list" class="biz-list"></div>
+      </section>
+
+      <section id="sup-view-audits" hidden>
+        <div class="journal-record-heading" style="margin-top: 10px;">
+          <h2>服务端操作与安全日志</h2>
+          <button id="sup-audit-refresh" type="button" class="ink-action"><i data-icon="refresh-cw"></i>刷新</button>
+        </div>
+        <div id="sup-audit-list" class="biz-list"></div>
+      </section>
+    </div>
+  </section>
+
+  <section id="auth-gate" class="auth-gate" role="dialog" aria-modal="true" aria-labelledby="auth-heading">
+    <div class="auth-card">
+      <h1 id="auth-heading">间奏 · 书房通行证</h1>
+      <p class="auth-subtitle">登录后进入雨后书房，学习手记、任务清单与打卡复盘实时跨浏览器同步。</p>
+      <div class="auth-tabs" role="tablist">
+        <button id="auth-tab-login" type="button" aria-pressed="true">账号登录</button>
+        <button id="auth-tab-register" type="button" aria-pressed="false">新学员注册</button>
+      </div>
+      <div id="auth-alert" class="auth-alert" role="alert" hidden></div>
+      <form id="auth-form" class="auth-form">
+        <label class="auth-field">
+          <span>账号（3~24 位字母/数字/下划线）</span>
+          <input id="auth-username" maxlength="24" placeholder="如：linxi" autocomplete="username" required>
+        </label>
+        <div id="auth-register-fields" class="auth-register-fields" hidden>
+          <label class="auth-field">
+            <span>书房昵称（2~24 字）</span>
+            <input id="auth-display-name" maxlength="24" placeholder="如：阿泽" autocomplete="nickname">
+          </label>
+          <label class="auth-field">
+            <span>手机号（服务端加密存储并脱敏展示）</span>
+            <input id="auth-phone" maxlength="11" inputmode="numeric" placeholder="13800000000" autocomplete="tel">
+          </label>
+        </div>
+        <label class="auth-field">
+          <span>密码（6~64 位，服务端加盐哈希校验）</span>
+          <input id="auth-password" type="password" maxlength="64" placeholder="请输入登录密码" autocomplete="current-password" required>
+        </label>
+        <button id="auth-submit" type="submit" class="auth-submit-btn">进入雨后书房</button>
+      </form>
+      <div class="auth-demo-box">
+        <span>答辩快捷体验（双角色权限对比）：</span>
+        <div class="auth-demo-actions">
+          <button id="fill-demo-learner" type="button">自习学员 · linxi</button>
+          <button id="fill-demo-supervisor" type="button">督学管理员 · mentor_shen</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="confirm-modal" class="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
+    <div class="confirm-card">
+      <h2 id="confirm-title">确认操作</h2>
+      <p id="confirm-desc"></p>
+      <label id="confirm-reason-wrap" class="confirm-reason-wrap" hidden>
+        <span>作废原因（必填）</span>
+        <input id="confirm-reason-input" maxlength="120" autocomplete="off">
+      </label>
+      <div id="confirm-error" class="auth-alert" role="alert" hidden></div>
+      <div class="confirm-actions">
+        <button id="confirm-cancel" type="button">取消</button>
+        <button id="confirm-ok" type="button" class="confirm-danger-btn">确认</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" role="status" hidden></div>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+:root {
+  color-scheme: dark;
+
+  /* Typography */
+  --serif: Baskervville, "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+  --sans: "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+
+  /* Layout */
+  --edge: clamp(18px, 3.1vw, 64px);
+
+  /* Surface & Ink Palette */
+  --bg-room: #242922;
+  --bg-stage: #272d25;
+  --bg-option: #30382a;
+  --surface-toast: rgba(41, 49, 35, 0.86);
+  --ivory: #fff6da;
+  --dim: #d3ccb3;
+  --text-soft: #e0dece;
+  --text-placeholder: #c2c3b4;
+
+  /* Accent & Semantic Colors */
+  --accent: #f6dda5;
+  --accent-bright: #ffe9af;
+  --accent-hover: #f2d290;
+  --focus-ring: #f8de91;
+  --accent-danger: #ffc39d;
+  --accent-night: #bdd9d4;
+
+  /* Dividers & Controls */
+  --line-subtle: rgba(211, 204, 179, 0.15);
+  --line-muted: rgba(211, 204, 179, 0.25);
+  --line-input: rgba(221, 213, 175, 0.35);
+  --track-bg: #c1bda2;
+
+  /* Rain-after-study Celadon Heatmap Scale (replaces cold tech blue) */
+  --cal-0: #35413d;
+  --cal-1: #54766e;
+  --cal-2: #739e92;
+  --cal-3: #99c1b1;
+  --cal-4: #cfe3d5;
+
+  font: 15px/1.5 var(--sans);
+  color: var(--ivory);
+  background: var(--bg-room);
+}

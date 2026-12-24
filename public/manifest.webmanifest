@@ -1,0 +1,21 @@
+{
+  "id": "/?source=pwa",
+  "name": "间奏 · 雨后书房",
+  "short_name": "间奏",
+  "description": "在浏览器与桌面进入同一间雨后书房，伴随雨声、暖灯与伙伴小深安静共读。",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#252c23",
+  "background_color": "#242922",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

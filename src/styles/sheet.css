@@ -2,10 +2,10 @@
   z-index: 6;
   background: linear-gradient(
     to left,
-    rgba(21, 29, 21, 0.95) 0,
-    rgba(26, 33, 24, 0.92) 250px,
-    rgba(26, 33, 24, 0.78) 390px,
-    rgba(26, 33, 24, 0.22) 555px,
+    rgba(17, 28, 43, 0.72) 0,
+    rgba(21, 34, 51, 0.62) 250px,
+    rgba(24, 38, 56, 0.49) 390px,
+    rgba(24, 38, 56, 0.18) 555px,
     transparent 77%
   );
 }
@@ -18,7 +18,12 @@
   top: 50%;
   transform: translateY(-50%);
   max-height: calc(100dvh - 72px);
-  padding: 8px 8px 20px;
+  padding: 17px 18px 20px;
+  border: 1px solid rgba(224, 238, 252, 0.23);
+  border-radius: 20px;
+  background: rgba(22, 36, 54, 0.91);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 14px 48px rgba(12, 24, 40, 0.32);
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(207, 196, 154, 0.36) transparent;
@@ -1303,7 +1308,7 @@
     right: 5vw;
     max-height: 87dvh;
     width: 87vw;
-    padding-right: 4px;
+    padding: 13px;
   }
 
   .sheet h1 {
@@ -1315,7 +1320,7 @@
   }
 
   #sheet-shade {
-    background: linear-gradient(90deg, rgba(28, 40, 29, 0.79), rgba(24, 35, 24, 0.93));
+    background: linear-gradient(90deg, rgba(22, 36, 54, 0.52), rgba(19, 33, 51, 0.77));
   }
 
   .world span {
@@ -1327,7 +1332,7 @@
   }
 
   .vignette {
-    background: linear-gradient(0deg, rgba(25, 39, 28, 0.65), transparent 18%, transparent 84%, rgba(24, 38, 28, 0.42));
+    background: linear-gradient(0deg, rgba(18, 32, 54, 0.16), transparent 18%, transparent 84%, rgba(18, 32, 54, 0.10));
   }
 }
 

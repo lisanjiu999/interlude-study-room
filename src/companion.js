@@ -12,7 +12,7 @@ const V = (x,y,z)=>new T.Vector3(x,y,z);
 const smooth = T.MathUtils.smoothstep;
 const envelope = (t,start,peak,hold,end)=>smooth(t,start,peak)*(1-smooth(t,hold,end));
 const damp = (a,b,dt,rate)=>T.MathUtils.damp(a,b,rate,dt);
-export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry) {
+export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomId) {
   const model=new T.Group();model.add(asset);
   asset.rotation.y=-Math.PI/2;asset.updateMatrixWorld(true);
   const bounds=new T.Box3().setFromObject(asset);
@@ -61,7 +61,7 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry) {
       if(/Head_Skin|Hand_Skin|Arm_Skin/.test(mat.name))return skinMaterial(mat);
       if(o.name==='Hair'||o.name==='Hair_Front')return hair.materialFor(o,mat);
       if(/Iris|EyeWhite/.test(mat.name)){mat.alphaTest=.25;mat.transparent=false;mat.depthWrite=true;}
-      return outfitMaterial(mat);
+      return outfitMaterial(mat,roomId);
     };
     o.material=Array.isArray(o.material)?o.material.map(adapt):adapt(o.material);
   });
@@ -96,7 +96,7 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry) {
   const book=readingBook(),prop=book.binding;
   prop.position.copy(holding);prop.rotation.x=-.66;
   const group=new T.Group();group.add(model,prop);
-  const seatContact=seatedContacts(asset,group);
+  const seatContact=seatedContacts(asset,group,roomId);
   group.updateMatrixWorld(true);
   let contour=null;
   asset.traverse(o=>{if(o.name==='DeepSeek_mouth_contour')contour=o;if(o.isSkinnedMesh)o.skeleton.update()});

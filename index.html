@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#252c23">
-  <title>间奏 · 雨后书房</title>
+  <title>间奏 · 鲸歌花房</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="/icon.svg">
   <link rel="apple-touch-icon" href="/icon.svg">
@@ -21,7 +21,7 @@ if(location.protocol==='file:'){
   document.head.append(css);
   addEventListener('DOMContentLoaded',()=>{
     const panel=document.createElement('section');panel.id='local-entry';
-    const heading=document.createElement('h1');heading.textContent='间奏 · 雨后书房';
+    const heading=document.createElement('h1');heading.textContent='间奏 · 鲸歌花房';
     const message=document.createElement('p');message.setAttribute('role','status');message.textContent='正在连接本机自习室…';
     const help=document.createElement('p');help.textContent='请通过项目里的「进入自习室.cmd」启动。直接打开 HTML 文件无法加载房间。';
     const link=document.createElement('a');link.href='http://127.0.0.1:4178/';link.textContent='进入自习室';
@@ -34,15 +34,15 @@ if(location.protocol==='file:'){
   },{once:true});
 }
 </script>
-<main id="stage" class="auth-locked" data-seat="sofa" aria-label="雨后书房">
-  <img src="/scene/sofa.webp" id="plate" alt="雨后的河畔书房">
+<main id="stage" class="auth-locked" data-seat="sofa" aria-label="鲸歌花房">
+  <img src="/scene/sofa.webp" id="plate" alt="临海的晴空玻璃书屋">
   <canvas aria-label="实时三维伙伴小深，点击人物打招呼"></canvas>
   <div class="vignette"></div>
   <div class="turning"></div>
 
   <div class="place quiet-ui">
-    <span>间奏</span><i></i><span id="seat-name">沙发共读</span>
-    <button id="lighting-toggle" class="lighting-toggle" type="button" title="切换雨后午后与雨夜暖灯" aria-label="切换光影氛围">
+    <span>间奏</span><i></i><span id="seat-name">花房共读</span>
+    <button id="lighting-toggle" class="lighting-toggle" type="button" title="切换晴空午后与雨夜暖灯" aria-label="切换光影氛围">
       <i data-icon="sun"></i><span>午后</span>
     </button>
     <div id="account-bar" class="account-bar" hidden>
@@ -465,7 +465,7 @@ if(location.protocol==='file:'){
   <section id="auth-gate" class="auth-gate" role="dialog" aria-modal="true" aria-labelledby="auth-heading">
     <div class="auth-card">
       <h1 id="auth-heading">间奏 · 书房通行证</h1>
-      <p class="auth-subtitle">登录后进入雨后书房，学习手记、任务清单与打卡复盘实时跨浏览器同步。</p>
+      <p class="auth-subtitle">登录后进入鲸歌花房，学习手记、任务清单与打卡复盘实时跨浏览器同步。</p>
       <div class="auth-tabs" role="tablist">
         <button id="auth-tab-login" type="button" aria-pressed="true">账号登录</button>
         <button id="auth-tab-register" type="button" aria-pressed="false">新学员注册</button>
@@ -490,7 +490,7 @@ if(location.protocol==='file:'){
           <span>密码（6~64 位，服务端加盐哈希校验）</span>
           <input id="auth-password" type="password" maxlength="64" placeholder="请输入登录密码" autocomplete="current-password" required>
         </label>
-        <button id="auth-submit" type="submit" class="auth-submit-btn">进入雨后书房</button>
+        <button id="auth-submit" type="submit" class="auth-submit-btn">进入鲸歌花房</button>
       </form>
       <div class="auth-demo-box">
         <span>答辩快捷体验（双角色权限对比）：</span>

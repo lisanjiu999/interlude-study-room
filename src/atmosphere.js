@@ -28,6 +28,7 @@ export function createAtmosphere(seatLampPools = null) {
   const shared = {
     crop: {value: new T.Vector4(1, 1, 0, 0)},
     night: {value: 0},
+    nightGrade: {value: 0},
     rain: {value: 0},
     wind: {value: 0.15},
     lightning: {value: 0},
@@ -64,21 +65,21 @@ export function createAtmosphere(seatLampPools = null) {
         if (night < 0.002) discard;
         vec2 uv = planeUV * crop.xy + crop.zw;
 
-        // Warm pools cast by the reading floor lamp and desk lamp.
+        // Warm pools centered on the pendant and desk lamp.
         float headA = ellipseGlow(uv, lampA.xy, vec2(0.11, 0.14));
         float poolA = ellipseGlow(uv, lampA.zw, vec2(0.28, 0.34));
         float headB = ellipseGlow(uv, lampB.xy, vec2(0.09, 0.12));
         float poolB = ellipseGlow(uv, lampB.zw, vec2(0.20, 0.24));
         float warmth = clamp(headA * 0.95 + poolA * 0.68 + headB * 0.55 + poolB * 0.38, 0.0, 1.0);
 
-        // Deep evening wood/green shadow away from lamps; soft amber glow near lamps.
-        vec3 shadowTint = vec3(0.045, 0.068, 0.095);
-        vec3 warmTint = vec3(0.46, 0.28, 0.10);
-        vec3 color = mix(shadowTint, warmTint, warmth * 0.72);
+        // Evening blue in shadow and warm amber near the fixtures.
+        vec3 shadowTint = vec3(0.025, 0.042, 0.076);
+        vec3 warmTint = vec3(0.65, 0.36, 0.13);
+        vec3 color = mix(shadowTint, warmTint, warmth * 0.93);
         color += vec3(0.16, 0.21, 0.30) * lightning * 0.25;
 
         // Reduce darkness where lamps illuminate the table and sofa.
-        float alpha = night * mix(0.64, 0.16, warmth);
+        float alpha = night * mix(0.72, 0.22, warmth);
         gl_FragColor = vec4(color, alpha);
       }
     `
@@ -102,7 +103,7 @@ export function createAtmosphere(seatLampPools = null) {
     fragmentShader: `
       varying vec2 planeUV;
       uniform vec4 crop;
-      uniform float night, rain, wind, lightning, time;
+      uniform float night, nightGrade, rain, wind, lightning, time;
 
       float hash21(vec2 p) {
         p = fract(p * vec2(123.34, 456.21));
@@ -119,7 +120,7 @@ export function createAtmosphere(seatLampPools = null) {
         if (rnd > 0.34) return 0.0;
         float xOffset = 0.22 + 0.56 * fract(rnd * 17.3);
         float dx = abs(f.x - xOffset);
-        float streak = smoothstep(0.075, 0.0, dx) * smoothstep(0.0, 0.25, f.y) * smoothstep(1.0, 0.28, f.y);
+        float streak = (1.0 - smoothstep(0.0, 0.085, dx)) * smoothstep(0.0, 0.25, f.y) * (1.0 - smoothstep(0.28, 1.0, f.y));
         return streak * (0.45 + 0.55 * fract(rnd * 9.1));
       }
 
@@ -130,7 +131,7 @@ export function createAtmosphere(seatLampPools = null) {
         // Cool rainy midnight sky & riverbank tint.
         float skyGrad = smoothstep(0.25, 0.95, uv.y);
         vec3 nightColor = mix(vec3(0.035, 0.065, 0.115), vec3(0.025, 0.055, 0.12), skyGrad);
-        float nightAlpha = night * mix(0.70, 0.80, skyGrad);
+        float nightAlpha = nightGrade * mix(0.74, 0.84, skyGrad);
 
         // Subtle slanted rain streaks across the window pane.
         float slant = 0.08 + wind * 0.14;
@@ -142,7 +143,7 @@ export function createAtmosphere(seatLampPools = null) {
         }
 
         vec3 rainColor = mix(vec3(0.84, 0.90, 0.94), vec3(0.62, 0.76, 0.92), night);
-        float rainAlpha = clamp(drops * (0.30 + night * 0.18), 0.0, 0.42);
+        float rainAlpha = clamp(drops * (0.34 + night * 0.28), 0.0, 0.42);
 
         // Distant sheet lightning glow outside the window.
         vec3 flashColor = vec3(0.76, 0.86, 1.0);
@@ -193,7 +194,7 @@ export function createAtmosphere(seatLampPools = null) {
     };
   }
 
-  function tick(dt, motion) {
+  function tick(dt, motion, bakedNight = false) {
     elapsed += dt;
     const rate = dt > 0 ? 1 - Math.exp(-3.2 * dt) : 1;
     current.night = T.MathUtils.lerp(current.night, target.night, rate);
@@ -221,13 +222,14 @@ export function createAtmosphere(seatLampPools = null) {
     current.lightning = flash;
 
     shared.night.value = current.night;
+    shared.nightGrade.value = bakedNight ? 0 : current.night;
     shared.rain.value = current.rain;
     shared.wind.value = current.wind;
     shared.lightning.value = current.lightning;
     shared.time.value = elapsed;
 
-    indoorMesh.visible = current.night > 0.002;
-    windowMesh.visible = current.night > 0.002 || current.rain > 0.002 || current.lightning > 0.002;
+    indoorMesh.visible = shared.nightGrade.value > 0.002;
+    windowMesh.visible = indoorMesh.visible || current.rain > 0.002 || current.lightning > 0.002;
 
     return {
       night: current.night,

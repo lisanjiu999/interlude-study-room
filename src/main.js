@@ -91,7 +91,7 @@ function syncAtmosphere() {
     const label = pref.lighting === 'auto' ? (isNight ? '自动 · 雨夜' : '自动 · 午后') : (isNight ? '雨夜' : '午后');
     labelButton(toggle, label, isNight ? 'moon-star' : 'sun', true);
     toggle.dataset.night = String(isNight);
-    toggle.title = isNight ? '当前：雨夜暖灯，点击切换雨后午后' : '当前：雨后午后，点击切换雨夜暖灯';
+    toggle.title = isNight ? '当前：雨夜暖灯，点击切换晴空午后' : '当前：晴空午后，点击切换雨夜暖灯';
   }
   $('stage').dataset.lighting = atmo.night >= 0.5 ? 'night' : 'day';
 }
@@ -740,29 +740,32 @@ setInterval(() => {
 }, 250);
 setInterval(() => { if (pref.lighting === 'auto') syncAtmosphere(); }, 30000);
 
-Promise.all([loadRoomPack(), import('./scene.js')]).then(([pack, m]) => m.startScene($('stage'), {
-  pack,
-  onTouch: () => respond('wave'),
-  mouth: () => {
-    const live = sound.voiceTelemetry();
-    if (live.active || sound.speaking) return live;
-    const syn = lipSync.sample();
-    return {open: syn, round: syn * 0.22, active: syn > 0.04};
-  },
-  onCup: () => document.querySelector('.room-tools [data-open=cup]').click(),
-  onAnchors: projected => {
-    for (const [id, pos] of Object.entries(projected)) {
-      const el = $('world-' + id);
-      if (!el) continue;
-      el.hidden = pos.hidden;
-      el.style.left = pos.x + '%';
-      el.style.top = pos.y + '%';
-    }
-  },
-  shouldThrottle: () => $('stage').classList.contains('show-sheet') && $('wave-camera-preview').checkVisibility(),
-  initialDecor: decorPanel.slots,
-  onDecorError: () => toast('有摆件暂未加载，请稍后再试。')
-})).then(s => {
+Promise.all([loadRoomPack(), import('./scene.js')]).then(([pack, m]) => {
+  ui.setRoomPack(pack);
+  return m.startScene($('stage'), {
+    pack,
+    onTouch: () => respond('wave'),
+    mouth: () => {
+      const live = sound.voiceTelemetry();
+      if (live.active || sound.speaking) return live;
+      const syn = lipSync.sample();
+      return {open: syn, round: syn * 0.22, active: syn > 0.04};
+    },
+    onCup: () => document.querySelector('.room-tools [data-open=cup]').click(),
+    onAnchors: projected => {
+      for (const [id, pos] of Object.entries(projected)) {
+        const el = $('world-' + id);
+        if (!el) continue;
+        el.hidden = pos.hidden;
+        el.style.left = pos.x + '%';
+        el.style.top = pos.y + '%';
+      }
+    },
+    shouldThrottle: () => $('stage').classList.contains('show-sheet') && $('wave-camera-preview').checkVisibility(),
+    initialDecor: decorPanel.slots,
+    onDecorError: () => toast('有摆件暂未加载，请稍后再试。')
+  });
+}).then(s => {
   scene = s;
   scene.setMotion(pref.motion);
   scene.setView(ui.seat);

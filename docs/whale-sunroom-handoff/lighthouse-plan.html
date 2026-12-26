@@ -1,0 +1,212 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>鲸歌花房 · 灯塔观察簿 | 模块实施计划书</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#173c48;background:#e4eeeb;font:15px/1.65 "Microsoft YaHei",sans-serif}main{max-width:980px;margin:0 auto 60px}section{background:#fffef9;margin:24px auto;padding:40px 5%;scroll-margin-top:114px}h1,h2,h3,p{margin:0}h1,h2{font-family:SimSun,serif;line-height:1.28}h1{font-size:48px;letter-spacing:2px;margin:14px 0 8px}h2{font-size:32px;margin:12px 0 5px}h3{font-size:19px;line-height:1.55}header,footer,.row,.toolbar,.stats,.top{display:flex;align-items:center;justify-content:space-between;gap:12px}header,footer{font-size:12px;color:#40716d;letter-spacing:1.2px}header{border-bottom:1px solid #8aaca8;padding-bottom:9px;font-weight:600}footer{margin-top:24px;border-top:1px solid #bdd0ca;padding-top:10px}a{color:inherit;text-underline-offset:4px}small,.hint,.meta{font-size:13px;color:#4c686b}.sub{color:#496768;font-size:15px;margin-bottom:15px}.id,.badge{display:inline-block;font:600 14px/1.4 'Segoe UI',sans-serif;letter-spacing:1px;color:#a34128;margin-right:10px}.id{font-size:17px}.badge{color:#1b655e;font-size:12px}.hero{width:100%;display:block;aspect-ratio:1.6;object-fit:cover}.stats{background:#143c49;color:#f6faf3;padding:18px 24px;margin:18px 0;gap:20px}.stats div{flex:1;font-size:13px}.stats b{display:block;font:600 26px/1.4 'Segoe UI','Microsoft YaHei';color:#ffdcab}.note{background:#e8f0ea;border-left:3px solid #67978e;padding:13px 18px;font-size:14px;line-height:1.8;margin-top:16px}.note strong{color:#175954}.muted{color:#4d6c6d}article{padding:18px 0 14px;border-top:1px solid #a2beba;break-inside:avoid}article h3{display:inline}.meta{margin:3px 0 6px}.code{font:12px/1.5 Consolas,monospace;color:#466965;overflow-wrap:anywhere;margin-top:7px}.line{display:flex;align-items:baseline;gap:12px;line-height:1.63;margin:3px 0;font-size:14px}.line b{flex:0 0 39px;font-size:13px;color:#436b67}.line span{flex:1}.line.ok b{color:#a24530}.line.ok span{font-weight:550}.intro{font-size:15px;line-height:1.75}table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0 15px}th,td{text-align:left;padding:10px 8px;vertical-align:top;border-bottom:1px solid #c8d8d1}th{background:#16424c;color:white;font-size:13px;font-weight:500}td:first-child{width:12%;color:#9e462b;font-weight:bold}td:nth-child(2){width:29%}td:nth-child(3){width:18%}.pad{margin:18px 0 6px;font-size:17px}.links{display:flex;gap:5px;flex-wrap:wrap}.links a,.toolbar button,.toolbar label,select,.jump{padding:5px 10px;border:1px solid #b6d2cc;background:white;color:#1c5054;text-decoration:none;cursor:pointer;font:inherit;border-radius:4px}.links a:hover,.toolbar button:hover,.jump:hover{background:#ecddc4}.top{max-width:980px;margin:auto;flex-wrap:wrap}.dock{position:sticky;top:0;background:#143b48;color:white;z-index:5;padding:13px 12px;font-size:13px}.toolbar{flex-wrap:wrap;gap:8px}.dock .hint{color:#d5e8e4;font-size:12px}progress{accent-color:#e4af72;width:118px;height:7px}.panel{padding:11px 15px;background:#eff4f1;margin:13px 0 2px;font-size:14px}.panel label{display:block;padding:4px 0;cursor:pointer}.panel input{accent-color:#1d6e65;margin-right:10px}.panel textarea{margin-top:9px;width:100%;padding:8px 10px;font:inherit;border:1px solid #b3c9c4;background:#fffefa;resize:vertical;min-height:44px}.alert{font-size:13px;color:#9a412b}.done{color:#106956}.bodycopy{font-size:14px;line-height:1.75}.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:15px 0}.duo img{width:100%;display:block}.duo small{display:block;margin-top:5px}.footlink{margin:15px 0}.footlink a{font-size:14px;color:#276961}
+@media screen and (max-width:660px){section{padding:20px 4%;margin:12px auto;scroll-margin-top:185px}.stats{padding:12px;gap:8px}.stats b{font-size:19px}h1{font-size:32px}h2{font-size:26px}.stats div,.hint{font-size:12px}.dock .hint{display:none}.top{gap:7px}.row{flex-wrap:wrap;gap:5px}.line{gap:2px}.duo{gap:6px}.toolbar{gap:6px}.links a,.toolbar button,.toolbar label,select{padding:4px 7px;font-size:12px}td,th{padding:6px 3px;font-size:12px}header,footer{letter-spacing:0;font-size:10px}progress{width:65px}.panel{padding:10px}.top .toolbar{max-width:100%}.toolbar select{max-width:175px}}
+@page{size:A4;margin:0}
+@media print{body{background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}main{margin:0;max-width:none}.dock,.panel,.screen{display:none!important}section{width:210mm;height:296.8mm;margin:0;padding:13mm 15mm 16mm;break-after:page;position:relative}section:last-child{break-after:auto}footer{position:absolute;bottom:10mm;left:15mm;right:15mm;margin:0}article{padding:15px 0 12px}h2{margin-top:16px}.meta{font-size:12.5px}.code{font-size:11.5px}.line{font-size:14px;margin:3px 0}.sub{font-size:14px}.note{margin-top:13px;padding:12px 16px}.pad{margin:16px 0 5px}a{text-decoration:none}.stats{padding:15px 21px}.hero{margin-top:15px}.bodycopy{font-size:14px}table{margin-top:16px}td,th{padding:10px 7px}.duo img{aspect-ratio:1.75;object-fit:cover}}
+@media print{article{padding:21px 0 17px}.line{line-height:1.75}article h3{font-size:20px}.meta{margin:5px 0 8px}.code{font-size:12px;margin-top:8px}#map td{padding:12px 7px}#map .bodycopy{line-height:1.9}}
+</style></head>
+<body><div class="dock"><div class="top"><div class="toolbar"><select id="jump" aria-label="跳到阶段"></select><button id="now">下一项</button><progress id="progress" max="21" value="0"></progress><span id="counter"></span></div><div class="toolbar"><button id="save">导出进度</button><button id="load">导入进度</button><input id="file" type="file" accept=".json" hidden></div></div><div class="top"><span id="state" class="hint">进度保存在当前浏览器。换设备前请导出，导入会替换当前清单。</span></div></div><main><section id="cover" data-name="项目概览"><header><span>鲸歌花房 · 灯塔观察簿</span><span>实施计划　 /　 01</span></header><h1>鲸歌花房</h1><h2 style="margin-top:0;font-size:26px">灯塔观察簿 · 模块实施计划书</h2>
+<p class="sub" style="margin-top:9px">先做一个能安静坐满 25 分钟的阅读角，再让玩家第二天愿意回来。</p>
+<img class="hero" src="../../output/whale-sunroom/material-review/sofa-live.png" alt="现有白天阅读椅实机截图"><small>改前基线　 /　 现有实机 · 花房共读 · 白天　 /　 图中尚未加入观察簿</small>
+<div class="stats"><div><b>18 项</b>首版范围 · A 至 F</div><div><b>55–92 人日</b>首版初估 · 含联调</div><div><b>3 项</b>后续扩展 · G</div></div>
+<h3>给制作团队的第一条任务</h3><p class="intro">从 M01 建立可回退的现版快照开始。第一轮只碰白天阅读椅，在固定相机、坐姿和曝光下比较两版候选画面。先确定第一眼看见谁、哪些材质需要修、哪个动作最容易露出破绽。</p>
+<div class="note"><strong>本次交付范围</strong>　这是待执行的制作计划。工作量为建议估算，验收数字为试用目标。现有功能和素材可复用，所有模块均从待验收开始。正式应用、模型和用户数据保持原状。</div><footer><span>间奏　 /　 制作计划 1.0</span><span>项目概览　 ·　 01 / 10</span></footer></section><section id="map" data-name="实施路线"><header><span>鲸歌花房 · 灯塔观察簿</span><span>实施计划　 /　 02</span></header><h2>七个阶段，逐项交付</h2><p class="sub">默认从上到下执行。模块编号对应后续任务页，起止日期随实际投入滚动调整。</p>
+<table><thead><tr><th>模块</th><th>阶段</th><th>预估人日</th><th>阶段结束时可以看到什么</th></tr></thead><tbody><tr><td><a href="#A">01–03</a></td><td><a href="#A">A　确定画面标准</a></td><td>6–10</td><td>认可一张目标图，明确重建清单</td></tr><tr><td><a href="#B">04–06</a></td><td><a href="#B">B　打磨阅读椅与窗景</a></td><td>10–17</td><td>阅读椅白天的带人实机样片</td></tr><tr><td><a href="#C">07–09</a></td><td><a href="#C">C　让人物和海湾动起来</a></td><td>12–21</td><td>五分钟原速交互录像</td></tr><tr><td><a href="#D">10–12</a></td><td><a href="#D">D　走完一轮安静的自习</a></td><td>7–12</td><td>可独立完成的一轮 25 分钟自习</td></tr><tr><td><a href="#E">13–15</a></td><td><a href="#E">E　让书签记住昨天</a></td><td>10–16</td><td>次日能续做，第三个学习日可挂画</td></tr><tr><td><a href="#F">16–18</a></td><td><a href="#F">F　完成双座位首版</a></td><td>10–16</td><td>双座位日夜首版与试用结论</td></tr><tr><td><a href="#G">19–21</a></td><td><a href="#G">G　扩展海湾的时间与天气</a></td><td>12–20</td><td>六时段、五天气及环境事件</td></tr></tbody></table>
+<h3 class="pad">按实际可用的版本安排评审</h3><p class="bodycopy">画面样片 M06 累计 16–27 人日。五分钟样片 M09 累计 28–48 人日。完整自习样版 M12 累计 35–60 人日。回访样版 M15 累计 45–76 人日。首版 M18 累计 55–92 人日。扩展 M21 累计 67–112 人日。</p>
+<h3 class="pad">估算与人员安排</h3><p class="bodycopy">以已有 Blender 母版、Three.js 场景和账户系统为基础，按一人每周投入 5 人日顺序制作，首版约 11–19 个工作周。另排 7 个自然日的用户观察，可与 M18 的测试工作重叠。预估含一次常规修订，不含等待招募、整套角色重绑或大规模返工。M03 和 M09 后按实际耗时重估。</p>
+<h3 class="pad">有多人时如何协作</h3><p class="bodycopy">每项列出的主责为岗位建议，一人可兼任。M03 后界面可先做 M10，M06 后图形可做 M09，角色可同步做 M07 和 M08。三路在 M11 汇合。没有完成前置验收的成果只作试验，不合入候选版本。</p>
+<div class="note"><strong>资源有限时</strong>　优先保留记录可靠性、人物贴合和可关闭的动态。整段推迟 G 阶段，再减少装饰事件。首版保留两个座位、日夜切换、三个陪伴档和原有学习、督学功能。</div><footer><span>间奏　 /　 制作计划 1.0</span><span>实施路线　 ·　 02 / 10</span></footer></section><section id="A" data-name="A　确定画面标准"><header><span>鲸歌花房 · 灯塔观察簿</span><span>实施计划　 /　 03</span></header><h2>A　确定画面标准</h2><p class="sub">6–10 人日　 /　 先用同一机位比较风格，再决定重建范围。</p><article id="m01" data-id="01" data-dep="-"><div class="row"><div><span class="id">M01</span><h3>建立改前基线</h3></div><b class="badge">核对　 /　 1–2 人日</b></div>
+<div class="meta">主责　技术美术　　 前置　可立即开始</div>
+<div class="line"><b>制作</b><span>锁定两座位日夜截图、相机、裁切和交互坐标，记录现版测试与性能。复制独立工作母版，登记素材出处、版本与回退入口。</span></div>
+<div class="line"><b>交付</b><span>四张无界面实机图、性能表、交互坐标表、可恢复的资源包。</span></div>
+<div class="line ok"><b>验收</b><span>相同视口可复拍四图。换座、拿杯、翻页与打字均有可复查的基线录像。</span></div>
+<div class="code">定位　WHALE_SUNROOM_MASTER_SPEC.md · room-pack.json · seats.json</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　锁定两座位日夜截图、相机、裁切和交互坐标，记录现版测试与性能。</label><label><input type="checkbox" data-i="1">完成第二步　复制独立工作母版，登记素材出处、版本与回退入口。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M01 验收备注"></textarea></div></article><article id="m02" data-id="02" data-dep="01"><div class="row"><div><span class="id">M02</span><h3>选定二次元画风</h3></div><b class="badge">新做　 /　 3–5 人日</b></div>
+<div class="meta">主责　美术指导　　 前置　M01</div>
+<div class="line"><b>制作</b><span>只做白天阅读椅。用同一坐姿比较偏手绘与保留较多材质细节的两版。对照灰度缩图、眼部近景和室内外亮度，记录保留项与淘汰理由。</span></div>
+<div class="line"><b>交付</b><span>两张候选图、320 像素缩图、色板、明暗和轮廓示例。</span></div>
+<div class="line ok"><b>验收</b><span>8 人随机盲看 3 秒，至少 6 人先提人物或阅读，至少 6 人偏好同一新版。</span></div>
+<div class="code">定位　lighthouse-proposal.html · character-look.js</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　只做白天阅读椅。用同一坐姿比较偏手绘与保留较多材质细节的两版。</label><label><input type="checkbox" data-i="1">完成第二步　对照灰度缩图、眼部近景和室内外亮度，记录保留项与淘汰理由。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M02 验收备注"></textarea></div></article><article id="m03" data-id="03" data-dep="02"><div class="row"><div><span class="id">M03</span><h3>验证构图与空间</h3></div><b class="badge">改造　 /　 2–3 人日</b></div>
+<div class="meta">主责　场景建模　　 前置　M02</div>
+<div class="line"><b>制作</b><span>用灰模理顺前景圆桌、中景人物与远景灯塔。让开后脑窗框与脸旁海面亮点。对两种屏幕裁切标出手腕、书本、杯子、摆件及灯穗的活动范围。</span></div>
+<div class="line"><b>交付</b><span>构图叠图、碰撞范围图、保留和重建清单。</span></div>
+<div class="line ok"><b>验收</b><span>16∶10 与 16∶9 均能看清眼睛、双手和书。窄屏仍可触发关键操作。锁定锚点无偏移。</span></div>
+<div class="code">定位　graybox_blockout.py · build_and_bake.py · scene.js</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　用灰模理顺前景圆桌、中景人物与远景灯塔。让开后脑窗框与脸旁海面亮点。</label><label><input type="checkbox" data-i="1">完成第二步　对两种屏幕裁切标出手腕、书本、杯子、摆件及灯穗的活动范围。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M03 验收备注"></textarea></div></article><div class="note"><strong>通过后</strong>　两张候选画面与当前版同屏评审，确认一张可复现的目标图。<br><strong>未通过</strong>　若焦点分散，先改明暗和轮廓。保留现版相机，不提前烘焙全屋。</div><footer><span>间奏　 /　 制作计划 1.0</span><span>A　确定画面标准　 ·　 03 / 10</span></footer></section><section id="B" data-name="B　打磨阅读椅与窗景"><header><span>鲸歌花房 · 灯塔观察簿</span><span>实施计划　 /　 04</span></header><h2>B　打磨阅读椅与窗景</h2><p class="sub">10–17 人日　 /　 先做面积大、离镜头近、会与人物接触的物件。</p><article id="m04" data-id="04" data-dep="03"><div class="row"><div><span class="id">M04</span><h3>重塑软包与桌边</h3></div><b class="badge">改造　 /　 4–7 人日</b></div>
+<div class="meta">主责　场景建模　　 前置　M03</div>
+<div class="line"><b>制作</b><span>修椅背包裹、坐垫受压、扶手接缝与毯子重褶。桌缘用窄倒角和独立封边。先比较空椅与坐姿。只重建轮廓或接触不合格的网格，保留杯位和摆件槽。</span></div>
+<div class="line"><b>交付</b><span>可编辑家具、空椅与坐姿对照、更新后的深度网格。</span></div>
+<div class="line ok"><b>验收</b><span>椅面承重高度保持 455 至 466 毫米，圆桌顶高 568 毫米。裙边无明显悬空，杯底与桌面吻合。</span></div>
+<div class="code">定位　furniture.py · seat-contact.js · room.geometry</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　修椅背包裹、坐垫受压、扶手接缝与毯子重褶。桌缘用窄倒角和独立封边。</label><label><input type="checkbox" data-i="1">完成第二步　先比较空椅与坐姿。只重建轮廓或接触不合格的网格，保留杯位和摆件槽。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M04 验收备注"></textarea></div></article><article id="m05" data-id="05" data-dep="04"><div class="row"><div><span class="id">M05</span><h3>分清木材与织物</h3></div><b class="badge">改造　 /　 3–5 人日</b></div>
+<div class="meta">主责　材质美术　　 前置　M04</div>
+<div class="line"><b>制作</b><span>地板、圆桌、书桌、木椅、窗台、书架各用独立木纹。另保留四套织物来源。顺木纹铺展，重复板件错开取样。近景做纤维、缝线与局部磨损，远处减细节。</span></div>
+<div class="line"><b>交付</b><span>十种主材的样球、应用位置、源文件与授权清单。</span></div>
+<div class="line ok"><b>验收</b><span>跨物件核对十组源图。不得用同一图换色或旋转充数。原尺寸无明显拼缝，缩图无闪烁杂纹。</span></div>
+<div class="code">定位　palette.py · textures/ · scripts/whale_sunroom/README.md</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　地板、圆桌、书桌、木椅、窗台、书架各用独立木纹。另保留四套织物来源。</label><label><input type="checkbox" data-i="1">完成第二步　顺木纹铺展，重复板件错开取样。近景做纤维、缝线与局部磨损，远处减细节。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M05 验收备注"></textarea></div></article><article id="m06" data-id="06" data-dep="05"><div class="row"><div><span class="id">M06</span><h3>理顺窗景与日光</h3></div><b class="badge">改造　 /　 3–5 人日</b></div>
+<div class="meta">主责　灯光美术　　 前置　M05</div>
+<div class="line"><b>制作</b><span>分组绣球花，打破等距排列。压低远山对比和海面亮点，给灯塔留轮廓。按同一窗光方向烘焙底图与探针，校准实时脸部、发梢、椅背和杯底阴影。</span></div>
+<div class="line"><b>交付</b><span>日景预览、无杯底图、静态备用图、遮挡与光照数据。</span></div>
+<div class="line ok"><b>验收</b><span>1920 × 1200 出图，1600 × 1000 实机复拍。头发和脸不融入海面，换杯时无双影或残留。</span></div>
+<div class="code">定位　coastal_outdoor.py · runtime_assets.py · room-light.js</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　分组绣球花，打破等距排列。压低远山对比和海面亮点，给灯塔留轮廓。</label><label><input type="checkbox" data-i="1">完成第二步　按同一窗光方向烘焙底图与探针，校准实时脸部、发梢、椅背和杯底阴影。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M06 验收备注"></textarea></div></article><div class="note"><strong>通过后</strong>　交付带实时人物的白天阅读椅样片，逐项对照 A 阶段目标图。<br><strong>未通过</strong>　若仍有塑料感，先分离检查形体、粗糙度和光源尺寸，每次只改一项。</div><footer><span>间奏　 /　 制作计划 1.0</span><span>B　打磨阅读椅与窗景　 ·　 04 / 10</span></footer></section><section id="C" data-name="C　让人物和海湾动起来"><header><span>鲸歌花房 · 灯塔观察簿</span><span>实施计划　 /　 05</span></header><h2>C　让人物和海湾动起来</h2><p class="sub">12–21 人日　 /　 用五分钟实机录像检查动作细节和重复感。</p><article id="m07" data-id="07" data-dep="06"><div class="row"><div><span class="id">M07</span><h3>统一角色受光</h3></div><b class="badge">改造　 /　 4–7 人日</b></div>
+<div class="meta">主责　角色美术　　 前置　M06</div>
+<div class="line"><b>制作</b><span>先理合发束、眼中高光和刘海阴影，再区分皮肤、礼服、鞋面与金属。检查窗光、逆光、台灯三组特写。褶边仍破碎时重做坐姿布料，保留原骨架和手部绑定。</span></div>
+<div class="line"><b>交付</b><span>角色材质表、发束与裙摆修订、三组面部近景。</span></div>
+<div class="line ok"><b>验收</b><span>看书、抬头、转脸时眼睛可读。发丝无成片闪烁，肩袖与裙摆无明显破面。</span></div>
+<div class="code">定位　character-look.js · drape.js · companion.js</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　先理合发束、眼中高光和刘海阴影，再区分皮肤、礼服、鞋面与金属。</label><label><input type="checkbox" data-i="1">完成第二步　检查窗光、逆光、台灯三组特写。褶边仍破碎时重做坐姿布料，保留原骨架和手部绑定。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M07 验收备注"></textarea></div></article><article id="m08" data-id="08" data-dep="07"><div class="row"><div><span class="id">M08</span><h3>修正连续动作</h3></div><b class="badge">改造　 /　 4–7 人日</b></div>
+<div class="meta">主责　动画与交互　　 前置　M07</div>
+<div class="line"><b>制作</b><span>完善翻页、拿杯、放回和打字。视线先于手，纸张和发梢稍晚停下。逐帧看手指与杯把、书页、键帽的接触。补齐取消、换座、连续点击的结束姿态。</span></div>
+<div class="line"><b>交付</b><span>动作衔接表、慢放录像、交互回归用例。</span></div>
+<div class="line ok"><b>验收</b><span>两座位可用动作各重复 10 次。无穿杯、双杯、手腕跳变或卡在半程，重复请求不叠播。</span></div>
+<div class="code">定位　reading-book.js · drink-motion.js · hands.js</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　完善翻页、拿杯、放回和打字。视线先于手，纸张和发梢稍晚停下。</label><label><input type="checkbox" data-i="1">完成第二步　逐帧看手指与杯把、书页、键帽的接触。补齐取消、换座、连续点击的结束姿态。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M08 验收备注"></textarea></div></article><article id="m09" data-id="09" data-dep="06"><div class="row"><div><span class="id">M09</span><h3>制作第一层海风</h3></div><b class="badge">新做　 /　 4–7 人日</b></div>
+<div class="meta">主责　图形开发　　 前置　M06</div>
+<div class="line"><b>制作</b><span>单独导出海面、岸线与窗框遮挡。先做水面碎光和枝梢，锁定山线和窗框。用同一阵风驱动树梢、叶影与风铃，错开响应。缺图或低功耗模式回退静态底图。</span></div>
+<div class="line"><b>交付</b><span>窗外分层素材、风向控制、五分钟环境录像与静态开关。</span></div>
+<div class="line ok"><b>验收</b><span>静止参照点 30 秒内不漂移。两种裁切无越窗漏色。关动态后环境停稳，人物交互可用。</span></div>
+<div class="code">定位　coastal_outdoor.py · runtime_assets.py · river.js</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　单独导出海面、岸线与窗框遮挡。先做水面碎光和枝梢，锁定山线和窗框。</label><label><input type="checkbox" data-i="1">完成第二步　用同一阵风驱动树梢、叶影与风铃，错开响应。缺图或低功耗模式回退静态底图。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M09 验收备注"></textarea></div></article><div class="note"><strong>通过后</strong>　连续五分钟的阅读椅录像，包含原速、静音与局部慢放片段。<br><strong>未通过</strong>　先关闭环境动态定位问题。若基础坐姿仍穿插，回到家具和布料接触检查。</div><footer><span>间奏　 /　 制作计划 1.0</span><span>C　让人物和海湾动起来　 ·　 05 / 10</span></footer></section><section id="D" data-name="D　走完一轮安静的自习"><header><span>鲸歌花房 · 灯塔观察簿</span><span>实施计划　 /　 06</span></header><h2>D　走完一轮安静的自习</h2><p class="sub">7–12 人日　 /　 第一次完整试玩只验证能否迅速开工并保持专注。</p><article id="m10" data-id="10" data-dep="03"><div class="row"><div><span class="id">M10</span><h3>简化开工入口</h3></div><b class="badge">改造　 /　 2–4 人日</b></div>
+<div class="meta">主责　界面设计　　 前置　M03</div>
+<div class="line"><b>制作</b><span>登录后恢复座位，首屏显示开始与时长入口，沿用自由计时。活动中优先恢复本轮。把手记、杯子与灯光连接到场景热点。空闲隐藏操作，保留键盘和窄屏菜单。</span></div>
+<div class="line"><b>交付</b><span>入座、专注、暂停与休息四种界面和键盘操作说明。</span></div>
+<div class="line ok"><b>验收</b><span>8 名首次用户中至少 7 人登录后 10 秒内无指导开工。隐藏界面后仍可暂停和恢复。</span></div>
+<div class="code">定位　index.html · room-ui.js · ui/timer-panel.js</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　登录后恢复座位，首屏显示开始与时长入口，沿用自由计时。活动中优先恢复本轮。</label><label><input type="checkbox" data-i="1">完成第二步　把手记、杯子与灯光连接到场景热点。空闲隐藏操作，保留键盘和窄屏菜单。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M10 验收备注"></textarea></div></article><article id="m11" data-id="11" data-dep="08,09,10"><div class="row"><div><span class="id">M11</span><h3>安排陪伴与声音</h3></div><b class="badge">改造　 /　 3–5 人日</b></div>
+<div class="meta">主责　交互与音频　　 前置　M08、M09、M10</div>
+<div class="line"><b>制作</b><span>沿用安静陪读、温柔互动、主动伙伴。新用户默认安静，旧用户保留偏好。按阅读、打字、思考和休息调度动作。翻页声对齐纸张落下，风铃、语音与环境声独立可关。</span></div>
+<div class="line"><b>交付</b><span>三档行为矩阵、声音触发表、勿扰与取消测试。</span></div>
+<div class="line ok"><b>验收</b><span>安静模式一轮零主动语音，手动请求正常。休息动作可跳过，回到前台不集中补播。</span></div>
+<div class="code">定位　director.js · voice.js · audio.js · ui/partner-panel.js</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　沿用安静陪读、温柔互动、主动伙伴。新用户默认安静，旧用户保留偏好。</label><label><input type="checkbox" data-i="1">完成第二步　按阅读、打字、思考和休息调度动作。翻页声对齐纸张落下，风铃、语音与环境声独立可关。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M11 验收备注"></textarea></div></article><article id="m12" data-id="12" data-dep="11"><div class="row"><div><span class="id">M12</span><h3>验证完整 25 分钟</h3></div><b class="badge">联调　 /　 2–3 人日</b></div>
+<div class="meta">主责　体验测试　　 前置　M11</div>
+<div class="line"><b>制作</b><span>串联快速开始、自动收起、学习、可跳过收尾、自动短休与再来一轮。测试最小化、暂停、刷新、系统挂起与多标签恢复。计时以真实时间计算，独立于画面帧率。</span></div>
+<div class="line"><b>交付</b><span>一轮原速录像、计时对照表、问题单及复验结果。</span></div>
+<div class="line ok"><b>验收</b><span>安静档零强制弹窗或抢焦点。回前台校准后与参照时钟相差不超过 1 秒，手记只入账一次。</span></div>
+<div class="code">定位　session.js · session-store.js · main.js · tests/session.test.js</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　串联快速开始、自动收起、学习、可跳过收尾、自动短休与再来一轮。</label><label><input type="checkbox" data-i="1">完成第二步　测试最小化、暂停、刷新、系统挂起与多标签恢复。计时以真实时间计算，独立于画面帧率。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M12 验收备注"></textarea></div></article><div class="note"><strong>通过后</strong>　白天阅读椅可用样版，完成一轮真实 25 分钟的专注和休息。<br><strong>未通过</strong>　若有人找不到开始按钮，先改入口。若计时不可靠，冻结新增演出，优先修复记录。</div><footer><span>间奏　 /　 制作计划 1.0</span><span>D　走完一轮安静的自习　 ·　 06 / 10</span></footer></section><section id="E" data-name="E　让书签记住昨天"><header><span>鲸歌花房 · 灯塔观察簿</span><span>实施计划　 /　 07</span></header><h2>E　让书签记住昨天</h2><p class="sub">10–16 人日　 /　 复用手记和任务，把后续计划和画册进度分开保存。</p><article id="m13" data-id="13" data-dep="12"><div class="row"><div><span class="id">M13</span><h3>定义学习日与同步</h3></div><b class="badge">改造　 /　 3–5 人日</b></div>
+<div class="meta">主责　数据开发　　 前置　M12</div>
+<div class="line"><b>制作</b><span>以当前账户的有效专注、自由计时手记为依据，按结束时间归入服务端统计日。以记录唯一标识去重，先合并待上传记录再采用云端结果。用样本检查跨午夜和作废。</span></div>
+<div class="line"><b>交付</b><span>字段与合并规则、离线待办、可重复执行的数据测试。</span></div>
+<div class="line ok"><b>验收</b><span>同日多轮只计一天。重复导入、跨设备、作废、断网重连后天数一致。退出账号不显示前一人的信息。</span></div>
+<div class="code">定位　session-store.js · main.js · study-service.js · study-repo.js</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　以当前账户的有效专注、自由计时手记为依据，按结束时间归入服务端统计日。</label><label><input type="checkbox" data-i="1">完成第二步　以记录唯一标识去重，先合并待上传记录再采用云端结果。用样本检查跨午夜和作废。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M13 验收备注"></textarea></div></article><article id="m14" data-id="14" data-dep="13"><div class="row"><div><span class="id">M14</span><h3>把书签放回桌面</h3></div><b class="badge">新做　 /　 3–5 人日</b></div>
+<div class="meta">主责　产品与前端　　 前置　M13</div>
+<div class="line"><b>制作</b><span>保留现有每日摘要。另设鲸尾书签，关联最近一次留下的后续计划与未完任务。复用任务续做并去重。页码只能来自用户输入，可隐藏题目，无任务时显示开始新一轮。</span></div>
+<div class="line"><b>交付</b><span>桌面入口、可选收尾便签、续做与空状态、隐私开关。</span></div>
+<div class="line ok"><b>验收</b><span>次日至少 6/8 人在两次操作内开始续做。标为完成的任务不复活，旧草稿不被静默覆盖。</span></div>
+<div class="code">定位　core/ai-companion.js · ui/timer-panel.js · journal-review.js</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　保留现有每日摘要。另设鲸尾书签，关联最近一次留下的后续计划与未完任务。</label><label><input type="checkbox" data-i="1">完成第二步　复用任务续做并去重。页码只能来自用户输入，可隐藏题目，无任务时显示开始新一轮。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M14 验收备注"></textarea></div></article><article id="m15" data-id="15" data-dep="14"><div class="row"><div><span class="id">M15</span><h3>完成灯塔观察簿</h3></div><b class="badge">新做　 /　 4–6 人日</b></div>
+<div class="meta">主责　插画与前端　　 前置　M14</div>
+<div class="line"><b>制作</b><span>绘制海岸、塔楼、灯光三个累积阶段。第三个有效学习日可把画钉上照片墙，也可留在书里。用书签串联杯子、风铃与旧照片。专注时不弹出奖励，休息时可查看或跳过。</span></div>
+<div class="line"><b>交付</b><span>首章三张画、墙面展示位、收藏偏好、首日与回访样例。</span></div>
+<div class="line ok"><b>验收</b><span>用间隔一周的三天记录走完整章。多次刷新没有重复画作，不连签不扣进度，切账号后只见本人收藏。</span></div>
+<div class="code">定位　room-furnishing.js · furnishing-models.js · ui/journal-panel.js</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　绘制海岸、塔楼、灯光三个累积阶段。第三个有效学习日可把画钉上照片墙，也可留在书里。</label><label><input type="checkbox" data-i="1">完成第二步　用书签串联杯子、风铃与旧照片。专注时不弹出奖励，休息时可查看或跳过。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M15 验收备注"></textarea></div></article><div class="note"><strong>通过后</strong>　完成次日续做与第三个学习日挂画，验证离线恢复及账号切换。<br><strong>未通过</strong>　云端状态与本地不一致时保留待同步记录。默认隐藏有争议的书签，不覆盖有效手记。</div><footer><span>间奏　 /　 制作计划 1.0</span><span>E　让书签记住昨天　 ·　 07 / 10</span></footer></section><section id="F" data-name="F　完成双座位首版"><header><span>鲸歌花房 · 灯塔观察簿</span><span>实施计划　 /　 08</span></header><h2>F　完成双座位首版</h2><p class="sub">10–16 人日　 /　 把已验证的体验迁移到书桌和夜景，再做发布前检查。</p><article id="m16" data-id="16" data-dep="15"><div class="row"><div><span class="id">M16</span><h3>迁移到拱龛书桌</h3></div><b class="badge">改造　 /　 3–5 人日</b></div>
+<div class="meta">主责　场景与动画　　 前置　M15</div>
+<div class="line"><b>制作</b><span>保留工作台与键盘锚点，修侧脸刘海、视线、回读停顿和前景纸张。换座同步任务与书签。复查书桌的窗外遮挡层、手指按键与取杯路径，调整桌面反射和屏幕边光。</span></div>
+<div class="line"><b>交付</b><span>书桌日景资源、动作录像、热点和摆件坐标复核表。</span></div>
+<div class="line ok"><b>验收</b><span>65 个键位坐标不漂移。换座 10 次后任务、时长、杯位与角色朝向一致，书签在两处均能找到。</span></div>
+<div class="code">定位　furniture.py · hands.js · scene.js · seats.json</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　保留工作台与键盘锚点，修侧脸刘海、视线、回读停顿和前景纸张。换座同步任务与书签。</label><label><input type="checkbox" data-i="1">完成第二步　复查书桌的窗外遮挡层、手指按键与取杯路径，调整桌面反射和屏幕边光。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M16 验收备注"></textarea></div></article><article id="m17" data-id="17" data-dep="16"><div class="row"><div><span class="id">M17</span><h3>校准两个夜景</h3></div><b class="badge">改造　 /　 3–5 人日</b></div>
+<div class="meta">主责　灯光与图形　　 前置　M16</div>
+<div class="line"><b>制作</b><span>阅读灯照亮书页，台灯照亮工作区。压低灯罩白斑，保留远山、海面和近栏杆的蓝色层次。联调昼夜底图、实时阴影、独立反射与环境光。自动时段尊重手动选择，失败回到已有备用画面。</span></div>
+<div class="line"><b>交付</b><span>两座位日夜四图、切换录像、夜间反射与光照数据包。</span></div>
+<div class="line ok"><b>验收</b><span>切灯与换座各 10 次，无白天窗影残留、花盆亮暗断层、黑帧或杯壁反射错位。</span></div>
+<div class="code">定位　evening.py · room-light.js · room-cup.js · atmosphere.js</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　阅读灯照亮书页，台灯照亮工作区。压低灯罩白斑，保留远山、海面和近栏杆的蓝色层次。</label><label><input type="checkbox" data-i="1">完成第二步　联调昼夜底图、实时阴影、独立反射与环境光。自动时段尊重手动选择，失败回到已有备用画面。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M17 验收备注"></textarea></div></article><article id="m18" data-id="18" data-dep="17"><div class="row"><div><span class="id">M18</span><h3>完成试用与发布检查</h3></div><b class="badge">验收　 /　 4–6 人日</b></div>
+<div class="meta">主责　测试与发布　　 前置　M17</div>
+<div class="line"><b>制作</b><span>做 7 天小范围试玩，记录实际回访原因、关闭动态的原因与中断次数。分开统计画面偏好和学习效率。构建、回归、测帧耗时和显存。演练同版本代码与资源回退，保留手记、打卡和账户数据。</span></div>
+<div class="line"><b>交付</b><span>试玩结论、缺陷清单、回退演练记录、首版候选包。</span></div>
+<div class="line ok"><b>验收</b><span>通过第 10 页全部硬性检查。阻断问题清零，次日续做有人独立完成，试玩意见已形成明确取舍。</span></div>
+<div class="code">定位　tests/ · public/sw.js · scripts/desktop-server.js</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　做 7 天小范围试玩，记录实际回访原因、关闭动态的原因与中断次数。分开统计画面偏好和学习效率。</label><label><input type="checkbox" data-i="1">完成第二步　构建、回归、测帧耗时和显存。演练同版本代码与资源回退，保留手记、打卡和账户数据。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M18 验收备注"></textarea></div></article><div class="note"><strong>通过后</strong>　首个可交付版本包含两座位、日夜四个画面与观察簿首章。<br><strong>未通过</strong>　若书桌或夜景未过关，保留当前兼容入口，仅内部使用样版，不替换发布资源。</div><footer><span>间奏　 /　 制作计划 1.0</span><span>F　完成双座位首版　 ·　 08 / 10</span></footer></section><section id="G" data-name="G　扩展海湾的时间与天气"><header><span>鲸歌花房 · 灯塔观察簿</span><span>实施计划　 /　 09</span></header><h2>G　扩展海湾的时间与天气</h2><p class="sub">12–20 人日　 /　 首版稳定后分批开放。每项可以单独关闭，不影响计时与已有手记。</p><article id="m19" data-id="19" data-dep="18"><div class="row"><div><span class="id">M19</span><h3>扩充为六个时段</h3></div><b class="badge">扩展　 /　 4–7 人日</b></div>
+<div class="meta">主责　灯光与图形　　 前置　M18</div>
+<div class="line"><b>制作</b><span>补清晨、上午、午后、黄昏、夜晚和深夜的色彩目标，先制作区分度最高的黄昏。用关键时段底图与连续光照参数过渡。按需加载相邻资源，保留固定时间选项。</span></div>
+<div class="line"><b>交付</b><span>六时段双机位样张、过渡曲线、资源占用对照。</span></div>
+<div class="line ok"><b>验收</b><span>模拟跨越 05、08、11、16、19、23 时。肤色、窗影、灯光无突然跳变，重开后保持手动设置。</span></div>
+<div class="code">定位　core/atmosphere-state.js · evening.py · room-light.js</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　补清晨、上午、午后、黄昏、夜晚和深夜的色彩目标，先制作区分度最高的黄昏。</label><label><input type="checkbox" data-i="1">完成第二步　用关键时段底图与连续光照参数过渡。按需加载相邻资源，保留固定时间选项。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M19 验收备注"></textarea></div></article><article id="m20" data-id="20" data-dep="19"><div class="row"><div><span class="id">M20</span><h3>增加分层天气</h3></div><b class="badge">扩展　 /　 5–8 人日</b></div>
+<div class="meta">主责　特效与音频　　 前置　M19</div>
+<div class="line"><b>制作</b><span>晴、多云、细雨、暴雨、海雾共用风向与遮挡。先试黄昏细雨，再完成其余组合。视觉天气可独立于音量，也可沿用声景联动。允许锁定天气、关闭闪光与减少动态。</span></div>
+<div class="line"><b>交付</b><span>天气预设、玻璃遮挡层、声音联动表、组合检查表。</span></div>
+<div class="line ok"><b>验收</b><span>两座位 × 六时段 × 五天气共 60 组静帧无缺图。雨不穿室内，静音不强制放晴，关闭闪光有效。</span></div>
+<div class="code">定位　atmosphere.js · core/atmosphere-state.js · ui/sound-panel.js</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　晴、多云、细雨、暴雨、海雾共用风向与遮挡。先试黄昏细雨，再完成其余组合。</label><label><input type="checkbox" data-i="1">完成第二步　视觉天气可独立于音量，也可沿用声景联动。允许锁定天气、关闭闪光与减少动态。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M20 验收备注"></textarea></div></article><article id="m21" data-id="21" data-dep="20"><div class="row"><div><span class="id">M21</span><h3>补足日常变化</h3></div><b class="badge">扩展　 /　 3–5 人日</b></div>
+<div class="meta">主责　场景与体验　　 前置　M20</div>
+<div class="line"><b>制作</b><span>优先做窗帘、云影、微尘，再试远处海鸥、灯塔扫光与休息时的小动作。预留第二章绣球花。用实际回访反馈淘汰分心事件。复测高负载天气与静态档，重新走发布清单。</span></div>
+<div class="line"><b>交付</b><span>环境事件表、可关闭设置、第二章草案和扩展版验收记录。</span></div>
+<div class="line ok"><b>验收</b><span>连续观察 25 分钟无强制关注事件。海鸥和光束不越过人物面部，低功耗档可关闭全部新增变化。</span></div>
+<div class="code">定位　director.js · motion-spring.js · scene.js · tests/</div><div class="panel"><div class="row"><strong class="status"></strong><small>仅用于本计划的进度跟踪</small></div>
+<label><input type="checkbox" data-i="0">完成第一步　优先做窗帘、云影、微尘，再试远处海鸥、灯塔扫光与休息时的小动作。预留第二章绣球花。</label><label><input type="checkbox" data-i="1">完成第二步　用实际回访反馈淘汰分心事件。复测高负载天气与静态档，重新走发布清单。</label><label><input type="checkbox" data-i="2">交付物已归档</label><label><input type="checkbox" data-i="3">逐条核验通过</label>
+<textarea rows="2" placeholder="记录负责人、日期、证据路径或待修问题" aria-label="M21 验收备注"></textarea></div></article><div class="note"><strong>通过后</strong>　第二版候选覆盖六时段、五天气及低干扰环境事件。<br><strong>未通过</strong>　若增加的变化影响专注或性能，保留日夜切换与静态海景，逐项关闭新效果。</div><footer><span>间奏　 /　 制作计划 1.0</span><span>G　扩展海湾的时间与天气　 ·　 09 / 10</span></footer></section><section id="qa" data-name="验收与回退"><header><span>鲸歌花房 · 灯塔观察簿</span><span>实施计划　 /　 10</span></header><h2>交给玩家之前</h2><p class="sub">M18 和 M21 共用此页。任何硬性检查未过，保留已验证的上一版。</p>
+<div class="duo"><div><img src="../../output/whale-sunroom/material-review/computer-live.png" alt="现有日间书桌"><small>现版基线　 /　 书桌日景 · 手与键盘</small></div><div><img src="../../output/whale-sunroom/material-review/sofa-night-live.png" alt="现有夜间阅读椅"><small>现版基线　 /　 阅读椅夜景 · 角色受光</small></div></div>
+<h3 class="pad">01　记录与隔离</h3><p class="bodycopy">按账户和记录唯一标识去重，沿用服务端日统计的结束时间口径。只计已保存、有效且时长为正的专注或自由计时。休息、作废与未保存的取消不计。作废后按剩余记录重算，天数不足时将画退回对应阶段，保留挂画偏好。待同步与云端确认分开展示。切账号、导入、断网恢复后不得串号、丢失记录或重复入账。</p>
+<h3 class="pad">02　操作与兼容</h3><p class="bodycopy">在独立测试账号及隔离数据库运行 npm.cmd test 和 npm.cmd run build。测登录、计时、任务、手记、打卡、督学审批与快捷键。覆盖 1600 × 1000、1920 × 1080 和 390 像素窄屏。两座位日夜各检查一次正常加载与资源缺失回退，无阻断操作的错误或遮挡。</p>
+<h3 class="pad">03　性能与低干扰</h3><p class="bodycopy">记录设备、浏览器、分辨率和画质。固定 1600 × 1000，预热 30 秒，连续采样 5 分钟。30 帧档目标为第 95 百分位单帧处理耗时不超过 33.3 毫秒。换座 10 次后检查显存是否持续增长。后台停止绘制并继续计时，低功耗档关闭窗外动态。前台恢复后不重放累积事件。</p>
+<h3 class="pad">04　试玩与发布决定</h3><p class="bodycopy">邀请 8 名目标用户做 7 天试用，邀请时说明只收集自愿反馈。分别报告盲选、开工、次日续做人数及中断原因。样本仅用于方向判断。按画面 2、动作 2、稳定与专注 3、回访 2、风格 1 评分，9 分是期望值。记录丢失、串号、强制打断或主流程不可用一律阻止发布。</p>
+<div class="note"><strong>回退演练</strong>　同一版本保存前端构建、场景包、缓存版本和兼容说明。先关闭问题效果，再回退整套资源并验证旧手记可读。禁止用旧数据库覆盖用户新记录。每项保留截图或录像、测试日志和复验结论。</div><footer><span>间奏　 /　 制作计划 1.0</span><span>验收与回退　 ·　 10 / 10</span></footer></section></main><script>
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],items=all("article"),key='zxs-lighthouse-plan-v1'
+for(let s of all('section'))$('#jump').add(new Option(s.dataset.name,s.id))
+$('#jump').onchange=e=>document.getElementById(e.target.value).scrollIntoView()
+const clean=()=>Object.fromEntries(items.map(a=>[a.dataset.id,{checks:[false,false,false,false],note:''}]))
+let data=clean()
+function valid(obj){return obj&&Object.keys(data).every(id=>typeof obj[id]?.note==='string'&&Array.isArray(obj[id].checks)&&obj[id].checks.length===4&&obj[id].checks.every(c=>typeof c==='boolean'))}
+try{const d=JSON.parse(localStorage.getItem(key));if(valid(d))data=d}catch{}
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(data));$('#state').textContent='已保存到本机浏览器。换设备前请导出，导入会替换当前清单。'}
+ catch{$('#state').textContent='浏览器无法保存，请使用导出进度备份。'}
+}
+let first
+function refresh(){
+ let count=0,passed=new Set();first=null;
+ for(const a of items){
+ const id=a.dataset.id,d=data[id],missing=a.dataset.dep.split(',').filter(x=>x!=='-'&&!passed.has(x));
+ const list=a.querySelectorAll('input'),status=a.querySelector('.status')
+ if(missing.length||!d.checks.slice(0,3).every(Boolean))d.checks[3]=false
+ list.forEach((c,i)=>c.checked=d.checks[i]);list[3].disabled=missing.length>0||!d.checks.slice(0,3).every(Boolean)
+ const ok=d.checks.every(Boolean)
+ if(ok){count++;passed.add(id)}
+ if(!first&&!ok&&!missing.length)first=a
+ status.textContent=ok?'已验收':missing.length?'前置待验收　M'+missing.join('、M'):d.checks.slice(0,3).every(Boolean)?'待验收':d.checks.some(Boolean)?'制作中':'可开始'
+ status.className='status '+(ok?'done':'alert')
+ }
+ $('#progress').value=count;$('#counter').textContent='已验收 '+count+' / 21';$('#now').textContent=first?'下一项 M'+first.dataset.id:'已完成';$('#now').disabled=!first
+}
+function show(){for(const a of items)a.querySelector('textarea').value=data[a.dataset.id].note;refresh()}
+for(const a of items){
+ const id=a.dataset.id
+ a.querySelector('textarea').oninput=e=>{data[id].note=e.target.value;save()}
+ a.querySelectorAll('input').forEach((el,i)=>el.onchange=()=>{data[id].checks[i]=el.checked;refresh();save()})
+}
+$('#now').onclick=()=>{if(first){$('#jump').value=first.closest('section').id;first.scrollIntoView({block:'center'})}}
+$('#save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,modules:data},null,2)],{type:'application/json'}));a.download='lighthouse-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('#load').onclick=()=>$('#file').click()
+$('#file').onchange=async e=>{const file=e.target.files[0];if(!file)return
+ try{const o=JSON.parse(await file.text());if(o.version!==1||!valid(o.modules))throw Error();if(confirm('导入将替换本机清单和备注。确定继续吗？')){data=Object.fromEntries(items.map(a=>[a.dataset.id,o.modules[a.dataset.id]]));show();save()}}catch{alert('无法读取这份进度文件，当前清单已保留。')}finally{e.target.value=''}}
+show()
+</script></body></html>

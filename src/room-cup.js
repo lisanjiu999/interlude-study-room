@@ -3,7 +3,7 @@ import {cloneCupAsset} from './cup-asset.js';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
 import {softenShadow} from './lighting-shadow.js';
 
-export async function roomCup(renderer){
+export async function roomCup(renderer,sunroom=false){
   const cup=await cloneCupAsset();cup.name='Whale cup | live prop';
   const anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
   const surfaces=new Set();
@@ -17,7 +17,9 @@ export async function roomCup(renderer){
     }
   });
   for(const material of surfaces){
-    material.envMapIntensity=.75;
+    material.envMapIntensity=sunroom ? .58 : .75;
+    // The sunroom cup sits beside the keyboard, clear of the screen's shadow.
+    if(sunroom){softenShadow(material);continue}
     // The desk cup rests in the laptop's shadow. Reproduce the local Cycles
     // response in linear light and release it as the cup leaves the tabletop.
     material.onBeforeCompile=shader=>{
@@ -49,29 +51,35 @@ export async function roomCup(renderer){
   };
 }
 
-export function seatReflections(companion,cup){
+export function seatReflections(companion,cup,prefix='/scene/',sunroom=false){
   const surfaces=new Set(cup?.surfaces);
   companion.group.traverse(mesh=>{
     for(const material of [].concat(mesh.material??[])){
       if(/Solid_Gold|Solid_NavyButton|Tripo_legs|Tripo_sleeves|Tripo_torso|Tripo_skirt|CuffHand|Skin|Hair/i.test(material.name))surfaces.add(material);
     }
   });
-  let seat,disposed=false;
+  let seat,disposed=false,night=false;
   const probes=new Map();
-  function setSeat(name){
-    seat=name;
-    const probe=probes.get(name)??null;
+  function apply(){
+    const probe=(night && probes.get(seat+'-night') || probes.get(seat)) ?? null;
     for(const material of surfaces){
+      if(material.envMap===probe)continue;
       material.envMap=probe;material.needsUpdate=true;
     }
   }
   const loader=new HDRLoader();
-  for(const name of ['sofa','computer']){
-    loader.loadAsync('/scene/'+name+'-cup.hdr').then(probe=>{
+  const names=['sofa','computer'];
+  if(sunroom)names.push('sofa-night','computer-night');
+  for(const name of names){
+    loader.loadAsync(prefix+name+'-cup.hdr').then(probe=>{
       if(disposed){probe.dispose();return}
       probe.mapping=T.EquirectangularReflectionMapping;
-      probes.set(name,probe);if(seat===name)setSeat(name);
+      probes.set(name,probe);if(seat)apply();
     }).catch(error=>console.warn('Seat reflection probe',name,error));
   }
-  return {setSeat,dispose(){disposed=true;probes.forEach(probe=>probe.dispose())}};
+  return {
+    setSeat(name){seat=name;apply()},
+    setNight(value){if(sunroom && night!==value){night=value;apply()}},
+    dispose(){disposed=true;probes.forEach(probe=>probe.dispose())}
+  };
 }

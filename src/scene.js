@@ -51,11 +51,13 @@ export async function startScene(stage, callbacks = {}) {
   renderer.toneMappingExposure = 0.94;
 
   const scene = new T.Scene();
-  const [seats, room, asset, coefficients] = await Promise.all([
+  const sunroom = pack.id === 'whale-sunroom';
+  const [seats, room, asset, coefficients, nightCoefficients] = await Promise.all([
     get(pack.assets.seatsConfig).then(r => r.json()),
     depthMesh(pack.assets.depthMesh),
     new GLTFLoader().loadAsync(pack.assets.companion),
-    get(pack.assets.seatLight).then(r => r.json()).catch(() => null)
+    get(pack.assets.seatLight).then(r => r.json()).catch(() => null),
+    sunroom ? get(pack.assets.platePrefix + 'seat-light-night.json').then(r => r.json()).catch(() => null) : null
   ]);
   scene.add(room);
 
@@ -65,17 +67,21 @@ export async function startScene(stage, callbacks = {}) {
     sofa: {position: [-.62, .568, -1.25], rotation: Math.PI},
     computer: {position: [.085, .7834, -5.005], rotation: 0}
   };
-  const companion = buildCompanion(asset.scene, seats.keyboard, placements, room.geometry);
+  const companion = buildCompanion(asset.scene, seats.keyboard, placements, room.geometry, pack.id);
   scene.add(companion.group);
 
+  const lamps = sunroom ? {
+    sofa: seats.readingLamp.origin,
+    computer: pack.lighting.deskLamp.position
+  } : null;
   const daylight = roomLight(renderer, scene, room.geometry, companion, coefficients, {
     sofa: pack.seats.sofa.lightCenter,
     computer: pack.seats.computer.lightCenter
-  });
+  }, lamps, nightCoefficients);
 
   let cup = null;
   try {
-    cup = await roomCup(renderer);
+    cup = await roomCup(renderer, sunroom);
     await Promise.all(['sofa', 'computer'].map(seat => {
       const image = new Image();
       image.src = plateUrl(pack, seat, true);
@@ -91,7 +97,26 @@ export async function startScene(stage, callbacks = {}) {
     stage.dataset.cup = 'fallback';
   }
 
-  const reflections = seatReflections(companion, cup);
+  const reflections = seatReflections(companion, cup, pack.assets.platePrefix, sunroom);
+  let disposed = false;
+  let nightOpacity = '0.000';
+  // The evening renders omit the cup, which is animated on the WebGL canvas.
+  const nightPlates = new Map();
+  if (cup && lamps) {
+    for (const seat of ['sofa', 'computer']) {
+      const image = new Image();
+      image.className = 'night-plate';
+      image.alt = '';
+      image.src = pack.assets.platePrefix + seat + '-night.webp';
+      image.decode().then(() => {
+        if (disposed) return;
+        image.hidden = true;
+        plate.after(image);
+        nightPlates.set(seat, image);
+        resize();
+      }).catch(() => console.warn('Using ambient night lighting for', seat));
+    }
+  }
   const atmosphere = createAtmosphere({
     sofa: pack.seats.sofa.lampPools,
     computer: pack.seats.computer.lampPools
@@ -153,7 +178,13 @@ export async function startScene(stage, callbacks = {}) {
     const top = (height - h) / 2;
     river?.update(view, w, h, left, top, width, height);
     atmosphere.updateCrop(w, h, left, top, width, height);
-    Object.assign(plate.style, {width: w + 'px', height: h + 'px', left: left + 'px', top: top + 'px'});
+    const crop = {width: w + 'px', height: h + 'px', left: left + 'px', top: top + 'px'};
+    Object.assign(plate.style, crop);
+    for (const [seat, image] of nightPlates) {
+      image.hidden = seat !== view;
+      Object.assign(image.style, crop);
+      image.style.opacity = nightOpacity;
+    }
     const clip = new T.Matrix4().set(
       w / width, 0, 0, 2 * (left + w / 2) / width - 1,
       0, h / height, 0, 1 - 2 * (top + h / 2) / height,
@@ -239,7 +270,6 @@ export async function startScene(stage, callbacks = {}) {
   setDecor(initialDecor);
   setView('sofa');
 
-  let disposed = false;
   riverSurface().then(effect => {
     if (disposed) {
       effect.dispose();
@@ -305,8 +335,15 @@ export async function startScene(stage, callbacks = {}) {
     if (now - lastFrame < interval - .6) return;
     const dt = previous ? Math.min((now - previous) / 1000, .1) : 1 / 30;
     lastFrame = previous = now;
-    const atmo = atmosphere.tick(manual ? 0 : dt, state.motion);
+    const evening = nightPlates.get(view);
+    const atmo = atmosphere.tick(manual ? 0 : dt, state.motion, !!evening);
+    const opacity = atmo.night.toFixed(3);
+    if (opacity !== nightOpacity) {
+      nightOpacity = opacity;
+      if (evening) evening.style.opacity = opacity;
+    }
     daylight.setAtmosphere(atmo.night, atmo.lightning);
+    reflections.setNight(atmo.night >= .5);
     readingLight.color.copy(dayLampColor).lerp(nightLampColor, atmo.night);
     readingLight.intensity = T.MathUtils.lerp(readingCfg.dayIntensity, readingCfg.nightIntensity, atmo.night);
     deskLamp.intensity = T.MathUtils.lerp(deskCfg.dayIntensity, deskCfg.nightIntensity, atmo.night);
@@ -332,6 +369,7 @@ export async function startScene(stage, callbacks = {}) {
     setDecor,
     get bookDown() { return companion.bookDown; },
     debug: {
+      ...(import.meta.env.DEV ? {companion, renderer} : {}),
       inspect: () => companion.inspect(),
       seekDrink(time) {
         manual = true;
@@ -360,6 +398,7 @@ export async function startScene(stage, callbacks = {}) {
       canvas.removeEventListener('pointerup', pick);
       window.removeEventListener('pointermove', onPointerMove);
       observer.disconnect();
+      for (const image of nightPlates.values()) image.remove();
       setDecor({});
       models.dispose();
       contactGeometry.dispose();

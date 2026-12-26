@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鲸歌花房 · 灯塔观察簿 | 体验设计提案</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#153a49;background:#f7f5ee;font:16px/1.76 "Microsoft YaHei","PingFang SC",sans-serif}main{max-width:1390px;width:92%;margin:auto}header,.row,nav,.switch{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row{justify-content:space-between}header{border-bottom:1px solid #becbc6;padding:20px 0;font-size:14px;letter-spacing:1px}nav{gap:20px}a{color:#23656e;text-underline-offset:4px}nav a{text-decoration:none}a:hover{text-decoration:underline}small,.k{font:600 12px/1.6 "Segoe UI",sans-serif;letter-spacing:2px;color:#367375}.hero{padding:42px 0 30px}.hero p{margin:6px 0;font-size:clamp(16px,1.45vw,21px)}h1,h2,h3,.serif{font-family:"Songti SC","SimSun",serif;line-height:1.28;margin:0}h1{font-size:clamp(37px,4.7vw,72px);letter-spacing:2px;margin:6px 0 12px}h2{font-size:clamp(26px,2.4vw,36px);margin:7px 0 16px}h3{font-size:23px;margin:8px 0}p{margin:8px 0 16px}button{font:inherit;cursor:pointer;background:transparent;color:inherit;border:1px solid #91aaa9;border-radius:4px;padding:7px 16px}button:focus-visible,a:focus-visible{outline:3px solid #d17239;outline-offset:3px}button:hover{border-color:#163e49}button[aria-pressed=true],.primary{background:#154c59;color:#fff;border-color:#154c59}.switch{gap:6px;font-size:14px}.switch+.switch{padding-left:12px;border-left:1px solid #acbebc}.mark{display:flex;align-items:center;gap:9px}.mark svg{width:36px}section{border-top:1px solid #bdcbc6;margin-top:46px;padding:32px 0 0}.frame{display:grid;grid-template-columns:2.55fr 1fr;margin-top:14px;align-items:stretch}.scene{position:relative;align-self:start;aspect-ratio:8/5}.scene img{width:100%;display:block}.pin{position:absolute;transform:translate(-50%,-50%);border-radius:100%;width:35px;height:35px;display:grid;place-items:center;background:#fffcf1;border:2px solid #fff;color:#194858;box-shadow:0 2px 12px #14283460;font:600 15px Georgia;padding:0}.pin[aria-pressed=true]{background:#b24b31;outline:1px solid #fff;outline-offset:3px;border-color:#fff}.notes{background:#123846;color:#f8f6e8;padding:clamp(18px,2.3vw,39px);display:flex;flex-direction:column;justify-content:center}.notes small{color:#f4c38f}.notes h3{margin:14px 0;font-size:clamp(22px,1.9vw,30px)}.notes p{font-size:15px;line-height:1.85;color:#deebe8}.notes .test{border-top:1px solid #53707a;margin-top:5px;padding-top:14px;color:#ffe0ae}.notes .row{margin-top:12px}.notes button{padding:4px 11px;font-size:14px;border-color:#94afb3}.notes button:hover{background:#245461}.caption{font-size:13px;color:#506969;margin-top:10px}.grid,.story,.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(18px,3vw,45px)}.grid{margin-top:28px}.grid article{border-top:3px solid #b1cac6;padding-top:14px}.grid p,.cols p,li{color:#37535b;font-size:15px}.story{grid-template-columns:1fr 1.15fr;align-items:center;gap:5%;margin-top:18px}.paper{position:relative;background:#fffdf5;box-shadow:1px 5px 22px #243d4120;min-height:320px;padding:31px clamp(24px,3vw,45px);border:1px solid #dbdbca;border-left:7px double #b2bfbb}.paper h3{font-size:28px}.paper:before{content:'';position:absolute;top:-4px;right:9%;height:52px;width:20px;background:#ad563f;clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}.paper svg{display:block;width:100%;margin:12px auto}.paper p{font-size:15px;border-bottom:1px solid #e6dfc9;padding-bottom:7px}.paper .row{justify-content:flex-start}.paper button{font-size:15px}.storytxt{padding:8px 0}.storytxt h3{font-size:27px;margin:20px 0 15px}.storytxt p{color:#34545d}.storytxt .caption{margin-top:19px}.swatch{display:grid;grid-template-columns:repeat(6,1fr);margin:18px 0 6px}.swatch div{padding:18px 14px;font-size:14px}.swatch code{display:block;font-size:13px;margin-top:5px}.cols{grid-template-columns:1fr 1fr;margin-top:25px}table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;vertical-align:top;padding:15px 14px;border-bottom:1px solid #cdd7cf}th{background:#deebe6}td:first-child{width:18%;font-weight:600}td:nth-child(2){width:39%}ul{padding-left:18px}li{margin:7px 0}footer{margin:38px 0 60px;padding-top:23px;border-top:1px solid #bdcbc6}footer p{font-size:14px;color:#516266}footer a{font-weight:bold}.rank{color:#9e4a34}.lead{max-width:850px}#tools{display:flex;flex-wrap:wrap;gap:12px}#plain{font-size:14px}#replay{border:0;text-decoration:underline;padding:4px}
+@media(max-width:940px){.frame,.story{grid-template-columns:1fr;gap:0}.notes{padding:23px}.notes h3{margin:6px 0}.grid{grid-template-columns:1fr;gap:10px}.storytxt{margin-bottom:20px}.switch+.switch{border:0;padding:0}.swatch{grid-template-columns:repeat(3,1fr)}.pin{width:30px;height:30px}.cols{gap:18px}.hero{padding:26px 0 22px}}
+@media(max-width:620px){.cols{grid-template-columns:1fr}.switch button,button{padding:6px 10px}nav{gap:12px}.swatch div{padding:10px 8px}thead{display:none}table,tbody,tr,td,td:first-child,td:nth-child(2){display:block;width:100%}tr{padding:10px 0;border-top:1px solid #b7c8bf}td{border:0;padding:4px 0}td:last-child:before{content:"验收　";color:#a44330;font-weight:bold}.pin{width:25px;height:25px;font-size:13px}.paper{min-height:0}section{margin-top:30px}.notes .row{margin-top:0}}
+</style>
+<main>
+<header><div class="mark"><svg viewBox="0 0 48 40" fill="none" stroke="#22616d" stroke-width="2.3"><path d="M2 32Q8 28 14 32T26 32T38 32L46 32M3 38Q9 34 15 38T27 38T39 38H46M17 29L20 12H28L31 29M16 12H32M20 11V6L24 2L28 6V11M1 7L15 9M33 9L47 7"/></svg><strong>间奏 · 鲸歌花房</strong></div><nav><a href="#view">镜头批注</a><a href="#play">体验样例</a><a href="#plan">制作与验收</a></nav></header>
+<div class="hero"><div class="k">01　 /　 艺术与体验设计提案</div><h1>灯塔观察簿</h1><p>你在读一本书，小深在画窗外那座灯塔。明天再来，两个人都能接着上次的地方继续。</p></div>
+<div class="row" id="view"><div id="tools"><div class="switch"><button data-seat="sofa">花房共读</button><button data-seat="computer">拱龛自习</button></div><div class="switch"><button data-time="day">白天</button><button data-time="night">夜晚</button></div></div><button id="plain">隐藏标记</button></div>
+<div class="frame"><div class="scene"><img id="photo" alt="现有版本实机截图"><div id="pins"></div></div><aside class="notes"><small id="where"></small><div aria-live="polite"><h3 id="problem"></h3><p id="change"></p><p class="test" id="test"></p></div><div class="row"><button id="prev">← 上一处</button><span id="idx"></span><button id="next">下一处 →</button></div></aside></div>
+<div class="caption">图为现有版本的实机截图。点击编号查看改造建议，四个画面各有四处批注。以下交互为设计样例，使用虚构的学习记录。</div>
+<section id="play"><div class="k">02　 /　 三次打开同一本书</div><h2>书签留在上次读到的那页</h2>
+<div class="story"><div class="paper"><small id="date"></small><h3 id="book"></h3>
+<svg viewBox="0 0 500 127" role="img" aria-label="观察簿手绘示意，随学习记录逐步补全海岸、塔楼和灯光">
+<defs><linearGradient id="wash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#f8f7ea"/><stop offset="1" stop-color="#c1dfdd"/></linearGradient></defs>
+<path d="M0 0H500V119L423 114L344 122L195 116L102 123L0 116Z" fill="url(#wash)"/>
+<g fill="none" stroke="#527c82" stroke-width="1.5" stroke-linecap="round">
+<path d="M0 81Q20 78 81 80T220 81M292 80L500 78M0 64Q34 51 58 68Q78 64 103 74Q133 65 159 76M356 78L403 61L421 65L444 54L500 63" opacity=".53"/>
+<path d="M12 95L70 93M448 88L498 89M377 105L452 103M198 109L318 106M42 109L154 106M140 90L380 90M230 95H277M305 113H342M395 94H420"/>
+<path d="M95 89L136 73L164 75L191 66Q216 62 250 65L272 62L304 68L323 79L337 78L359 89Z" fill="#80a79f"/>
+<path d="M139 87L169 81L181 82L207 74L246 78L289 73L314 86M202 81L193 89M299 81L309 89"/>
+<path d="M52 34q11 -5 19 3q4 -9 15 -7M106 20q6 -3 10 2q2 -5 7 -4"/>
+</g>
+<g id="tower" stroke="#285269" stroke-width="2" fill="#fffbed" stroke-linejoin="round"><path d="M230 66L236 27L250 27L256 65Z"/><path d="M228 28H257M235 28V18H251V28M231 18L243 10L255 18Z" fill="#b85c47"/><path d="M242 66V57H247V66M241 35H245M241 45H245"/><path d="M176 68V55H202V65M170 55L187 45L207 55Z" fill="#ebd6b1"/></g>
+<g id="beam"><path d="M243 24L466 5L458 48Z" fill="#f3cc75" opacity=".55"/><circle cx="243" cy="23" r="5" fill="#f6b441"/><path d="M260 95H306M293 101H330M339 97H351" stroke="#e8a43f" stroke-width="2.7"/></g>
+</svg>
+<p id="note"></p><div class="row"><button id="step" class="primary"></button><button id="replay">重看</button></div></div>
+<div class="storytxt"><div class="switch"><button data-step="0">入座</button><button data-step="1">本轮结束</button><button data-step="2">次日</button><button data-step="3">一周后</button></div><div aria-live="polite"><h3 id="moment"></h3><p id="behavior"></p><p id="rule"></p></div><div class="caption">点击左页主按钮或阶段名即可预演。不会启动计时、写入数据或修改实际应用。</div></div></div>
+<div class="grid"><article><small>00　—　10 秒</small><h3>把入口让给学习</h3><p>登录后直接回到上次座位。初次使用显示「开始 25 分钟」和时长入口，回访显示「继续上次任务」。取消强制引导，保留自由计时。小深略微抬眼，随后继续看书。</p></article>
+<article><small>第 1　—　25 分钟</small><h3>让玩家放心移开目光</h3><p>开始后控件自动收起，时间可隐藏。角色只做翻页、轻敲键盘等当前活动需要的动作。语音、风铃声和大幅度招呼默认关闭。切换窗口时继续计时，暂停画面更新，回来不补播事件。</p></article>
+<article><small>休息时　 /　 自选</small><h3>给一起度过的时间留个记号</h3><p>收尾时小深把鲸尾书签夹进书里。结算只露出「休息」和「再来一轮」，沿用现有手记与任务勾选入口。想看画的人再打开观察簿，跳过的画随时可翻。间隔几周回来，书签仍在。</p></article></div></section><section><div class="k">03　 /　 美术与声音</div><h2>夏末海湾，旧书页的暖白</h2>
+<p class="lead">把小深的蓝发当作整间房最浓的一笔。白天让窗外的海向灰绿退，夜里在发梢留一道冷光。翻书时，手指在纸面上的浅影和纸张的弧度要比地板木纹更清楚。</p>
+<div class="swatch"><div style="background:#f0e5cd">旧纸白<code>#F0E5CD</code></div><div style="background:#ccaa7f">晒暖的木<code>#CCAA7F</code></div><div style="background:#9fc4c1">近海<code>#9FC4C1</code></div><div style="background:#315c97;color:white">发色中间调<code>#315C97</code></div><div style="background:#142e48;color:white">夜湾<code>#142E48</code></div><div style="background:#edb76c">灯芯<code>#EDB76C</code></div></div>
+<div class="caption">色板用于比较画面中各区域的关系，实际材质值由灯光测试确定。</div>
+<div class="cols"><div><h3>保留与重做</h3><ul>
+<li>保留玻璃拱窗、水母灯、蓝毯、鲸鱼杯、两个固定机位与现有手部交互。观察簿用鲸尾书签串起杯子和风铃，墙上挂一张旧灯塔速写，替换成排的相似明信片。</li>
+<li>先修发束分组、眼下阴影、袖口和裙摆边缘。用同一位角色分别测试窗光、背光和夜灯。若坐下时裙边仍像折纸，重做坐姿布料网格和褶线，保留上身骨架。</li>
+<li>六处木材继续使用各自的源图，椅面、披毯、地毯、坐垫保留独立织物。桌沿只留窄高光，椅面做受压凹陷与缝线，蓝毯露出折边厚度。近看能区分，缩小时纹理自然消失。</li>
+</ul></div><div><h3>时间的表现</h3><ul>
+<li>先选日景阅读椅做样板。保留 Blender 烘焙室内与实时角色，将玻璃外海面、岸线、天空按遮挡分层。只让碎光沿水平方向生灭，灯塔、岸线和窗框不能跟着漂。</li>
+<li>默认不移动镜头。书页动作带动拇指、腕部、视线与少量发梢，翻页声贴着纸张落下。海风进入时，先动枝梢，再让窗台叶影轻移。静态模式关闭环境运动和主动演出。</li>
+<li>夜景压住灯罩最亮处，给脸部一层桌面反光。等两种时段都稳定，再做金色黄昏与雨天。时间跟随本地时钟可选，手动选光保持有效。</li>
+</ul></div></div></section>
+<section id="plan"><div class="k">04　 /　 制作顺序与试玩门槛</div><h2>先交一段可以连续用完的 25 分钟</h2>
+<p class="lead">第一轮只做阅读椅白天。用同一批镜头对照当前版，过关后再扩到夜景和书桌。下面给出的是建议验收目标，尚未实测。</p>
+<table><thead><tr><th>阶段</th><th>交付内容</th><th>进入下一阶段的条件</th></tr></thead><tbody>
+<tr><td>01　定画面</td><td>当前版与两张候选画面，同机位做偏手绘、偏写实两种材质强度。均放入实时角色，导出全图、灰度图与 320 像素缩图。</td><td>找 8 位目标用户随机盲看 3 秒，至少 6 位先说出人物或读书动作，并有至少 6 位偏好同一新版。未达标先调明暗与剪影。</td></tr>
+<tr><td>02　做动作</td><td>做一段真实时间的 5 分钟阅读样片。保留原有翻页、拿杯和取消动作，加入共享风向、海面碎光与放书夹签。</td><td>在两种裁切比例下各走 10 次拿杯、切座与取消。检查手指、杯底、椅缘和裙摆，不能出现明显穿插、悬浮或动作跳切。录屏检查是否有一眼可辨的同步循环。</td></tr>
+<tr><td>03　做完整一轮</td><td>接入计时、可跳过的收尾、按账号保存的书签与未完成任务。断网保留本机状态，同一条手记重复同步只记一次。优先使用既有手记记录。</td><td>至少 7/8 人登录后无提示 10 秒内开工。25 分钟内无强制弹窗、自动讲话或焦点抢占。切后台、刷新、离线重开后时间和任务能对上。</td></tr>
+<tr><td>04　做回访</td><td>首章只画同一片海湾的海岸、塔楼、灯光三个阶段。每个有已保存专注记录的自然日推进一次，第三天后可把画钉上墙。手记删除、切账号与同步冲突都要可预测。</td><td>次日让玩家自行找到昨天的任务，至少 6/8 人两次操作内完成。再做 7 天试用，记录自愿回访理由、被打扰的次数和关闭动态的原因，区分新鲜感和实际帮助。</td></tr>
+<tr><td>05　扩展</td><td>将通过测试的方案迁到书桌与夜景。为低功耗设备保留静态背景档。第二章可以是窗台绣球花的开花记录。</td><td>固定同一测试机、1600 × 1000 视口，对比现版的帧时间与显存。目标前台 30 帧档第 95 百分位帧耗时不超过 33.3 毫秒，后台停止绘制。计时、打卡、手记、督学与快捷键均回归。</td></tr>
+</tbody></table>
+<div class="cols"><div><h3>首版主动舍弃</h3><p>暂缓新房间、抽卡、连签、体力和好感度衰减。无需让玩家为了领奖多坐半小时。原有学习记录、复盘和督学入口保持可达，专注时收进工具区。</p></div>
+<div><h3 class="rank">我会给 9 分的条件</h3><p>画面与材质 2 分，动作与接触 2 分，专注效率与稳定 3 分，回访连续性 2 分，个人风格 1 分。若出现丢失记录、强制打断或跨账号展示，先修复再评分。最终用实际体验验证。</p></div></div></section>
+<footer><div class="k">05　 /　 参考与取舍</div>
+<p><a href="https://www.gdcvault.com/play/1027539">米哈游 · GDC 2021《原神》</a>　借鉴角色与场景共同制定美术方向的流程，先让人物进入样片。<br>
+<a href="https://www.unrealengine.com/developer-interviews/exploring-the-post-apocalyptic-charm-of-asg-open-worlds-in-wuthering-waves?lang=zh-CN">库洛 · Unreal Engine《鸣潮》访谈</a>　借鉴可控的面部光影与环境叙事，让墙上的画解释房间主人的兴趣。<br>
+<a href="https://animalcrossing.nintendo.com/new-horizons/explore/">任天堂 · 集合啦！动物森友会</a>　借鉴现实时间带来的日常变化，允许玩家固定喜欢的时段。<br>
+<a href="https://mooncubegames.com/home/spirit-city-lofi-sessions-press-kit/">Mooncube Games · Spirit City</a>　借鉴安静的操作界面与可选择的发现体验。观察簿随学习自然留下记录。</p>
+<small>鲸歌花房　 /　 设计稿 01　 ·　 当前实机批注与交互样例</small></footer>
+</main>
+<script>
+const assets=Object.fromEntries(['sofa','sofa-night','computer','computer-night'].map(key=>[key,'../../output/whale-sunroom/material-review/'+key+'-live.png']));
+const reviews={
+sofa:[
+[55,36,"让眼睛先被看见","窗格竖线靠着发丝，海面亮点也挤在脸旁。试着把人物背后的亮斑移开，在蓝发外轮廓留一片雾蓝。额发合成几组大块，碎发只留在鬓角。","缩到手机宽度，第一眼仍能读出她在看书。"],
+[27,52,"让花有生长的方向","撤掉围栏旁等距的花球。窗台保留一朵朝光的蓝绣球，旁边用一枝尚未完全绽开的白花压低轮廓。花园的花按疏密成簇，留出一段能看见草径的空隙。","遮住角色，仍能分清窗台、花径和远岸三层。"],
+[63,77,"让坐垫承受重量","把右侧扶手和坐垫分开看。裙边落下处需要一小段压痕，蓝毯靠扶手外侧形成重褶。扶手滚边的高光在毯子下断开，布料纤维只在近处读得出。","看坐下和空椅两张图，能说出重量压在什么地方。"],
+[36,72,"给玩家留一个位置","把圆桌上偏小的书改作玩家的观察簿，放在近侧边缘，鲸尾书签探出一角。桌上只保留杯子、书和可选摆件。先画出拿杯路径及摆件占用范围再定尺寸。","无需浮动箭头也能找到手记，取杯时手腕避开书。"]],
+'sofa-night':[
+[51,39,"让眼神留在夜里","灯在头顶，刘海的影子容易压住眼睛。给脸颊补一点来自纸面的暖反射，发尾用窗外蓝光提边。眉眼的暗部比衣领更柔和。","单看脸部裁图，依然能分辨视线和嘴角。"],
+[32,22,"让灯塔有自己的时间","夜景借远岸的一点微光保留深度。在休息时才让灯塔转过一道很窄的光，沿海面拉出断续反光。光束到岸边就消失。","灯光不扫过室内，不周期性闪屏。"],
+[50,10,"灯罩里也有层次","降低灯罩中央大片纯白，沿水母灯的分瓣留下透光差别。让下缘的细金边在暗处断开，保留几段手工焊接的质感。","缩成灰度后，能看到灯罩轮廓与内层灯芯。"],
+[40,68,"同一盏灯照到两种表面","杯口顶边接一小段清亮弧光，木桌以宽软反光承接暖灯。杯壁背光处保留蓝釉花纹，手抬杯时接触影逐渐消失。","拿起与放下的两帧都看不到提前出现的黑圈。"]],
+computer:[
+[49,44,"书桌镜头要看得见思考","侧面刘海挡住眼睛。先用一束收在耳后的头发解开轮廓，保留习惯性的轻微低头。打完一段字后，小深短暂停下来，用眼睛回看上一行。","关掉声音也能分辨打字和回读两个动作。"],
+[59,72,"让敲键有轻重","让手指依次落在实际键帽上。停顿时一只手留在定位键，另一只手略微放松。敲击声可独立关闭，视觉动作不依赖音效。","慢放时按下的键与指尖对应，双手不会永远匀速齐动。"],
+[16,32,"给海面一个缓慢的节奏","把树冠、远山与近水的变化分开。背景山线保持稳定，碎光随水波间歇聚散，画面边缘的树叶只动少数枝梢。","盯住窗框看 30 秒，海面在动，窗框和岸线都没有漂移。"],
+[72,87,"让桌角有使用痕迹","桌面前景的三本书改成一册合订手记和一张带折角的灯塔草图。纸边泛暖，桌面常放手腕的区域更平滑。给键盘和杯子保留净空。","两种机位都能找到相同的鲸尾书签，木纹与封面图案不重复。"]],
+'computer-night':[
+[49,49,"屏幕光只补亮眼睛","台灯保留暖主光，在靠屏幕一侧补一层灰蓝，轻提睫毛下的亮度。削弱手背过亮的部分，避免视线先落在手上。","表情和指尖都可读，手背没有大片死白。"],
+[67,49,"灯光收在工作范围","微调灯罩内壁和开口的明暗，在键盘、笔筒和桌边形成从亮到暗的连续变化。将屏幕边缘的亮线压低一级。","遮住角色后，仍能指出台灯照亮的工作区。"],
+[21,30,"窗外始终有远近","给最远山脊一线低饱和月色，水面只保留稀疏短光。更近的栏杆和树枝留剪影，玻璃反射一小块室内暖灯。","调低屏幕亮度后，能分辨三层不同深度的蓝。"],
+[52,77,"让收尾动作有句号","敲击停下后，手腕从键盘微微抬起再放松。书桌位把书签放在合订本上。若正在拿杯，先等放回再执行。选择立即继续时跳过收尾。","连续开始两轮，计时不等待动画，手部动作不打架。"]]};
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+let seat='sofa',night=false,n=0;
+function active(sel,fn){all(sel).forEach(b=>b.setAttribute('aria-pressed',String(fn(b))))}
+function view(){
+  const key=seat+(night?'-night':'');
+  const arr=reviews[key];
+  $('#photo').src=assets[key];
+  active('[data-seat]',b=>b.dataset.seat===seat);
+  active('[data-time]',b=>(b.dataset.time==='night')===night);
+  $('#where').textContent=(seat==='sofa'?'花房共读':'拱龛自习')+'　 /　 '+(night?'夜晚':'白天');
+  $('#pins').replaceChildren();
+  arr.forEach(([x,y,t],i)=>{
+    const b=document.createElement('button');b.className='pin';b.style.left=x+'%';b.style.top=y+'%';b.textContent=i+1;b.setAttribute('aria-label',(i+1)+' '+t);
+    b.onclick=()=>select(i);$('#pins').append(b)
+  });
+  function select(i){
+    n=(i+arr.length)%arr.length;
+    const [x,y,title,change,test]=arr[n];$('#problem').textContent=title;$('#change').textContent=change;$('#test').textContent='验收　'+test;
+    active('.pin',b=>Number(b.textContent)===n+1);$('#idx').textContent=(n+1)+' / '+arr.length;
+  }
+  $('#prev').onclick=()=>select(n-1);$('#next').onclick=()=>select(n+1);select(n)
+}
+all('[data-seat]').forEach(b=>b.onclick=()=>{seat=b.dataset.seat;n=0;view()});
+all('[data-time]').forEach(b=>b.onclick=()=>{night=b.dataset.time==='night';n=0;view()});
+$('#plain').onclick=()=>{$('#pins').hidden=!$('#pins').hidden;$('#plain').textContent=$('#pins').hidden?'显示标记':'隐藏标记'};view();
+const rows=[
+['六月十二日　 /　 上午','今天，从哪一页开始？','示例任务　精读第三章，整理两处批注','开始 25 分钟','她有自己的书，你有你的事','小深把手指从页边移开，抬头看你一眼，翻回刚才那段。窗外是一片安静的海。','可以直接开始，无需填写任务。想调整时长、音量或座位时再展开工具。'],
+['六月十二日　 /　 午前','读到第 47 页','已读完第三章。下次再看看第 47 页的图。','预演次日','“我把这页夹好了。”','你自己填下一句后续计划，留空也能结束。小深把书签夹好，观察簿里多了一笔海岸线。只有点开手记才看得到画。','页码来自用户输入。保存成功后才显示书签，取消计时或重复上传都不额外记一次。'],
+['六月十三日　 /　 上午','从第 47 页继续','上次留下的事　再看看这页的图，整理两处批注。','续做并预演一周后','熟悉感来自准确的小事','昨天的座位和书签仍在。点击继续，载入未完成的两处批注。若已在另一台设备完成，显示最新手记和「开始新一轮」。','需要隐藏任务标题时只显示「上次的书签」。书签跟随账户，来晚不扣进度，也没有催促台词。'],
+['六月十九日　 /　 黄昏','窗外的第一幅画','这周来过三天，海岸、白塔和那一点暖光都画好了。','重走这段体验','“把这张留在墙上吗？”','三个有专注记录的日子拼成这一幅小画。你可以把它钉到灯塔旧照片旁边，也可以夹在手记里。它记录了你自己的三个日期。','演示把第三个学习日设在一周后。实际按学习日累计，跳过的日子不会留下空白格。']];
+function step(i){
+  active('[data-step]',b=>+b.dataset.step===i);
+  ['date','book','note','step','moment','behavior','rule'].forEach((k,j)=>$('#'+k).textContent=rows[i][j]);
+  $('#tower').style.opacity=i===0?'.06':i===3?'1':'.14';$('#beam').style.opacity=i===3?'1':'0';
+  $('.paper svg').style.opacity=i===0?'.24':'1';
+  $('#step').onclick=()=>step((i+1)%4)
+}
+all('[data-step]').forEach(b=>b.onclick=()=>step(+b.dataset.step));$('#replay').onclick=()=>step(0);step(0)
+</script></html>

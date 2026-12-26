@@ -15,14 +15,8 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=args.browser,headless=True,
         args=['--enable-unsafe-swiftshader','--use-angle=swiftshader'])
     page=browser.new_page(viewport={'width':640,'height':400})
-    page.add_init_script('window.WebSocket=class{static OPEN=1;static CONNECTING=0;readyState=0;addEventListener(){}removeEventListener(){}send(){}close(){}}')
     errors=[]
     page.on('pageerror',lambda error:errors.append(str(error)))
-    def observe(route):
-        response=route.fetch()
-        route.fulfill(response=response,body=response.text().replace(
-            'debug:{inspect:', 'debug:{companion,renderer,inspect:'))
-    page.route('**/src/scene.js*',observe)
     page.goto(args.url.rstrip('/')+'/?inspect',wait_until='domcontentloaded')
     page.wait_for_function('window.interludeInspect?.companion?.drink.ready',timeout=90000)
     report=page.evaluate('''async()=>{

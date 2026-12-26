@@ -9,22 +9,22 @@
   --edge: clamp(18px, 3.1vw, 64px);
 
   /* Surface & Ink Palette */
-  --bg-room: #242922;
-  --bg-stage: #272d25;
-  --bg-option: #30382a;
-  --surface-toast: rgba(41, 49, 35, 0.86);
-  --ivory: #fff6da;
-  --dim: #d3ccb3;
-  --text-soft: #e0dece;
-  --text-placeholder: #c2c3b4;
+  --bg-room: #1b2838;
+  --bg-stage: #1e2d3f;
+  --bg-option: #314358;
+  --surface-toast: rgba(24, 38, 56, 0.86);
+  --ivory: #fffaf0;
+  --dim: #d8e2ed;
+  --text-soft: #e7edf3;
+  --text-placeholder: #c7d7e6;
 
   /* Accent & Semantic Colors */
-  --accent: #f6dda5;
+  --accent: #ffe09e;
   --accent-bright: #ffe9af;
   --accent-hover: #f2d290;
   --focus-ring: #f8de91;
   --accent-danger: #ffc39d;
-  --accent-night: #bdd9d4;
+  --accent-night: #b9d6ef;
 
   /* Dividers & Controls */
   --line-subtle: rgba(211, 204, 179, 0.15);
@@ -32,12 +32,12 @@
   --line-input: rgba(221, 213, 175, 0.35);
   --track-bg: #c1bda2;
 
-  /* Rain-after-study Celadon Heatmap Scale (replaces cold tech blue) */
-  --cal-0: #35413d;
-  --cal-1: #54766e;
-  --cal-2: #739e92;
-  --cal-3: #99c1b1;
-  --cal-4: #cfe3d5;
+  /* Calendar activity */
+  --cal-0: #32445a;
+  --cal-1: #466582;
+  --cal-2: #648caf;
+  --cal-3: #8eb4d7;
+  --cal-4: #c6dff4;
 
   font: 15px/1.5 var(--sans);
   color: var(--ivory);

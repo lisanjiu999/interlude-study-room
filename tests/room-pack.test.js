@@ -6,7 +6,8 @@ import {DEFAULT_ROOM_PACK, plateUrl, validateRoomPack} from '../src/core/room-pa
 test('shipped room-pack.json validates cleanly and matches expected room metadata', () => {
   const raw = JSON.parse(readFileSync(new URL('../public/scene/room-pack.json', import.meta.url), 'utf8'));
   const pack = validateRoomPack(raw);
-  assert.equal(pack.id, 'after-rain-study');
+  assert.equal(pack.id, 'whale-sunroom');
+  assert.deepEqual(pack.decorSlots.find(slot => slot.id === 'shelf-top').position, [-.92, .892, -5.56]);
   assert.equal(pack.decorSlots.length, 3);
   assert.equal(plateUrl(pack, 'sofa'), '/scene/sofa.webp');
   assert.equal(plateUrl(pack, 'computer', true), '/scene/computer-empty.webp');

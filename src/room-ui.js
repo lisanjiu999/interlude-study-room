@@ -1,3 +1,5 @@
+import {DEFAULT_ROOM_PACK, plateUrl} from './core/room-pack.js';
+
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -23,6 +25,7 @@ const SHEET_ROUTES = {
 export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () => {}, canOpen = () => true} = {}) {
   const stage = $('stage'), sheet = $('sheet');
   let seat = readSeat() === 'computer' ? 'computer' : 'sofa';
+  let pack = DEFAULT_ROOM_PACK;
   let open = null, opener = null, busy = false, idleTimer;
 
   function readSeat() {
@@ -75,12 +78,13 @@ export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () =
   }
 
   function place() {
+    const {label, switchHint, partnerDesc, swapTitle} = pack.seats[seat];
     stage.dataset.seat = seat;
-    $('plate').src = '/scene/' + seat + '.webp';
-    $('seat-name').textContent = seat === 'sofa' ? '沙发共读' : '书桌自习';
-    $('world-seat').querySelector('span').textContent = seat === 'sofa' ? '去书桌' : '去沙发';
-    $('partner-desc').textContent = seat === 'sofa' ? '她在窗边的沙发上读书。' : '她在电脑前整理笔记。';
-    $('swap').title = seat === 'sofa' ? '换到电脑椅' : '换到阅读沙发';
+    $('plate').src = plateUrl(pack, seat);
+    $('seat-name').textContent = label;
+    $('world-seat').querySelector('span').textContent = switchHint;
+    $('partner-desc').textContent = partnerDesc;
+    $('swap').title = swapTitle;
     onSeat(seat);
   }
 
@@ -92,7 +96,7 @@ export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () =
     for (const control of controls) control.disabled = true;
     const next = seat === 'sofa' ? 'computer' : 'sofa';
     const img = new Image();
-    img.src = '/scene/' + next + '.webp';
+    img.src = plateUrl(pack, next);
     let preparing = false;
     try {
       await img.decode();
@@ -147,7 +151,7 @@ export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () =
   place();
   wake();
   const preload = new Image();
-  preload.src = '/scene/' + (seat === 'sofa' ? 'computer' : 'sofa') + '.webp';
+  preload.src = plateUrl(pack, seat === 'sofa' ? 'computer' : 'sofa');
 
   function setSeat(nextSeat) {
     const normalized = nextSeat === 'computer' ? 'computer' : 'sofa';
@@ -160,6 +164,14 @@ export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () =
   return {
     get seat() { return seat; },
     setSeat,
+    setRoomPack(value) {
+      pack = value;
+      document.title = pack.title;
+      stage.setAttribute('aria-label', pack.title);
+      $('plate').alt = pack.subtitle;
+      place();
+      preload.src = plateUrl(pack, seat === 'sofa' ? 'computer' : 'sofa');
+    },
     open: show,
     close: () => show(null),
     swap,

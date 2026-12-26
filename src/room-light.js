@@ -5,7 +5,7 @@ import ceilingLights from './ceiling-lights.json';
 
 // Draw a shadow-only pass on the furniture already visible in the Cycles plate.
 // Picking and the normal depth pass keep using the full room.
-function seatReceiver(depth,centre,staticShadow){
+function seatReceiver(depth,centre,staticShadow,contactStrength){
   const positions=depth.getAttribute('position'),indices=depth.index.array;
   const selected=[];
   const min=[centre.x-1.6,-.15,centre.z-1.45],max=[centre.x+1.6,1.8,centre.z+1.45];
@@ -24,9 +24,29 @@ function seatReceiver(depth,centre,staticShadow){
   geometry.setAttribute('position',positions);
   geometry.setAttribute('normal',depth.getAttribute('normal'));
   geometry.setIndex(selected);
-  const material=new T.ShadowMaterial({color:0x312c29,opacity:.3,side:T.DoubleSide,depthWrite:false,depthFunc:T.EqualDepth});
+  const material=new T.ShadowMaterial({color:0x312c29,opacity:.19,side:T.DoubleSide,depthWrite:false,depthFunc:T.EqualDepth});
   material.onBeforeCompile=shader=>{
     shader.uniforms.staticRoomShadow=staticShadow;
+    shader.uniforms.seatCentre={value:centre};
+    shader.uniforms.contactStrength=contactStrength;
+    shader.vertexShader='varying vec3 receiverPosition;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nreceiverPosition = position;'
+    );
+    // The cushion is lit by broad sky bounce even when the frame blocks direct sun.
+    // Soften the contact footprint on its curved surface, excluding the table and back.
+    shader.fragmentShader='varying vec3 receiverPosition;\nuniform vec3 seatCentre;\nuniform float contactStrength;\n'+shader.fragmentShader.replace(
+      '#include <tonemapping_fragment>', `
+      vec3 offset = receiverPosition - seatCentre;
+      vec2 distanceToSeat = offset.xz / vec2(.267,.236);
+      float contact = exp(-1.65 * dot(distanceToSeat,distanceToSeat));
+      contact *= 1. - smoothstep(.028,.074,abs(receiverPosition.y - .46));
+      if (receiverPosition.y < .04 && seatCentre.z > -2.) {
+        vec2 foot = vec2(abs(receiverPosition.x+.498)-.133,receiverPosition.z+1.165)/vec2(.061,.122);
+        contact += 1.4 * exp(-dot(foot,foot));
+      }
+      gl_FragColor.a += contactStrength * contact * (1. - gl_FragColor.a);
+      #include <tonemapping_fragment>`
+    );
     shader.fragmentShader='uniform highp sampler2DShadow staticRoomShadow;\n'+shader.fragmentShader.replace(
       '#include <shadowmask_pars_fragment>',
       T.ShaderChunk.shadowmask_pars_fragment.replace('float getShadowMask()', 'float getFullShadowMask()')+`
@@ -50,7 +70,7 @@ function seatReceiver(depth,centre,staticShadow){
   return mesh;
 }
 
-export function roomLight(renderer,scene,depth,companion,coefficients,seatCentres=null){
+export function roomLight(renderer,scene,depth,companion,coefficients,seatCentres=null,lamps=null,nightCoefficients=null){
   depth.computeVertexNormals();
   const staticTarget=new T.WebGLRenderTarget(2048,2048,{
     minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false});
@@ -63,15 +83,16 @@ export function roomLight(renderer,scene,depth,companion,coefficients,seatCentre
     sofa:new T.Vector3(...(seatCentres?.sofa??[-.48,.65,-1.62])),
     computer:new T.Vector3(...(seatCentres?.computer??[-.19,.73,-4.76]))
   };
-  const catchers=Object.fromEntries(Object.entries(centres).map(([name,point])=>[name,seatReceiver(depth,point,staticShadow)]));
+  const contactStrength={value:0};
+  const catchers=Object.fromEntries(Object.entries(centres).map(([name,point])=>[name,seatReceiver(depth,point,staticShadow,contactStrength)]));
   RectAreaLightUniformsLib.init();
   const windowLight=new T.DirectionalLight(0xffedda,.88);
-  const windowSky=new T.RectAreaLight(0xd8e8f5,1.08,3.8,2.2);
+  const windowSky=new T.RectAreaLight(0xcde8ff,1.17,3.8,2.2);
   // Match the position, color and emitting area of the baked disk lights.
   const lampWidth=ceilingLights.diameter*Math.sqrt(Math.PI)/2;
   const ceilingFixtures=[];
   for(const fixture of ceilingLights.fixtures){
-    const lamp=new T.RectAreaLight(new T.Color(...ceilingLights.color),5.4,lampWidth,lampWidth);
+    const lamp=new T.RectAreaLight(new T.Color(...ceilingLights.color),2.6,lampWidth,lampWidth);
     lamp.position.fromArray(fixture.position);
     lamp.rotation.x=-Math.PI/2;
     scene.add(lamp);
@@ -79,7 +100,7 @@ export function roomLight(renderer,scene,depth,companion,coefficients,seatCentre
   }
   windowLight.castShadow=true;
   const shadow=windowLight.shadow;
-  shadow.mapSize.set(2048,2048);shadow.radius=13;shadow.bias=-.00018;shadow.normalBias=.0015;
+  shadow.mapSize.set(2048,2048);shadow.radius=7;shadow.bias=-.00030;shadow.normalBias=.0034;
   Object.assign(shadow.camera,{left:-1.45,right:1.45,bottom:-1.45,top:1.45,near:.2,far:9});
   shadow.camera.updateProjectionMatrix();
   const staticScene=new T.Scene();
@@ -101,14 +122,29 @@ export function roomLight(renderer,scene,depth,companion,coefficients,seatCentre
     renderer.info.render.frame++;
   }
   const bounce=new T.LightProbe(),fill=new T.HemisphereLight(0xd9e8f0,0x9b8368);
+  const daySH=new T.SphericalHarmonics3(),nightSH=new T.SphericalHarmonics3();
+  let hasNightSH=false;
   bounce.intensity=.76;
   scene.add(windowLight,windowLight.target,windowSky,bounce,fill,...Object.values(catchers));
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
   shadow.autoUpdate=false;
   let lastShadow=-Infinity;
   let baseFillIntensity=1.25;
-  const daySunColor=new T.Color(0xffedda),nightSunColor=new T.Color(0x6d8fc4);
-  const daySkyColor=new T.Color(0xd8e8f5),nightSkyColor=new T.Color(0x2c4b75),flashSkyColor=new T.Color(0xaecbff);
+  const sunDirection=lamps ? new T.Vector3(-8,6.1,-2.2).normalize() : new T.Vector3(-2.54,2.18,2.18).normalize();
+  const daySunColor=new T.Color(0xffeed7),nightSunColor=new T.Color(lamps?0xffce96:0x6d8fc4);
+  let seatName, lampShadow=false;
+  function aimShadow(){
+    const centre=centres[seatName];
+    const direction=lampShadow
+      ? new T.Vector3().fromArray(lamps[seatName]).sub(centre).normalize()
+      : sunDirection;
+    windowLight.target.position.copy(centre);
+    windowLight.position.copy(centre).addScaledVector(direction,4);
+    shadow.radius=lampShadow?15:7;
+    bakeStaticShadow(seatName);
+    shadow.needsUpdate=true;
+  }
+  const daySkyColor=new T.Color(0xcde8ff),nightSkyColor=new T.Color(0x2c4b75),flashSkyColor=new T.Color(0xaecbff);
   const dayFillSky=new T.Color(0xd9e8f0),nightFillSky=new T.Color(0x304564);
   const dayFillGround=new T.Color(0x9b8368),nightFillGround=new T.Color(0x88623d);
   companion.group.traverse(o=>{
@@ -117,32 +153,45 @@ export function roomLight(renderer,scene,depth,companion,coefficients,seatCentre
     const mainSurface=o.isSkinnedMesh?!/Iris_|EyeWhite_|mouth_contour|lash/i.test(o.name):
       o.geometry.parameters?.height>.003;
     o.castShadow=mainSurface&&o.material.visible!==false;
-    o.receiveShadow=o.castShadow;
+    // Layered cloth and hair use their calibrated material shading, avoiding self-shadow speckle.
+    o.receiveShadow=o.castShadow&&(!o.isSkinnedMesh || (!!lamps && /Tripo_legs/.test(o.material.name)));
   });
   return {
     setSeat(seat){
       for(const [name,mesh] of Object.entries(catchers))mesh.visible=name===seat;
-      windowLight.target.position.copy(centres[seat]);
-      windowLight.position.copy(centres[seat]).add(new T.Vector3(-2.54,2.18,2.18));
+      seatName=seat;
       windowSky.position.set(-2.05,1.65,centres[seat].z+.1);
       windowSky.lookAt(centres[seat]);
       const local=coefficients?.[seat];
       baseFillIntensity=local?.length===27 ? .34 : 1.25;
       fill.intensity=baseFillIntensity;
-      if(local?.length===27)bounce.sh.fromArray(local);else bounce.sh.zero();
-      bakeStaticShadow(seat);
-      shadow.needsUpdate=true;
+      if(local?.length===27)daySH.fromArray(local);else daySH.zero();
+      hasNightSH=nightCoefficients?.[seat]?.length===27;
+      if(hasNightSH)nightSH.fromArray(nightCoefficients[seat]);
+      bounce.sh.copy(daySH);
+      aimShadow();
     },
     setAtmosphere(night,lightning=0){
+      // Rebuild the static depth reference only when the dominant source changes.
+      if(lamps && lampShadow !== (night >= .5)){
+        lampShadow=night >= .5;
+        aimShadow();
+      }
+      const visibility=lamps?T.MathUtils.smoothstep(Math.abs(night-.5),0,.28):1;
+      catchers[seatName].material.opacity=visibility*(lampShadow ? .27 : .19);
+      contactStrength.value=lamps && companion.group.visible ? .37 : 0;
       windowLight.color.copy(daySunColor).lerp(nightSunColor,night);
-      windowLight.intensity=T.MathUtils.lerp(.88,.32,night)+lightning*.55;
+      const direct=T.MathUtils.lerp(.88,.32,night);
+      windowLight.intensity=direct*visibility+lightning*.55;
       windowSky.color.copy(daySkyColor).lerp(nightSkyColor,night).lerp(flashSkyColor,lightning*.65);
-      windowSky.intensity=T.MathUtils.lerp(1.08,.36,night)+lightning*2.2;
+      windowSky.intensity=T.MathUtils.lerp(1.17,.36,night)+lightning*2.2;
       fill.color.copy(dayFillSky).lerp(nightFillSky,night);
       fill.groundColor.copy(dayFillGround).lerp(nightFillGround,night);
-      fill.intensity=baseFillIntensity*T.MathUtils.lerp(1,.62,night);
-      bounce.intensity=T.MathUtils.lerp(.76,.28,night);
-      const ceilingIntensity=T.MathUtils.lerp(5.4,1.65,night);
+      // Trade the fading key for diffuse fill at dusk so the light can switch sides.
+      fill.intensity=baseFillIntensity*T.MathUtils.lerp(1,.62,night)+direct*(1-visibility)*.45;
+      if(hasNightSH)bounce.sh.copy(daySH).lerp(nightSH,night);
+      bounce.intensity=hasNightSH ? .76 : T.MathUtils.lerp(.76,.28,night);
+      const ceilingIntensity=T.MathUtils.lerp(2.6,1.65,night);
       for(const lamp of ceilingFixtures)lamp.intensity=ceilingIntensity;
     },
     update(now,acting,moving){

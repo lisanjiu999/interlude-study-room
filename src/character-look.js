@@ -24,7 +24,7 @@ function attachRoomColorHarmony(mat, cacheTag, extraFragment = '') {
   mat.customProgramCacheKey = () => `${prevKey}|${cacheTag}`;
 }
 
-export function outfitMaterial(mat) {
+export function outfitMaterial(mat, roomId) {
   if (harmonizedMaterials.has(mat)) return mat;
   harmonizedMaterials.add(mat);
 
@@ -73,6 +73,20 @@ export function outfitMaterial(mat) {
           float legShadow = 1. - smoothstep(.08, .58, legLuma);
           totalDiffuse = mix(totalDiffuse, totalDiffuse * vec3(.90, .95, .93), .30 * legShadow);`
         );
+      if (roomId === 'whale-sunroom') {
+        // The light probe is sampled at chest height. Below the low table the
+        // oak top obscures progressively more of the sky as the knees approach it.
+        shader.vertexShader = 'varying float tableOcclusion;\n' + shader.vertexShader.replace(
+          '#include <project_vertex>', `#include <project_vertex>
+          vec3 legPosition = (modelMatrix * vec4(transformed,1.)).xyz;
+          float radius = length(legPosition.xz - vec2(-.52,-1.20));
+          tableOcclusion = (1. - smoothstep(.19,.34,radius)) * smoothstep(.04,.53,legPosition.y);`
+        );
+        shader.fragmentShader = 'varying float tableOcclusion;\n' + shader.fragmentShader.replace(
+          '#include <opaque_fragment>', `outgoingLight *= mix(vec3(1.),vec3(.40,.43,.50),tableOcclusion);
+          #include <opaque_fragment>`
+        );
+      }
     };
     mat.customProgramCacheKey = () => 'tripo-legs-harmonized';
     return mat;

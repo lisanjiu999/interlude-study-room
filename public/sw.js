@@ -1,4 +1,4 @@
-const CACHE_NAME = 'interlude-shell-v13';
+const CACHE_NAME = 'interlude-shell-v15';
 const PRECACHE = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/scene/room-pack.json', '/scene/sofa.webp'];
 
 self.addEventListener('install', event => {

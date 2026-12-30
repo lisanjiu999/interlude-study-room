@@ -336,6 +336,7 @@ const director = new CompanionDirector({
 });
 
 function respond(event, source = 'user') {
+  if (source === 'user' && event === 'drink') sound.playFoley('cup');
   const result = director.request(event, {source, sessionId: state.active?.id ?? null});
   if (source === 'user' && result === 'full') toast('小深还有几件事要回应，稍等一下吧。');
   return result;
@@ -450,8 +451,10 @@ function syncFocusPresence(now = Date.now()) {
   const totalSec = running && s.limit ? s.limit / 1000 : 0;
   const remainingSec = running && s.limit ? Math.max(0, (s.limit - elapsed(s, now)) / 1000) : Infinity;
   const idleSec = Math.max(0, (now - lastUserActivityAt) / 1000);
-  if (mode === 'focus' && !wasFocusing && scene?.bookDown) {
-    scene.act('bookUp', 2);
+  if (mode === 'focus' && !wasFocusing) {
+    scene?.pulseRitual?.(1.0);
+    if (pref.chimeEnabled !== false) sound.playFoley('paper');
+    if (scene?.bookDown) scene.act('bookUp', 2);
   }
   wasFocusing = mode === 'focus';
   scene?.setFocusState({
@@ -527,15 +530,17 @@ const ui = roomUI(
     if (id) {
       setAtmospherePopoverOpen(false);
       onboardingPanel?.close();
+      if (id === 'journal' || id === 'checkin') sound.playFoley('paper');
+      else if (id === 'cup') sound.playFoley('cup');
     }
-    if (id === 'journal') {
+    if (id === 'journal' || id === 'checkin') {
       if (store.error) $('toast').hidden = true;
       lighthouseBookPanel?.markBookViewed();
       lighthouseBookPanel?.render();
       journalPanel.render();
+      checkinPanel?.render();
       monthlyReportPanel?.render();
     }
-    if (id === 'checkin') checkinPanel?.render();
     if (id === 'settings') {
       aiChatPanel?.refreshTTSStatus();
       journalPanel?.syncExportButton();
@@ -546,6 +551,9 @@ const ui = roomUI(
     if (id === 'partner') {
       aiChatPanel?.renderBookmark();
       companionGrowthPanel?.render();
+    }
+    if (id === 'supervision') {
+      partnerPanel?.syncPreferenceInputs();
     }
     showCup(id === 'cup');
   },
@@ -570,6 +578,11 @@ const ui = roomUI(
       if (state.active) {
         timerPanel?.toggle();
       }
+    },
+    onTabSwitch(drawer, tab) {
+      sound.playFoley(drawer === 'journal' ? 'paper' : 'click');
+      if (drawer === 'journal' && tab === 'report') monthlyReportPanel?.render();
+      if (drawer === 'journal' && tab === 'checkin') checkinPanel?.render();
     }
   }
 );
@@ -623,6 +636,7 @@ desktopBridge = createDesktopBridge({
 const decorPanel = createDecorPanel({
   getScene: () => scene,
   getEffectiveDays: () => currentRoomGrowth().effectiveDays,
+  onClickFoley: () => sound.playFoley('click'),
   toast,
   onChange: () => scheduleWorkspaceCloudSync()
 });
@@ -663,9 +677,13 @@ timerPanel = createTimerPanel({
   adopt,
   director,
   respond,
-  openJournalRecord: (record, trigger) => journalPanel.openRecord(record, trigger),
+  openJournalRecord: (record, trigger) => {
+    ui.setJournalTab('calendar', true);
+    journalPanel.openRecord(record, trigger);
+  },
   checkJournalRollover: now => journalPanel.checkRollover(now),
   onTimerCompleted: ({kind, note}) => {
+    scene?.pulseRitual?.(1.0);
     const title = kind === 'break' ? '短休时间到啦' : '这一段专注完成啦';
     const body = note ? `《${note}》已完成，回到鲸歌花房歇一会儿吧。` : '回到鲸歌花房歇一会儿吧。';
     notifier.notify(title, body);
@@ -847,7 +865,7 @@ dailyReturnPanel = createDailyReturnPanel({
   onChime: kind => {
     if (pref.chimeEnabled !== false) sound.playChime(kind);
   },
-  openJournal: () => ui.open('journal'),
+  openJournal: () => ui.open('journal', null, {tab: 'almanac'}),
   toast
 });
 
@@ -1231,6 +1249,7 @@ const ROUTE_TO_SHEET = {
   '/journal': 'journal',
   '/checkins': 'checkin',
   '/timer': 'timer',
+  '/supervision': 'supervision',
   '/settings': 'settings'
 };
 
@@ -1317,7 +1336,7 @@ Promise.all([loadRoomPack(), import('./scene.js')]).then(([pack, m]) => {
       const syn = lipSync.sample();
       return {open: syn, round: syn * 0.22, active: syn > 0.04};
     },
-    onCup: () => document.querySelector('.room-tools [data-open=cup]').click(),
+    onCup: () => ui.open('cup'),
     onAnchors: projected => {
       for (const [id, pos] of Object.entries(projected)) {
         const el = $('world-' + id);
@@ -1327,7 +1346,7 @@ Promise.all([loadRoomPack(), import('./scene.js')]).then(([pack, m]) => {
         el.style.top = pos.y + '%';
       }
     },
-    shouldThrottle: () => $('stage').classList.contains('show-sheet') && $('wave-camera-preview').checkVisibility(),
+    shouldThrottle: () => $('stage').classList.contains('show-sheet') && ($('wave-camera-preview').checkVisibility() || Boolean($('supervision-camera-preview')?.checkVisibility())),
     initialDecor: decorPanel.slots,
     onDecorError: () => toast('有摆件暂未加载，请稍后再试。')
   });
@@ -1339,6 +1358,7 @@ Promise.all([loadRoomPack(), import('./scene.js')]).then(([pack, m]) => {
   syncRoomGrowth({announceUnlocks: false});
   syncAtmosphere();
   syncFocusPresence();
+  scene.pulseRitual?.(0.65);
   $('stage').dataset.ready = 'true';
   partnerPanel.syncBookControl(director.status());
   director.setReady();

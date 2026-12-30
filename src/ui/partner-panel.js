@@ -257,6 +257,7 @@ export function createPartnerPanel({
 
   all('[data-act]').forEach(b => {
     b.onclick = () => {
+      onBeforeAudio();
       closeSheet();
       respond(b.dataset.act);
     };

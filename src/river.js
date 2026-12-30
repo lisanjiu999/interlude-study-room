@@ -471,6 +471,7 @@ export async function riverSurface(seats) {
 
   return {
     mesh: surface,
+    masks: {sofa: sofa.water, computer: computer.water},
     update(seat, w, h, left, top, width, height) {
       u.evening.value = sets[seat].evening;
       u.plate.value = sets[seat].plate;

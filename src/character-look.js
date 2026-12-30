@@ -3,6 +3,24 @@ import * as T from 'three';
 const ROOM_AMBIENT_TINT = new T.Color(0xe7e5dc);
 const harmonizedMaterials = new WeakSet();
 
+export function createCharacterAtmosphere() {
+  const uniforms = {
+    uNight: {value: 0},
+    uDusk: {value: 0},
+    uDawn: {value: 0},
+    uLampPulse: {value: 0}
+  };
+  return {
+    uniforms,
+    update({night = 0, dusk = 0, dawn = 0, lampPulse = 0} = {}) {
+      uniforms.uNight.value = T.MathUtils.clamp(night, 0, 1);
+      uniforms.uDusk.value = T.MathUtils.clamp(dusk, 0, 1);
+      uniforms.uDawn.value = T.MathUtils.clamp(dawn, 0, 1);
+      uniforms.uLampPulse.value = T.MathUtils.clamp(lampPulse, 0, 1);
+    }
+  };
+}
+
 export function createOutfitPalette() {
   const uniforms = {
     outfitBlend: {value: 0},
@@ -20,7 +38,7 @@ export function createOutfitPalette() {
   };
 }
 
-function attachRoomColorHarmony(mat, cacheTag, extraFragment = '', outfitPalette = null) {
+function attachRoomColorHarmony(mat, cacheTag, extraFragment = '', outfitPalette = null, charAtmo = null) {
   const prevCompile = mat.onBeforeCompile;
   const prevKey = mat.customProgramCacheKey?.() ?? '';
   mat.onBeforeCompile = function (shader, renderer) {
@@ -47,6 +65,15 @@ function attachRoomColorHarmony(mat, cacheTag, extraFragment = '', outfitPalette
           }`
         );
     }
+    if (charAtmo) {
+      shader.uniforms.uNight = charAtmo.uniforms.uNight;
+      shader.uniforms.uDusk = charAtmo.uniforms.uDusk;
+      shader.uniforms.uDawn = charAtmo.uniforms.uDawn;
+      shader.uniforms.uLampPulse = charAtmo.uniforms.uLampPulse;
+      shader.fragmentShader =
+        'uniform float uNight;\nuniform float uDusk;\nuniform float uDawn;\nuniform float uLampPulse;\n' +
+        shader.fragmentShader;
+    }
     if (extraFragment) {
       shader.fragmentShader = extraFragment(shader.fragmentShader, shader);
     }
@@ -57,13 +84,30 @@ function attachRoomColorHarmony(mat, cacheTag, extraFragment = '', outfitPalette
         float clothLuma = dot(totalDiffuse, vec3(.2126, .7152, .0722));
         float shadowMix = 1. - smoothstep(.08, .55, clothLuma);
         totalDiffuse = mix(totalDiffuse, totalDiffuse * vec3(.90, .96, .93), .32 * shadowMix);
+        ${charAtmo ? `
+        // Dusk & Night cinematic fusion: suppress bright white cutout glare, cool shadows, add warm lamp rim.
+        float baseLuma = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
+        float whiteSuppress = mix(1.0, mix(0.84, 0.54, smoothstep(0.32, 0.85, baseLuma)), uNight);
+        vec3 nrm = normalize(vNormal);
+        float rim = pow(1.0 - abs(dot(nrm, vec3(0.0, 0.0, 1.0))), 2.6);
+        float lampSide = smoothstep(-0.35, 0.75, nrm.y * 0.65 + nrm.x * 0.45);
+        vec3 nightCool = mix(vec3(0.54, 0.66, 0.88), vec3(1.05, 0.84, 0.62), lampSide * 0.62);
+        vec3 duskTone = mix(vec3(0.86, 0.78, 0.88), vec3(1.08, 0.90, 0.72), lampSide * 0.72);
+        totalDiffuse *= whiteSuppress;
+        totalDiffuse = mix(totalDiffuse, totalDiffuse * duskTone, uDusk * 0.58);
+        totalDiffuse = mix(totalDiffuse, totalDiffuse * nightCool, uNight * 0.76);
+        totalDiffuse = mix(totalDiffuse, totalDiffuse * vec3(1.02, 0.96, 0.98), uDawn * 0.30);
+        // Warm golden rim from reading/desk lamp at dusk & night (plus gentle pulse on focus rituals)
+        float warmRimStrength = (uNight * 0.24 + uDusk * 0.16 + uLampPulse * 0.22) * rim * (0.35 + 0.65 * lampSide);
+        totalDiffuse += vec3(1.0, 0.74, 0.38) * warmRimStrength * (0.35 + 0.65 * diffuseColor.rgb);
+        ` : ''}
       }`
     );
   };
-  mat.customProgramCacheKey = () => `${prevKey}|${cacheTag}${outfitPalette ? '|outfit-palette' : ''}`;
+  mat.customProgramCacheKey = () => `${prevKey}|${cacheTag}${outfitPalette ? '|outfit-palette' : ''}${charAtmo ? '|char-atmo' : ''}`;
 }
 
-export function outfitMaterial(mat, roomId, outfitPalette = null) {
+export function outfitMaterial(mat, roomId, outfitPalette = null, charAtmo = null) {
   if (harmonizedMaterials.has(mat)) return mat;
   harmonizedMaterials.add(mat);
 
@@ -81,7 +125,7 @@ export function outfitMaterial(mat, roomId, outfitPalette = null) {
   if (/Solid_NavyButton/.test(mat.name)) {
     mat.roughness = .46;
     mat.envMapIntensity = .58;
-    attachRoomColorHarmony(mat, 'outfit-button-harmonized', '', outfitPalette);
+    attachRoomColorHarmony(mat, 'outfit-button-harmonized', '', outfitPalette, charAtmo);
     return mat;
   }
 
@@ -90,15 +134,21 @@ export function outfitMaterial(mat, roomId, outfitPalette = null) {
 
   if (/Tripo_legs/.test(mat.name)) {
     // Stockings and pumps share a texture atlas. Isolate the dark leather in bind space.
-    mat.envMapIntensity = .26;
+    mat.envMapIntensity = .22;
     const prevCompile = mat.onBeforeCompile;
     mat.onBeforeCompile = function (shader, renderer) {
       prevCompile?.call(this, shader, renderer);
+      if (charAtmo) {
+        shader.uniforms.uNight = charAtmo.uniforms.uNight;
+        shader.uniforms.uDusk = charAtmo.uniforms.uDusk;
+      }
       shader.vertexShader = 'varying float footHeight;\n' + shader.vertexShader.replace(
         '#include <begin_vertex>',
         '#include <begin_vertex>\nfootHeight=position.y;'
       );
-      shader.fragmentShader = 'varying float footHeight;\n' + shader.fragmentShader
+      shader.fragmentShader =
+        (charAtmo ? 'uniform float uNight;\nuniform float uDusk;\n' : '') +
+        'varying float footHeight;\n' + shader.fragmentShader
         .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
@@ -111,7 +161,12 @@ export function outfitMaterial(mat, roomId, outfitPalette = null) {
           `vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
           float legLuma = dot(totalDiffuse, vec3(.2126, .7152, .0722));
           float legShadow = 1. - smoothstep(.08, .58, legLuma);
-          totalDiffuse = mix(totalDiffuse, totalDiffuse * vec3(.90, .95, .93), .30 * legShadow);`
+          totalDiffuse = mix(totalDiffuse, totalDiffuse * vec3(.90, .95, .93), .30 * legShadow);
+          ${charAtmo ? `
+          // Suppress stark white stockings under the table at night & warm-tint at dusk
+          totalDiffuse *= mix(vec3(1.0), vec3(0.46, 0.48, 0.56), uNight * 0.88);
+          totalDiffuse *= mix(vec3(1.0), vec3(0.96, 0.84, 0.72), uDusk * 0.45);
+          ` : ''}`
         );
       if (roomId === 'whale-sunroom') {
         // The light probe is sampled at chest height. Below the low table the
@@ -120,15 +175,15 @@ export function outfitMaterial(mat, roomId, outfitPalette = null) {
           '#include <project_vertex>', `#include <project_vertex>
           vec3 legPosition = (modelMatrix * vec4(transformed,1.)).xyz;
           float radius = length(legPosition.xz - vec2(-.52,-1.20));
-          tableOcclusion = (1. - smoothstep(.19,.34,radius)) * smoothstep(.04,.53,legPosition.y);`
+          tableOcclusion = (1. - smoothstep(.18,.38,radius)) * smoothstep(.03,.58,legPosition.y);`
         );
         shader.fragmentShader = 'varying float tableOcclusion;\n' + shader.fragmentShader.replace(
-          '#include <opaque_fragment>', `outgoingLight *= mix(vec3(1.),vec3(.40,.43,.50),tableOcclusion);
+          '#include <opaque_fragment>', `outgoingLight *= mix(vec3(1.),vec3(.32,.35,.43),tableOcclusion);
           #include <opaque_fragment>`
         );
       }
     };
-    mat.customProgramCacheKey = () => 'tripo-legs-harmonized';
+    mat.customProgramCacheKey = () => `tripo-legs-harmonized${charAtmo ? '|char-atmo' : ''}`;
     return mat;
   }
 
@@ -138,19 +193,19 @@ export function outfitMaterial(mat, roomId, outfitPalette = null) {
     mat.sheenColor.set(0x9ca49f);
     mat.sheenRoughness = .88;
     mat.envMapIntensity = .14;
-    attachRoomColorHarmony(mat, 'outfit-cloth-harmonized', '', outfitPalette);
+    attachRoomColorHarmony(mat, 'outfit-cloth-harmonized', '', outfitPalette, charAtmo);
     return mat;
   }
 
   mat.envMapIntensity = Math.min(mat.envMapIntensity ?? .22, .22);
-  attachRoomColorHarmony(mat, 'outfit-default-harmonized', '', isEye ? null : outfitPalette);
+  attachRoomColorHarmony(mat, 'outfit-default-harmonized', '', isEye ? null : outfitPalette, isEye ? null : charAtmo);
   return mat;
 }
 
 // Coordinates in the artist's bind mesh: +X faces forward and Z crosses the cheeks.
 // A broad continuous cheek field removes triangle-sized patches in the facial shadow.
 // The lip and jaw keep part of their sculpted normal and their original morph deltas.
-export function skinMaterial(source) {
+export function skinMaterial(source, charAtmo = null) {
   const face = /Head_Skin/.test(source.name);
   const color = new T.Color(0xfce6d6);
   if (!source.map) color.multiply(new T.Color(0xf9e3dc));
@@ -162,14 +217,19 @@ export function skinMaterial(source) {
     metalness: 0,
     specularIntensity: .30,
     ior: 1.4,
-    envMapIntensity: .26,
+    envMapIntensity: .24,
     emissive: color,
     emissiveMap: source.map,
-    emissiveIntensity: .028,
+    emissiveIntensity: .018,
     side: T.DoubleSide
   });
   if (face) {
     material.onBeforeCompile = shader => {
+      if (charAtmo) {
+        shader.uniforms.uNight = charAtmo.uniforms.uNight;
+        shader.uniforms.uDusk = charAtmo.uniforms.uDusk;
+        shader.uniforms.uLampPulse = charAtmo.uniforms.uLampPulse;
+      }
       shader.vertexShader = 'varying float faceFillWeight;\n' + shader.vertexShader.replace(
         '#include <beginnormal_vertex>',
         `#include <beginnormal_vertex>
@@ -179,24 +239,46 @@ export function skinMaterial(source) {
         faceFillWeight=faceWeight;
         objectNormal=normalize(mix(objectNormal,cheek,.65*faceWeight));`
       );
-      // Lift skin in shadow using its base color, fading out as the room lights take over.
-      shader.fragmentShader = 'varying float faceFillWeight;\n' + shader.fragmentShader.replace(
+      // Warm-adaptive skin bounce: stays porcelain in daylight, shifts to cozy amber lamplight at dusk/night.
+      shader.fragmentShader =
+        (charAtmo ? 'uniform float uNight;\nuniform float uDusk;\nuniform float uLampPulse;\n' : '') +
+        'varying float faceFillWeight;\n' + shader.fragmentShader.replace(
         'vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;',
         `vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
         const vec3 luma = vec3(.2126,.7152,.0722);
         float skinLight = dot(totalDiffuse,luma)/max(dot(diffuseColor.rgb,luma),.01);
-        float fill = .22 * faceFillWeight * (1.-smoothstep(.16,.62,skinLight));
-        totalDiffuse += diffuseColor.rgb * vec3(1.01,1.01,1.03) * fill;`
+        float fillScale = ${charAtmo ? 'mix(.21, .11, uNight)' : '.21'};
+        float fill = fillScale * faceFillWeight * (1.-smoothstep(.16,.62,skinLight));
+        vec3 fillTint = ${charAtmo ? 'mix(vec3(1.01,1.00,1.02), vec3(1.08,0.84,0.62), max(uNight * 0.92, uDusk * 0.72))' : 'vec3(1.01,1.01,1.03)'};
+        totalDiffuse += diffuseColor.rgb * fillTint * fill;
+        ${charAtmo ? `
+        float cheekRim = pow(1.0 - abs(dot(normalize(vNormal), vec3(0.0, 0.0, 1.0))), 2.8);
+        totalDiffuse *= mix(vec3(1.0), vec3(0.84, 0.74, 0.66), uNight * 0.55);
+        totalDiffuse *= mix(vec3(1.0), vec3(1.04, 0.90, 0.76), uDusk * 0.42);
+        totalDiffuse += vec3(1.0, 0.76, 0.44) * cheekRim * (uNight * 0.16 + uDusk * 0.12 + uLampPulse * 0.14);
+        ` : ''}`
       );
     };
-    material.customProgramCacheKey = () => 'face-skin-harmonized';
+    material.customProgramCacheKey = () => `face-skin-harmonized${charAtmo ? '|char-atmo' : ''}`;
+  } else if (charAtmo) {
+    material.onBeforeCompile = shader => {
+      shader.uniforms.uNight = charAtmo.uniforms.uNight;
+      shader.uniforms.uDusk = charAtmo.uniforms.uDusk;
+      shader.fragmentShader = 'uniform float uNight;\nuniform float uDusk;\n' + shader.fragmentShader.replace(
+        'vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;',
+        `vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
+        totalDiffuse *= mix(vec3(1.0), vec3(0.80, 0.70, 0.62), uNight * 0.58);
+        totalDiffuse *= mix(vec3(1.0), vec3(1.04, 0.90, 0.78), uDusk * 0.36);`
+      );
+    };
+    material.customProgramCacheKey = () => 'limb-skin-harmonized|char-atmo';
   }
   return material;
 }
 
 // Bend from the bound roots toward the tips before skinning. The two hair meshes
 // have different lengths and share the same source material, so use separate uniforms.
-export function hairFollowThrough() {
+export function hairFollowThrough(charAtmo = null) {
   const bend = {value: new T.Vector2()};
   const orientation = new T.Vector2(), trailing = new T.Vector2();
   let initialized = false;
@@ -205,7 +287,7 @@ export function hairFollowThrough() {
     const material = source.clone();
     material.roughness = .74;
     material.metalness = 0;
-    material.envMapIntensity = .24;
+    material.envMapIntensity = .22;
     material.side = T.DoubleSide;
     if (material.color) material.color.multiply(new T.Color(0xeeefeb));
     const front = mesh.name === 'Hair_Front';
@@ -221,6 +303,11 @@ export function hairFollowThrough() {
       }`;
     material.onBeforeCompile = shader => {
       shader.uniforms.hairBend = bend;
+      if (charAtmo) {
+        shader.uniforms.uNight = charAtmo.uniforms.uNight;
+        shader.uniforms.uDusk = charAtmo.uniforms.uDusk;
+        shader.uniforms.uLampPulse = charAtmo.uniforms.uLampPulse;
+      }
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\n' + shaderFunction)
         .replace('#include <morphnormal_vertex>', `
@@ -231,15 +318,28 @@ export function hairFollowThrough() {
           #include <morphtarget_vertex>
           vec3 root=vec3(.025,.868,.0015);
           transformed=root+strand*(transformed-root);`);
-      shader.fragmentShader = shader.fragmentShader.replace(
+      shader.fragmentShader =
+        (charAtmo ? 'uniform float uNight;\nuniform float uDusk;\nuniform float uLampPulse;\n' : '') +
+        shader.fragmentShader.replace(
         'vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;',
         `vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
         float hairLuma = dot(totalDiffuse, vec3(.2126, .7152, .0722));
         float hairShadow = 1. - smoothstep(.06, .45, hairLuma);
-        totalDiffuse = mix(totalDiffuse, totalDiffuse * vec3(.88, .95, .93), .26 * hairShadow);`
+        totalDiffuse = mix(totalDiffuse, totalDiffuse * vec3(.88, .95, .93), .26 * hairShadow);
+        ${charAtmo ? `
+        // Desaturate and calm bright cobalt hair in dim lamplight, adding a warm gold rim along outer strands
+        vec3 nrm = normalize(vNormal);
+        float rim = pow(1.0 - abs(dot(nrm, vec3(0.0, 0.0, 1.0))), 2.4);
+        float topLamp = smoothstep(-0.2, 0.85, nrm.y * 0.7 + nrm.x * 0.3);
+        vec3 hairGray = vec3(dot(totalDiffuse, vec3(.2126, .7152, .0722)));
+        totalDiffuse = mix(totalDiffuse, hairGray * vec3(0.62, 0.72, 0.96), uNight * 0.34);
+        totalDiffuse *= mix(vec3(1.0), vec3(0.60, 0.62, 0.76), uNight * 0.78);
+        totalDiffuse *= mix(vec3(1.0), vec3(1.06, 0.88, 0.74), uDusk * 0.45);
+        totalDiffuse += vec3(1.0, 0.76, 0.42) * rim * (0.25 + 0.75 * topLamp) * (uNight * 0.28 + uDusk * 0.18 + uLampPulse * 0.22);
+        ` : ''}`
       );
     };
-    material.customProgramCacheKey = () => front ? 'bangs-harmonized' : 'long-hair-harmonized';
+    material.customProgramCacheKey = () => `${front ? 'bangs-harmonized' : 'long-hair-harmonized'}${charAtmo ? '|char-atmo' : ''}`;
     return material;
   }
 

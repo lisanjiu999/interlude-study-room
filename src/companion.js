@@ -5,7 +5,7 @@ import {handContacts,handCupping} from './hands.js';
 import {actionDurations} from './director.js';
 import {buildDrinkMotion} from './drink-motion.js';
 import {bookGesture,pageTurn,readingBook,readingDuration,readingPose} from './reading-book.js';
-import {skinMaterial,hairFollowThrough,outfitMaterial,createOutfitPalette} from './character-look.js';
+import {skinMaterial,hairFollowThrough,outfitMaterial,createOutfitPalette,createCharacterAtmosphere} from './character-look.js';
 import {SpringDamper,breatheCurve,createEyeController,createFocusPresence,createSpeakingMotion,nodCurve,organicBreath,organicNoise,stretchCurve,typingRhythm} from './motion-spring.js';
 
 const V = (x,y,z)=>new T.Vector3(x,y,z);
@@ -18,7 +18,8 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
   const bounds=new T.Box3().setFromObject(asset);
   model.scale.setScalar(1.58/bounds.getSize(V(0,0,0)).y);
   const bones={},morphs=[],eyeSurfaces=[];
-  const hair=hairFollowThrough();
+  const charAtmo=createCharacterAtmosphere();
+  const hair=hairFollowThrough(charAtmo);
   const outfitPalette=createOutfitPalette();
   asset.traverse(o=>{
     if(o.isBone)bones[o.name.replace(/^mixamorig_?/,'')]=o;
@@ -59,10 +60,10 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
     if(o.morphTargetDictionary)morphs.push(o);
     const adapt=mat=>{
       if(/No duplicated mouth outline/.test(mat.name))return new T.MeshBasicMaterial({visible:false});
-      if(/Head_Skin|Hand_Skin|Arm_Skin/.test(mat.name))return skinMaterial(mat);
+      if(/Head_Skin|Hand_Skin|Arm_Skin/.test(mat.name))return skinMaterial(mat,charAtmo);
       if(o.name==='Hair'||o.name==='Hair_Front')return hair.materialFor(o,mat);
       if(/Iris|EyeWhite/.test(mat.name)){mat.alphaTest=.25;mat.transparent=false;mat.depthWrite=true;}
-      return outfitMaterial(mat,roomId,outfitPalette);
+      return outfitMaterial(mat,roomId,outfitPalette,charAtmo);
     };
     o.material=Array.isArray(o.material)?o.material.map(adapt):adapt(o.material);
   });
@@ -214,7 +215,7 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
     const voiceOpen=typeof voiceInput==='number'?voiceInput:(voiceInput?.open??0);
     const voiceRound=typeof voiceInput==='number'?0:(voiceInput?.round??0);
     const voiceActive=typeof voiceInput==='number'?voiceInput>.04:Boolean(voiceInput?.active||voiceOpen>.04);
-    const phase=drink.advance(dt);
+    const phase=drink.advance(dt*1.32);
     cupPalms(phase);
     const live=drink.active||(running.type!=='drink'&&t<dur),action=drink.active?'drink':live?running.type:'read';
     const movingBook=action==='bookDown'||action==='bookUp';
@@ -464,16 +465,16 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
       }
     }
     expression('QC_mix_blink_l',eyeClosure);expression('QC_mix_blink_r',eyeClosure);
-    const gentleSmile=.23*w+.14*breatheState.exhale*energy+.10*winHead+focusState.smile+.10*speakMotion.presence;
-    expression('QC_mix_smile_l',gentleSmile);expression('QC_mix_smile_r',gentleSmile*1.06);
+    const gentleSmile=.28*w+.16*breatheState.exhale*energy+.12*winHead+focusState.smile+.12*speakMotion.presence+(action==='cheer'?.22*w:action==='wave'?.18*w:0);
+    expression('QC_mix_smile_l',Math.min(1,gentleSmile));expression('QC_mix_smile_r',Math.min(1,gentleSmile*1.06));
     const thought=Math.min(1,Math.max(quiet*(1-running.gaze)*smooth(Math.sin(now*.36+.9),.35,.99),deskRhythm.thinking*.85)+focusState.focusDepth*.35*(1-focusState.peek)*(1-speakMotion.presence));
     const readingSmile=.15*bookAttention*(1-phase.sip)*(1-speakMotion.presence);
-    const warmth=readingSmile+(action==='cheer'?.68:action==='wave'?.58:action==='lookOutside'?.34:.25)*w+.22*breatheState.exhale*energy+focusState.smile+speakMotion.browLift*.65;
+    const warmth=readingSmile+(action==='cheer'?.82:action==='wave'?.68:action==='nod'?.48:action==='lookOutside'?.38:.28)*w+.24*breatheState.exhale*energy+focusState.smile+speakMotion.browLift*.65;
     expression('QC_serious',thought*(desk?.19:.11));
     expression('QC_brow_down',thought*.16);
-    expression('QC_brow_smile',Math.min(1,warmth*.82+.07*(1-thought)+speakMotion.browLift*.45));
-    expression('OD_corner_up',Math.min(1,warmth+.07*(1-thought)));
-    expression('OD_smile',Math.min(1,warmth*.30));
+    expression('QC_brow_smile',Math.min(1,warmth*.86+.07*(1-thought)+speakMotion.browLift*.45));
+    expression('OD_corner_up',Math.min(1,warmth+.09*(1-thought)));
+    expression('OD_smile',Math.min(1,warmth*.38));
     jaw=damp(jaw,voiceOpen,dt,voiceOpen>jaw?30:19);
     lipRound=damp(lipRound,voiceRound,dt,voiceRound>lipRound?24:16);
     expression('OD_aa',jaw*(1-phase.sip));
@@ -482,6 +483,7 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
   }
   return {group,model,bones,act,perform,cancelInteraction,whenSettled,update,setSeat,state:running,drink,
     setOutfit(spec){outfitPalette.apply(spec)},
+    setAtmosphere(params){charAtmo.update(params)},
     setPointer(nx,ny){pointerX=nx;pointerY=ny;pointerLastAt=running.time},
     setFocusState(next){if(next&&typeof next==='object')Object.assign(focusContext,next)},
     holdForSeat(value){holdingForSeat=value},

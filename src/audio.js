@@ -1,10 +1,12 @@
 import {read,write} from './session.js';
 import {listFiles,storeFile,forgetFile} from './library.js';
 import {analyzeVoiceFrame} from './motion-spring.js';
+import {SYNTH_TRACKS, StudyMusicSynth, triggerStudyFoley} from './core/study-synth.js';
 export const originals = [
   {id:'caffe', title:'Cat caffe', artist:'TAD', url:'/audio/cat-caffe.mp3'},
   {id:'piano', title:'Meditation Impromptu 01', artist:'Kevin MacLeod', url:'/audio/piano.mp3'},
-  {id:'almost', title:'Almost in F', artist:'Kevin MacLeod', url:'/audio/almost-in-f.mp3'}
+  {id:'almost', title:'Almost in F', artist:'Kevin MacLeod', url:'/audio/almost-in-f.mp3'},
+  ...SYNTH_TRACKS
 ];
 export const layers = [
   ['rain','窗外的雨','cloud-rain'],['wind','树梢微风','wind'],['storm','远处雷雨','cloud-lightning'],
@@ -30,6 +32,7 @@ export class SoundDesk {
     this.voiceSource=null;
     this.voiceBus=null;
     this.voiceGain=null;
+    this.musicSynth=null;
     this.micDucked=false;
   }
   async loadLibrary() {
@@ -75,6 +78,7 @@ export class SoundDesk {
     this.voiceBus.connect(this.meter);
     this.gains.set('voice',this.voiceGain);
     this.route(this.music,'music');
+    this.musicSynth=new StudyMusicSynth(this.ctx,this.gains.get('music'));
     for(const [id] of layers){
       const audio=new Audio();audio.preload='none';audio.loop=true;audio.src='/audio/'+id+'.ogg';
       audio.addEventListener('error',()=>this.error('环境录音加载失败，可重新开启声景。'));
@@ -164,14 +168,32 @@ export class SoundDesk {
   }
   pause() {
     this.epoch++; this.playing=false; this.music.pause();
+    this.musicSynth?.stop();
     for(const element of this.channels.values())element.pause();
     this.change();
   }
   setSource() {
-    if(this.loadedId===this.track.id)return;
-    this.music.src=this.track.url;this.loadedId=this.track.id;
+    const t=this.track;
+    if(t.synth){
+      this.music.pause();
+      this.loadedId=t.id;
+      return;
+    }
+    this.musicSynth?.stop();
+    if(this.loadedId===t.id)return;
+    this.music.src=t.url;this.loadedId=t.id;
   }
   sync(id) {
+    if(id==='music'){
+      const t=this.track;
+      if(t.synth){
+        this.music.pause();
+        if(this.playing && this.levels.music>0) this.musicSynth?.start(t.synth);
+        else this.musicSynth?.stop();
+        return;
+      }
+      this.musicSynth?.stop();
+    }
     const element=id==='music'?this.music:this.channels.get(id);
     if(!element)return;
     if(this.playing && this.levels[id]>0)return element.play();
@@ -202,8 +224,19 @@ export class SoundDesk {
     write('levels', this.levels);
     this.change();
   }
+  playFoley(kind = 'click') {
+    if (this.levels.master <= 0) return;
+    try {
+      this.init();
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      triggerStudyFoley(this.ctx, this.master, kind);
+    } catch {
+      // AudioContext unavailable; silently ignore.
+    }
+  }
   playChime(kind = 'complete') {
     if (this.levels.master <= 0) return;
+    if (kind === 'stamp') this.playFoley('stamp');
     try {
       this.init();
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});

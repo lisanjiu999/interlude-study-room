@@ -37,12 +37,18 @@ function seatReceiver(depth,centre,staticShadow,contactStrength){
     shader.fragmentShader='varying vec3 receiverPosition;\nuniform vec3 seatCentre;\nuniform float contactStrength;\n'+shader.fragmentShader.replace(
       '#include <tonemapping_fragment>', `
       vec3 offset = receiverPosition - seatCentre;
-      vec2 distanceToSeat = offset.xz / vec2(.267,.236);
-      float contact = exp(-1.65 * dot(distanceToSeat,distanceToSeat));
-      contact *= 1. - smoothstep(.028,.074,abs(receiverPosition.y - .46));
+      vec2 distanceToSeat = offset.xz / vec2(.285,.255);
+      float contact = exp(-1.55 * dot(distanceToSeat,distanceToSeat));
+      contact *= 1. - smoothstep(.032,.088,abs(receiverPosition.y - .46));
+      // Soft backrest ambient occlusion behind seated torso on the lounge chair
+      if (seatCentre.z > -2.) {
+        vec2 backD = vec2((receiverPosition.x - seatCentre.x) / .24, (receiverPosition.y - .82) / .30);
+        float backContact = exp(-1.8 * dot(backD, backD)) * smoothstep(-.16, -.36, receiverPosition.z - seatCentre.z);
+        contact += 0.42 * backContact;
+      }
       if (receiverPosition.y < .04 && seatCentre.z > -2.) {
-        vec2 foot = vec2(abs(receiverPosition.x+.498)-.133,receiverPosition.z+1.165)/vec2(.061,.122);
-        contact += 1.4 * exp(-dot(foot,foot));
+        vec2 foot = vec2(abs(receiverPosition.x+.498)-.133,receiverPosition.z+1.165)/vec2(.065,.128);
+        contact += 1.45 * exp(-dot(foot,foot));
       }
       gl_FragColor.a += contactStrength * contact * (1. - gl_FragColor.a);
       #include <tonemapping_fragment>`
@@ -181,8 +187,8 @@ export function roomLight(renderer,scene,depth,companion,coefficients,seatCentre
       }
       const reading=lamps && seatName==='sofa';
       const visibility=lamps?T.MathUtils.smoothstep(Math.abs(night-.5),0,.28):1;
-      catchers[seatName].material.opacity=visibility*(lampShadow ? .27 : reading ? .135 : .19);
-      contactStrength.value=lamps && companion.group.visible ? (reading ? .44 : .37) : 0;
+      catchers[seatName].material.opacity=visibility*(lampShadow ? .33 : reading ? .16 : .21);
+      contactStrength.value=lamps && companion.group.visible ? (reading ? T.MathUtils.lerp(.56, .72, night) : T.MathUtils.lerp(.44, .58, night)) : 0;
       windowLight.color.copy(reading ? readingColor : daySunColor).lerp(nightSunColor,night);
       const direct=T.MathUtils.lerp(reading?1.08:.88,.32,night);
       windowLight.intensity=direct*visibility+lightning*.55;

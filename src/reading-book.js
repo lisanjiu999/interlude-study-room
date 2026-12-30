@@ -70,22 +70,99 @@ export function readingPose(time, turnTime, duration) {
   return {progress,gripProgress,hand,pinch,withdraw,gazeLead,settle:afterLand,gaze};
 }
 
+function createLinenCoverTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 340;
+  const ctx = canvas.getContext('2d');
+  // Rich warm botanical forest-sage cloth base
+  const grad = ctx.createLinearGradient(0, 0, 256, 340);
+  grad.addColorStop(0, '#3a5d52');
+  grad.addColorStop(0.5, '#2f4e45');
+  grad.addColorStop(1, '#264139');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 340);
+  // Subtle woven linen grain
+  ctx.strokeStyle = 'rgba(255, 248, 224, 0.045)';
+  ctx.lineWidth = 1;
+  for (let y = 0; y < 340; y += 3) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(256, y);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(12, 22, 18, 0.06)';
+  for (let x = 0; x < 256; x += 4) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, 340);
+    ctx.stroke();
+  }
+  // Spine crease shading & warm embossed gold-foil frame
+  const spineGrad = ctx.createLinearGradient(0, 0, 28, 0);
+  spineGrad.addColorStop(0, 'rgba(10, 18, 15, 0.45)');
+  spineGrad.addColorStop(1, 'rgba(10, 18, 15, 0)');
+  ctx.fillStyle = spineGrad;
+  ctx.fillRect(0, 0, 28, 340);
+  ctx.strokeStyle = 'rgba(214, 184, 118, 0.65)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(20, 22, 216, 296);
+  ctx.strokeStyle = 'rgba(214, 184, 118, 0.32)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(27, 29, 202, 282);
+  // Small coastal star emblem
+  ctx.fillStyle = 'rgba(222, 194, 128, 0.72)';
+  ctx.font = '18px serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('✦', 128, 108);
+  ctx.fillRect(88, 122, 80, 1.5);
+  const tex = new T.CanvasTexture(canvas);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function createPageEdgeTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#efe1bd';
+  ctx.fillRect(0, 0, 128, 64);
+  for (let y = 0; y < 64; y += 3) {
+    ctx.fillStyle = y % 6 === 0 ? 'rgba(148, 124, 86, 0.24)' : 'rgba(255, 250, 236, 0.35)';
+    ctx.fillRect(0, y, 128, 1.5);
+  }
+  const tex = new T.CanvasTexture(canvas);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
 export function readingBook() {
   const binding = new T.Group();
-  const cover = new T.MeshStandardMaterial({color:0x3c6659, roughness:.95});
-  const paper = new T.MeshStandardMaterial({color:0xf3e5bc, roughness:.94});
-  const foil = new T.MeshStandardMaterial({color:0xb3a573, roughness:.66});
+  const coverMap = createLinenCoverTexture();
+  const edgeMap = createPageEdgeTexture();
+  const cover = new T.MeshStandardMaterial({map: coverMap, color: 0xf4f1e8, roughness: .88, metalness: .04});
+  const paper = new T.MeshStandardMaterial({map: edgeMap, color: 0xf6ebd0, roughness: .92});
+  const foil = new T.MeshStandardMaterial({color: 0xcab072, roughness: .42, metalness: .55});
+  const spineMat = new T.MeshStandardMaterial({color: 0x243c34, roughness: .86, metalness: .05});
   function panel(parent, size, material, position) {
     const mesh = new T.Mesh(new T.BoxGeometry(...size), material);
     mesh.position.set(...position);
     parent.add(mesh);
   }
+  // Central rounded cloth spine
+  const spineMesh = new T.Mesh(new T.CylinderGeometry(.0075, .0075, .174, 12), spineMat);
+  spineMesh.rotation.x = Math.PI / 2;
+  spineMesh.position.set(0, -.0025, 0);
+  binding.add(spineMesh);
   for (const side of [-1, 1]) {
     const half = new T.Group();
     half.rotation.z = side * tilt;
     panel(half, [.128,.009,.174], cover, [side*.064,0,0]);
-    panel(half, [width,.011,depth], paper, [side*.063,.009,0]);
-    panel(half, [.105,.0015,.004], foil, [side*.064,-.0055,-.057]);
+    panel(half, [width,.012,depth], paper, [side*.063,.0095,0]);
+    panel(half, [.105,.0016,.004], foil, [side*.064,-.0052,-.057]);
+    panel(half, [.105,.0016,.004], foil, [side*.064,-.0052,.057]);
     binding.add(half);
   }
 

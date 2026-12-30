@@ -142,7 +142,11 @@ export async function startScene(stage, callbacks = {}) {
 
   let river = null, flowers = null, seaTime = 0, breeze = 0;
   let roomGrowth = {lighthouseLit: false, hydrangeaBloom: 0, whaleUnlocked: false};
-  let view = 'sofa', width = 1, height = 1, lastFrame = 0, previous = 0;
+  let view = 'sofa', width = 1, height = 1, lastFrame = 0, previous = 0, manual = false;
+  // Subtle unified pixel-locked camera parallax (±1.3° visual glide), gentle breathing & focus ritual zoom
+  let camTargetX = 0, camTargetY = 0, camX = 0, camY = 0;
+  let focusZoomTarget = 0, focusZoom = 0, lampPulse = 0;
+  let lastCropSig = '';
 
   // Curated tabletop props (replaces freeform 3D placement editor).
   const decorGroups = new Map();
@@ -152,7 +156,7 @@ export async function startScene(stage, callbacks = {}) {
     transparent: true,
     depthWrite: false,
     vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'varying vec2 vUv; void main(){float edge=clamp(1.-length(vUv*2.-1.),0.,1.);gl_FragColor=vec4(.13,.09,.055,edge*edge*.46);}'
+    fragmentShader: 'varying vec2 vUv; void main(){float r=length(vUv*2.-1.);float core=exp(-r*r*3.4);float halo=clamp(1.-r,0.,1.);gl_FragColor=vec4(.10,.07,.045,clamp(core*.48+halo*halo*.22,0.,.62));}'
   });
   const contactBounds = new T.Box3();
   const contactSize = new T.Vector3();
@@ -170,18 +174,31 @@ export async function startScene(stage, callbacks = {}) {
     }
   };
 
-  function resize() {
-    width = stage.clientWidth;
-    height = stage.clientHeight;
+  function applyProjection(forceAnchors = false) {
     if (!width || !height) return;
-    renderer.setSize(width, height, false);
     // Zoom the complete projected scene, including the depth pass and all hit targets.
     const close = study && view === 'sofa' && width >= height;
-    const w = Math.max(width, height * 1.6) * (close ? 1.24 : 1);
+    const motionOn = companion.state.motion && !manual;
+    // Small overscan (3.2%) provides headroom for unified 2D+3D parallax & gentle camera breathing
+    const breathZoom = motionOn ? Math.sin(seaTime * 0.44) * 0.0024 : 0;
+    const overscan = motionOn ? (1.032 + focusZoom * 0.018 + breathZoom) : 1;
+    const w = Math.max(width, height * 1.6) * (close ? 1.24 : 1) * overscan;
     const h = w / 1.6;
     const center = study && view === 'sofa' && width < height ? .47 : seats[view].center;
-    const left = T.MathUtils.clamp(width / 2 - center * w, width - w, 0);
-    const top = (height - h) * (close ? .44 : .5);
+    const baseLeft = T.MathUtils.clamp(width / 2 - center * w, width - w, 0);
+    const baseTop = (height - h) * (close ? .44 : .5);
+    const maxPanX = Math.max(0, (w - width) * 0.44);
+    const maxPanY = Math.max(0, (h - height) * 0.42);
+    const breathY = motionOn ? Math.sin(seaTime * 0.36 + 0.8) * Math.min(3.5, maxPanY * 0.22) : 0;
+    const panX = motionOn ? T.MathUtils.clamp(-camX * Math.min(18, maxPanX), -maxPanX, maxPanX) : 0;
+    const panY = motionOn ? T.MathUtils.clamp(-camY * Math.min(11, maxPanY) + breathY, -maxPanY, maxPanY) : 0;
+    const left = T.MathUtils.clamp(baseLeft + panX, width - w, 0);
+    const top = T.MathUtils.clamp(baseTop + panY, height - h, 0);
+
+    const sig = `${view}|${w.toFixed(1)}|${h.toFixed(1)}|${left.toFixed(1)}|${top.toFixed(1)}`;
+    if (!forceAnchors && sig === lastCropSig) return;
+    lastCropSig = sig;
+
     river?.update(view, w, h, left, top, width, height);
     atmosphere.updateCrop(w, h, left, top, width, height);
     const crop = {width: w + 'px', height: h + 'px', left: left + 'px', top: top + 'px'};
@@ -200,14 +217,24 @@ export async function startScene(stage, callbacks = {}) {
     camera.projectionMatrix.multiplyMatrices(clip, reference);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 
-    const projected = {};
-    for (const [id, xyz] of Object.entries(anchors[view])) {
-      const pos = new T.Vector3(...xyz).project(camera);
-      const x = (pos.x + 1) * 50;
-      const y = (1 - pos.y) * 50;
-      projected[id] = {x, y, hidden: x < 7 || x > 93 || y < 14 || y > 83 || pos.z > 1};
+    if (forceAnchors) {
+      const projected = {};
+      for (const [id, xyz] of Object.entries(anchors[view])) {
+        const pos = new T.Vector3(...xyz).project(camera);
+        const x = (pos.x + 1) * 50;
+        const y = (1 - pos.y) * 50;
+        projected[id] = {x, y, hidden: x < 7 || x > 93 || y < 14 || y > 83 || pos.z > 1};
+      }
+      onAnchors(projected);
     }
-    onAnchors(projected);
+  }
+
+  function resize() {
+    width = stage.clientWidth;
+    height = stage.clientHeight;
+    if (!width || !height) return;
+    renderer.setSize(width, height, false);
+    applyProjection(true);
   }
 
   function setView(v) {
@@ -293,6 +320,7 @@ export async function startScene(stage, callbacks = {}) {
     }
     river = effect;
     river.setWhaleUnlocked(roomGrowth.whaleUnlocked);
+    atmosphere.setWindowMasks(river.masks);
     scene.add(river.mesh);
     resize();
     stage.dataset.river = 'ready';
@@ -333,13 +361,14 @@ export async function startScene(stage, callbacks = {}) {
     if (!r.width || !r.height) return;
     const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
     const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
+    camTargetX = T.MathUtils.clamp(nx, -1, 1);
+    camTargetY = T.MathUtils.clamp(ny, -1, 1);
     companion.setPointer(nx, ny);
   }
 
   canvas.addEventListener('pointerup', pick);
   window.addEventListener('pointermove', onPointerMove, {passive: true});
 
-  let manual = false;
   renderer.setAnimationLoop(now => {
     if (document.hidden || !width || !height) {
       previous = 0;
@@ -365,10 +394,20 @@ export async function startScene(stage, callbacks = {}) {
     }
     daylight.setAtmosphere(atmo.night, atmo.lightning);
     reflections.setNight(atmo.night >= .5);
+    if (lampPulse > 0.001 && !manual) {
+      lampPulse = Math.max(0, lampPulse - dt * 0.55);
+    }
+    companion.setAtmosphere({
+      night: atmo.night,
+      dusk: atmo.dusk ?? 0,
+      dawn: atmo.dawn ?? 0,
+      lampPulse
+    });
     const lampWarmFactor = Math.min(1, atmo.night + (atmo.dusk ?? 0) * 0.65);
+    const pulseBoost = 1 + lampPulse * 0.34;
     readingLight.color.copy(dayLampColor).lerp(nightLampColor, lampWarmFactor);
-    readingLight.intensity = T.MathUtils.lerp(readingCfg.dayIntensity, readingCfg.nightIntensity, lampWarmFactor);
-    deskLamp.intensity = T.MathUtils.lerp(deskCfg.dayIntensity, deskCfg.nightIntensity, lampWarmFactor);
+    readingLight.intensity = T.MathUtils.lerp(readingCfg.dayIntensity, readingCfg.nightIntensity, lampWarmFactor) * pulseBoost;
+    deskLamp.intensity = T.MathUtils.lerp(deskCfg.dayIntensity, deskCfg.nightIntensity, lampWarmFactor) * pulseBoost;
     companion.update(manual ? 0 : dt, mouth());
     cup?.update();
     stage.classList.toggle('drinking', companion.drink.active);
@@ -377,6 +416,11 @@ export async function startScene(stage, callbacks = {}) {
     if (state.motion && !manual) {
       seaTime += dt * (.88 + .45 * atmo.wind);
       breeze += (.78 + .65 * atmo.wind - breeze) * (1 - Math.exp(-dt * 2.3));
+      const panRate = 1 - Math.exp(-dt * 2.4);
+      camX += (camTargetX - camX) * panRate;
+      camY += (camTargetY - camY) * panRate;
+      focusZoom += (focusZoomTarget - focusZoom) * (1 - Math.exp(-dt * 1.9));
+      applyProjection(false);
     }
     river?.tick(seaTime, atmo.night, atmo.dusk, atmo.dawn, state.motion && !manual ? dt : 0);
     flowers?.update(seaTime, breeze, atmo.night, roomGrowth.hydrangeaBloom);
@@ -408,7 +452,13 @@ export async function startScene(stage, callbacks = {}) {
     setOutfit(spec) {
       companion.setOutfit(spec);
     },
-    setFocusState(params) { companion.setFocusState(params); },
+    setFocusState(params) {
+      companion.setFocusState(params);
+      focusZoomTarget = params?.mode === 'focus' ? 1 : 0;
+    },
+    pulseRitual(strength = 1) {
+      lampPulse = Math.max(lampPulse, T.MathUtils.clamp(strength, 0, 1));
+    },
     setView,
     canDrink: !!cup,
     setDecor,

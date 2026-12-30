@@ -482,8 +482,8 @@ export function waveCamera({
 
   if (indicator) {
     indicator.onclick = () => {
-      const partnerBtn = document.querySelector('.room-tools [data-open=partner]');
-      if (partnerBtn) partnerBtn.click();
+      const supBtn = document.querySelector('.room-tools [data-open=supervision]');
+      if (supBtn) supBtn.click();
       else stop();
     };
   }

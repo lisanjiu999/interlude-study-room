@@ -1,6 +1,6 @@
 #plate,
 .night-plate,
-#stage canvas,
+#stage > canvas,
 .vignette,
 .turning,
 #sheet-shade {
@@ -20,7 +20,7 @@
   pointer-events: none;
 }
 
-canvas {
+#stage > canvas {
   z-index: 1;
 }
 
@@ -28,14 +28,16 @@ canvas {
   z-index: 2;
   pointer-events: none;
   background: radial-gradient(ellipse at 50% 47%, transparent 53%, rgba(18, 32, 54, 0.19) 100%);
+  transition: opacity 0.6s ease, background 0.6s ease;
 }
 
 .turning {
   z-index: 3;
   pointer-events: none;
-  background: #233247;
+  background: rgba(24, 34, 48, 0.52);
+  backdrop-filter: blur(8px);
   opacity: 0;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .changing .turning {

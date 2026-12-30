@@ -139,11 +139,11 @@
       "seat": "computer",
       "hint": "拱龛自习视角可见",
       "position": [
-        0.34,
+        0.06,
         0.784,
-        -5.1
+        -5.36
       ],
-      "rotation": 2.85,
+      "rotation": 2.35,
       "scale": 1
     }
   ]

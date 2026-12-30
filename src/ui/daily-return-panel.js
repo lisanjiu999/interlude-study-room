@@ -17,7 +17,7 @@ export function createDailyReturnPanel({
   openJournal = () => {},
   toast = () => {}
 }) {
-  let noteFolded = Boolean(read('deskNoteFolded', false));
+  let noteFolded = Boolean(read('deskNoteFolded', true));
   let noteVariant = 0;
   let welcomePreview = false;
 

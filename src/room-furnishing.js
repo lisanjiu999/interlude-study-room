@@ -40,8 +40,8 @@ export const decorSlots = [
     label: '书桌一角',
     seat: 'computer',
     hint: '书桌自习视角可见',
-    position: [0.34, 0.784, -5.10],
-    rotation: 2.85,
+    position: [0.06, 0.784, -5.36],
+    rotation: 2.35,
     scale: 1
   }
 ];

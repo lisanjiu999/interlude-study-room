@@ -2116,16 +2116,19 @@
 
 #stage .obs-bay-almanac-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: 1fr;
+  gap: 10px;
 }
 
 #stage .almanac-card {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 8px;
-  border-radius: 10px;
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  column-gap: 11px;
+  row-gap: 4px;
+  align-items: start;
+  padding: 9px 10px;
+  border-radius: 11px;
   border: 1px dashed var(--line-muted);
   background: var(--paper-chip);
 }
@@ -2135,28 +2138,33 @@
   border-color: var(--brass-line);
 }
 
+#stage .almanac-art {
+  grid-row: 1 / span 4;
+}
+
 #stage .almanac-art svg {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 6px;
+  border-radius: 7px;
 }
 
 #stage .almanac-card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  gap: 6px;
 }
 
 #stage .almanac-card-head strong {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--ivory);
+  white-space: nowrap;
 }
 
 #stage .almanac-tag {
-  font-size: 10px;
-  padding: 1px 5px;
+  font-size: 10.5px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: var(--paper-pill-bg);
   color: var(--dim);
@@ -2465,6 +2473,8 @@
 }
 
 #stage .monthly-report-canvas {
+  position: static !important;
+  inset: auto !important;
   display: block;
   width: 100%;
   height: auto;
@@ -2478,4 +2488,134 @@
 
 #stage .monthly-actions .quick-primary-btn {
   flex: 1;
+}
+
+/* ============================================================================
+ * P0/P2 Polish: Onboarding Subtitle Guard, Tabbed Drawers, Tactile Pill Chips
+ * ============================================================================ */
+#stage.onboarding-open #partner-state {
+  display: none !important;
+}
+
+#stage.running .vignette {
+  background: radial-gradient(ellipse at 50% 47%, transparent 46%, rgba(16, 28, 44, 0.28) 100%);
+}
+
+#stage .tools-divider {
+  display: inline-block;
+  width: 1px;
+  height: 22px;
+  align-self: center;
+  background: var(--brass-line);
+  margin: 0 2px;
+  opacity: 0.7;
+}
+
+#stage .room-tools .tool-icon-only {
+  min-width: 38px;
+  min-height: 38px;
+  align-self: center;
+  border-radius: 10px;
+}
+
+#stage .drawer-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 5px;
+  padding: 4px;
+  margin: 0 0 14px;
+  border-radius: 11px;
+  border: 1px solid var(--paper-border);
+  background: var(--paper-pill-bg);
+}
+
+#stage .drawer-tabs button {
+  min-height: 32px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--dim);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+#stage .drawer-tabs button:hover {
+  color: var(--ivory);
+  background: var(--paper-chip);
+}
+
+#stage .drawer-tabs button[aria-selected="true"] {
+  color: var(--accent-bright);
+  background: var(--paper-glass-strong);
+  border-color: var(--brass-line);
+  box-shadow: 0 2px 6px rgba(24, 38, 48, 0.10);
+}
+
+#stage .drawer-pane[hidden] {
+  display: none;
+}
+
+/* Tactile Pill Chips across Decor, Sound Presets, Timer Modes, and Cup Views */
+#stage .sheet .chips,
+#stage .sheet .mode-tabs,
+#stage .sheet .cup-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+#stage .sheet .chips button,
+#stage .sheet .mode-tabs button,
+#stage .sheet .cup-views button {
+  padding: 6px 12px;
+  min-height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--brass-line);
+  background: var(--paper-chip);
+  color: var(--text-soft);
+  font-size: 12.5px;
+  line-height: 1.2;
+  text-decoration: none !important;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+#stage .sheet .chips button:hover:not(:disabled),
+#stage .sheet .mode-tabs button:hover:not(:disabled),
+#stage .sheet .cup-views button:hover:not(:disabled) {
+  background: var(--enamel-hover);
+  border-color: var(--brass-strong);
+  color: var(--ivory);
+  transform: translateY(-1px);
+}
+
+#stage .sheet .chips button[aria-pressed="true"],
+#stage .sheet .mode-tabs button[aria-pressed="true"],
+#stage .sheet .cup-views button[aria-pressed="true"] {
+  background: var(--paper-primary-bg);
+  border-color: transparent;
+  color: var(--paper-primary-ink) !important;
+  box-shadow: 0 2px 0 var(--paper-primary-lip);
+  text-decoration: none !important;
+}
+
+#stage .sheet .transport {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+#stage .sheet #sleeve-title {
+  flex: 1 1 180px;
+  font: 500 14px/1.35 var(--serif);
+  color: var(--ivory);
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+#stage .obs-growth-preview-toggle[hidden] {
+  display: none !important;
 }

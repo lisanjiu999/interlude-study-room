@@ -50,7 +50,27 @@ export function createLighthouseBookPanel({
   let dismissedWrapupId = null;
   let viewingChapter = null;
   let viewingSeason = null;
-  let dockCollapsed = Boolean(read('dockCollapsed', false));
+  let dockCollapsed = Boolean(read('dockCollapsed', true));
+  let devPreviewEnabled = typeof location !== 'undefined' &&
+    /^(1|true)$/i.test(new URLSearchParams(location.search).get('debug') || new URLSearchParams(location.search).get('preview') || '');
+
+  function syncDevPreviewVisibility() {
+    const toggleWrap = $('obs-growth-preview-toggle')?.closest('.obs-growth-preview-toggle');
+    const panel = $('obs-growth-preview-panel');
+    if (toggleWrap) toggleWrap.hidden = !devPreviewEnabled;
+    if (!devPreviewEnabled && panel) panel.hidden = true;
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') {
+      e.preventDefault();
+      devPreviewEnabled = !devPreviewEnabled;
+      syncDevPreviewVisibility();
+      if (!devPreviewEnabled) onSetPreviewDays(null);
+      toast(devPreviewEnabled ? '已开启调试预览开关（Ctrl+Shift+D 可关闭）。' : '已关闭调试预览开关。');
+      render();
+    }
+  });
 
   function syncDockCollapse(resume = null) {
     const dock = $('quick-start-dock');
@@ -417,8 +437,9 @@ export function createLighthouseBookPanel({
       }));
     }
 
+    syncDevPreviewVisibility();
     if (toggle) toggle.checked = growth.isPreview;
-    if (panel) panel.hidden = !growth.isPreview;
+    if (panel) panel.hidden = !(devPreviewEnabled && growth.isPreview);
 
     for (const btn of document.querySelectorAll('[data-preview-day]')) {
       const d = Number(btn.dataset.previewDay);

@@ -6,10 +6,11 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const SHEET_TITLES = {
   sound: '窗边声景',
   timer: '专注时光',
-  journal: '学习手记',
-  checkin: '今日小结',
+  journal: '花房手账',
+  checkin: '花房手账',
   settings: '偏好与设置',
   partner: '小深',
+  supervision: '伴学监督',
   cup: '小深的鲸鱼杯',
   'task-review': '本轮学习清单',
   furnish: '桌面摆件'
@@ -19,14 +20,46 @@ const SHEET_ROUTES = {
   journal: '/journal',
   checkin: '/checkins',
   timer: '/timer',
+  supervision: '/supervision',
   settings: '/settings'
 };
 
-export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () => {}, canOpen = () => true, onToggleTimer = () => {}} = {}) {
+export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () => {}, canOpen = () => true, onToggleTimer = () => {}, onTabSwitch = () => {}} = {}) {
   const stage = $('stage'), sheet = $('sheet');
   let seat = readSeat() === 'computer' ? 'computer' : 'sofa';
   let pack = DEFAULT_ROOM_PACK;
   let open = null, opener = null, busy = false, idleTimer;
+  let activeJournalTab = 'book';
+  let activePartnerTab = 'actions';
+
+  function setJournalTab(tab = 'book', silent = false) {
+    activeJournalTab = tab;
+    for (const btn of document.querySelectorAll('[data-journal-tab]')) {
+      btn.setAttribute('aria-selected', String(btn.dataset.journalTab === tab));
+    }
+    for (const pane of document.querySelectorAll('[data-journal-pane]')) {
+      pane.hidden = pane.dataset.journalPane !== tab;
+    }
+    if (!silent) onTabSwitch('journal', tab);
+  }
+
+  function setPartnerTab(tab = 'actions', silent = false) {
+    activePartnerTab = tab;
+    for (const btn of document.querySelectorAll('[data-partner-tab]')) {
+      btn.setAttribute('aria-selected', String(btn.dataset.partnerTab === tab));
+    }
+    for (const pane of document.querySelectorAll('[data-partner-pane]')) {
+      pane.hidden = pane.dataset.partnerPane !== tab;
+    }
+    if (!silent) onTabSwitch('partner', tab);
+  }
+
+  for (const btn of document.querySelectorAll('[data-journal-tab]')) {
+    btn.addEventListener('click', () => setJournalTab(btn.dataset.journalTab));
+  }
+  for (const btn of document.querySelectorAll('[data-partner-tab]')) {
+    btn.addEventListener('click', () => setPartnerTab(btn.dataset.partnerTab));
+  }
 
   function readSeat() {
     try { return localStorage.getItem('interlude.seat'); }
@@ -36,7 +69,14 @@ export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () =
   function wake() {
     stage.classList.remove('idle');
     clearTimeout(idleTimer);
-    if (!open) idleTimer = setTimeout(() => stage.classList.add('idle'), 4700);
+    // Keep HUD calmly visible when idle/browsing; only auto-fade during an active focus session.
+    if (!open && stage.classList.contains('running')) {
+      idleTimer = setTimeout(() => {
+        if (!open && stage.classList.contains('running')) {
+          stage.classList.add('idle');
+        }
+      }, 6500);
+    }
   }
 
   function hide(value) {
@@ -45,23 +85,30 @@ export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () =
     wake();
   }
 
-  function show(id, trigger) {
+  function show(id, trigger, opts = {}) {
     if (id && busy) return;
     if (id && !canOpen(id)) return;
-    if (id && !open) opener = trigger ?? document.activeElement;
-    open = id;
-    sheet.hidden = !id;
-    sheet.classList.toggle('sheet-wide', id === 'checkin' || id === 'journal');
-    $('sheet-shade').hidden = !id;
-    stage.classList.toggle('show-sheet', !!id);
-    for (const el of document.querySelectorAll('.leaf')) el.hidden = el.id !== id;
-    for (const el of stage.querySelectorAll('.quiet-ui,.world,.clock-hud,.wall-sketch-frame')) el.inert = !!id;
-    $('wave-camera-stop').inert = !!id;
-    if (id) {
-      $('sheet-title').textContent = SHEET_TITLES[id] ?? '';
+    const requestedCheckin = id === 'checkin';
+    const leafId = requestedCheckin ? 'journal' : id;
+    if (leafId && !open) opener = trigger ?? document.activeElement;
+    open = leafId;
+    sheet.hidden = !leafId;
+    sheet.classList.toggle('sheet-wide', leafId === 'journal');
+    $('sheet-shade').hidden = !leafId;
+    stage.classList.toggle('show-sheet', !!leafId);
+    for (const el of document.querySelectorAll('.leaf')) el.hidden = el.id !== leafId;
+    for (const el of stage.querySelectorAll('.quiet-ui,.world,.clock-hud,.wall-sketch-frame')) el.inert = !!leafId;
+    $('wave-camera-stop').inert = !!leafId;
+    if (leafId) {
+      $('sheet-title').textContent = SHEET_TITLES[leafId] ?? '';
+      if (leafId === 'journal') {
+        setJournalTab(requestedCheckin ? 'checkin' : (opts.tab ?? activeJournalTab), true);
+      } else if (leafId === 'partner') {
+        setPartnerTab(opts.tab ?? activePartnerTab, true);
+      }
       sheet.scrollTop = 0;
       $('close-sheet').focus();
-      const route = SHEET_ROUTES[id];
+      const route = SHEET_ROUTES[requestedCheckin ? 'checkin' : leafId];
       if (route && location.pathname !== route) {
         history.replaceState(null, '', route);
       }
@@ -73,7 +120,7 @@ export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () =
         opener.focus({preventScroll: true});
       }
     }
-    onSheet(id);
+    onSheet(requestedCheckin ? 'checkin' : leafId);
     wake();
   }
 
@@ -182,6 +229,8 @@ export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () =
     },
     open: show,
     close: () => show(null),
+    setJournalTab,
+    setPartnerTab,
     swap,
     wake
   };

@@ -306,15 +306,15 @@ if(location.protocol==='file:'){
   </div>
 
   <nav class="room-tools quiet-ui" aria-label="房间操作">
-    <button id="swap" title="换座" aria-label="换座"><i data-icon="armchair"></i><span>换座</span></button>
+    <button id="swap" title="换座 (C)" aria-label="换座"><i data-icon="armchair"></i><span>换座</span></button>
     <button data-open="partner" title="与小深互动"><i data-icon="hand"></i><span>伙伴</span></button>
-    <button data-open="cup" title="看看鲸鱼杯"><i data-icon="coffee"></i><span>杯子</span></button>
+    <button data-open="supervision" title="小深伴学监督"><i data-icon="scan-eye"></i><span>监督</span></button>
     <button id="furnish-open" data-open="furnish" title="桌面摆件"><i data-icon="layout-template"></i><span>摆件</span></button>
-    <button data-open="sound" title="声音"><i data-icon="headphones"></i><span>声音</span></button>
-    <button data-open="journal" title="学习手记"><i data-icon="book-open"></i><span>手记</span></button>
-    <button data-open="checkin" title="今日小结"><i data-icon="clipboard-check"></i><span>小结</span></button>
-    <button data-open="settings" title="偏好与高级设置" aria-label="偏好与高级设置"><i data-icon="sliders-horizontal"></i><span>设置</span></button>
-    <button id="hide" title="隐藏界面，按 H 恢复" aria-label="隐藏界面"><i data-icon="scan-eye"></i></button>
+    <button data-open="sound" title="窗边声景"><i data-icon="headphones"></i><span>声音</span></button>
+    <button data-open="journal" title="花房手账 (B)"><i data-icon="book-open"></i><span>手账</span></button>
+    <span class="tools-divider" aria-hidden="true"></span>
+    <button class="tool-icon-only" data-open="settings" title="偏好与高级设置" aria-label="偏好与高级设置"><i data-icon="sliders-horizontal"></i></button>
+    <button class="tool-icon-only" id="hide" title="隐藏界面 (H)" aria-label="隐藏界面"><i data-icon="scan-eye"></i></button>
   </nav>
   <button id="wake" class="quiet-ui" hidden>显示操作</button>
 
@@ -392,43 +392,81 @@ if(location.protocol==='file:'){
     </div>
 
     <div id="partner" class="leaf" hidden>
-      <p id="partner-desc">她在沙发上读书。</p>
-      <p id="daily-bookmark" class="daily-bookmark"></p>
-      <div class="gesture-list">
-        <button data-act="wave"><i data-icon="hand"></i>招个手</button>
-        <button data-act="drink" disabled><i data-icon="coffee"></i>喝口水</button>
-        <button data-act="stretch"><i data-icon="person-standing"></i>伸个懒腰</button>
-        <button data-act="lookOutside"><i data-icon="wind"></i>看看窗外</button>
-        <button data-act="breathe"><i data-icon="waves"></i>慢慢呼吸</button>
+      <div class="drawer-tabs" role="tablist" aria-label="小深面板分类">
+        <button type="button" role="tab" data-partner-tab="actions" aria-selected="true">互动与衣橱</button>
+        <button type="button" role="tab" data-partner-tab="chat" aria-selected="false">轻声聊一句</button>
       </div>
-      <button id="book-control" class="ink-action book-control" data-act="bookDown" hidden><i data-icon="book-marked"></i><span>暂时放下书</span></button>
-      <button id="replay-onboarding" class="ink-action replay-onboarding-btn" type="button"><i data-icon="sparkles"></i><span>重温小深开场对话（拆任务 + 约 25 分钟）</span></button>
-      <p id="interaction-status" class="interaction-status" role="status">可以和小深打个招呼</p>
-      <button id="cancel-interaction" class="ink-action" hidden>回到安静陪伴</button>
 
-      <section id="companion-growth-card" class="companion-growth-card" aria-labelledby="companion-growth-title">
-        <div class="obs-room-growth-head">
-          <h2 id="companion-growth-title"><i data-icon="sparkles"></i>小深的衣橱与备考故事</h2>
-          <span id="companion-growth-badge" class="obs-growth-live-tag">累计 0 天 · 海盐校服</span>
+      <div class="drawer-pane" data-partner-pane="actions">
+        <p id="partner-desc">她在沙发上读书。</p>
+        <p id="daily-bookmark" class="daily-bookmark"></p>
+        <div class="gesture-list">
+          <button data-act="wave"><i data-icon="hand"></i>招个手</button>
+          <button data-act="drink" disabled><i data-icon="coffee"></i>喝口水</button>
+          <button data-act="stretch"><i data-icon="person-standing"></i>伸个懒腰</button>
+          <button data-act="lookOutside"><i data-icon="wind"></i>看看窗外</button>
+          <button data-act="breathe"><i data-icon="waves"></i>慢慢呼吸</button>
+          <button type="button" data-open="cup"><i data-icon="sparkles"></i>看鲸鱼杯</button>
         </div>
-        <p class="preference-note">随着累计学习日增长，解锁小深的新配色穿搭、专属台词与她自己的备考日记。</p>
-        <div id="companion-outfits-grid" class="companion-outfits-grid" role="group" aria-label="小深服装配色"></div>
-        <details class="companion-unlock-box">
-          <summary>累计学习日解锁台词 <small id="companion-lines-count" class="memory-count"></small></summary>
-          <ul id="companion-lines-list" class="unlock-lines-list"></ul>
-        </details>
-        <details class="companion-unlock-box">
-          <summary>小深的备考故事（连载日记） <small id="companion-stories-count" class="memory-count"></small></summary>
-          <div id="companion-stories-list" class="companion-stories-list"></div>
-        </details>
-      </section>
+        <button id="book-control" class="ink-action book-control" data-act="bookDown" hidden><i data-icon="book-marked"></i><span>暂时放下书</span></button>
+        <button id="replay-onboarding" class="ink-action replay-onboarding-btn" type="button"><i data-icon="sparkles"></i><span>重温开场对话（拆任务 + 约 25 分钟）</span></button>
+        <p id="interaction-status" class="interaction-status" role="status">可以和小深打个招呼</p>
+        <button id="cancel-interaction" class="ink-action" hidden>回到安静陪伴</button>
 
+        <section id="companion-growth-card" class="companion-growth-card" aria-labelledby="companion-growth-title">
+          <div class="obs-room-growth-head">
+            <h2 id="companion-growth-title"><i data-icon="sparkles"></i>小深的配色衣橱与备考故事</h2>
+            <span id="companion-growth-badge" class="obs-growth-live-tag">累计 0 天 · 海盐校服</span>
+          </div>
+          <p class="preference-note">随着累计学习日增长，解锁小深的新配色穿搭、专属台词与她自己的备考日记。</p>
+          <div id="companion-outfits-grid" class="companion-outfits-grid" role="group" aria-label="小深服装配色"></div>
+          <details class="companion-unlock-box">
+            <summary>累计学习日解锁台词 <small id="companion-lines-count" class="memory-count"></small></summary>
+            <ul id="companion-lines-list" class="unlock-lines-list"></ul>
+          </details>
+          <details class="companion-unlock-box">
+            <summary>小深的备考故事（连载日记） <small id="companion-stories-count" class="memory-count"></small></summary>
+            <div id="companion-stories-list" class="companion-stories-list"></div>
+          </details>
+        </section>
+      </div>
+
+      <div class="drawer-pane" data-partner-pane="chat" hidden>
+        <section class="companion-chat" aria-label="和小深轻声聊一句">
+          <div class="companion-chat-head">
+            <h2>和小深说一句</h2>
+            <small id="ai-mode-badge" hidden></small>
+          </div>
+          <p class="preference-note">卡题了、有点累，或者想把刚学完的内容讲给小深听，都可以随时说一句。</p>
+          <ul id="companion-chat-log" class="companion-chat-log" hidden></ul>
+          <p id="companion-voice-state" class="preference-note" role="status" hidden></p>
+          <form id="companion-chat-form" class="companion-chat-form">
+            <input id="companion-chat-input" maxlength="160" placeholder="卡住了、累了，或想聊聊刚学的" autocomplete="off">
+            <button id="companion-chat-mic" type="button" class="icon chat-mic" aria-label="语音输入" aria-pressed="false" title="点击说话，说完自动发送"><i data-icon="mic"></i></button>
+            <button id="companion-chat-send" type="submit" class="ink-action">发送</button>
+          </form>
+        </section>
+
+        <details id="ai-memory-box" class="ai-memory-box" open>
+          <summary>小深的记事本 <small id="ai-memory-count" class="memory-count"></small></summary>
+          <p class="preference-note">小深会悄悄记下你聊到的学习目标与习惯（仅存本机浏览器，随时可删改）。</p>
+          <ul id="ai-memory-list" class="memory-list"></ul>
+          <form id="ai-memory-form" class="memory-add-form">
+            <input id="ai-memory-input" maxlength="36" placeholder="记一条给小深，如：正在备考六级" autocomplete="off">
+            <button type="submit" class="ink-action"><i data-icon="plus"></i>记下</button>
+            <button id="ai-memory-clear" type="button" class="ink-action" hidden>清空</button>
+          </form>
+        </details>
+      </div>
+    </div>
+
+    <div id="supervision" class="leaf" hidden>
       <section class="supervision-card" aria-label="小深伴学监督">
         <div class="supervision-head">
           <h2><i data-icon="scan-eye"></i>小深伴学监督</h2>
           <span id="supervision-badge" class="supervision-badge" data-state="idle">未开启</span>
         </div>
-        <p class="preference-note">本机摄像头识别走神、闭眼打瞌睡、离座与看手机，并结合 Windows 前台窗口识别玩游戏或刷视频。画面不出本机。</p>
+        <p class="preference-note">本机摄像头识别走神、闭眼打瞌睡、离座与看手机，并结合 Windows 前台窗口识别玩游戏或刷视频。所有画面仅在本机处理，绝不上传或保存。</p>
         <div class="supervision-actions">
           <button id="supervision-toggle" type="button" class="ink-action supervision-primary" aria-pressed="false" aria-describedby="supervision-live-status">
             <i data-icon="video"></i><span>开启摄像头监督</span>
@@ -446,7 +484,7 @@ if(location.protocol==='file:'){
           <label class="check"><input type="checkbox" id="sup-voice-remind" checked>小深气泡 + 语音轻声提醒回来学习</label>
           <label class="check"><input type="checkbox" id="sup-only-focus">仅在专注计时运行中触发监督提醒</label>
         </div>
-        <details class="supervision-rules">
+        <details class="supervision-rules" open>
           <summary>灵敏度与游戏/学习白名单</summary>
           <label class="option-row">提醒灵敏度
             <select id="sup-sensitivity">
@@ -471,31 +509,6 @@ if(location.protocol==='file:'){
           </label>
         </details>
       </section>
-
-      <section class="companion-chat" aria-label="和小深轻声聊一句">
-        <div class="companion-chat-head">
-          <h2>和小深说一句</h2>
-          <small id="ai-mode-badge" hidden></small>
-        </div>
-        <ul id="companion-chat-log" class="companion-chat-log" hidden></ul>
-        <p id="companion-voice-state" class="preference-note" role="status" hidden></p>
-        <form id="companion-chat-form" class="companion-chat-form">
-          <input id="companion-chat-input" maxlength="160" placeholder="卡住了、累了，或想聊聊刚学的" autocomplete="off">
-          <button id="companion-chat-mic" type="button" class="icon chat-mic" aria-label="语音输入" aria-pressed="false" title="点击说话，说完自动发送"><i data-icon="mic"></i></button>
-          <button id="companion-chat-send" type="submit" class="ink-action">发送</button>
-        </form>
-      </section>
-
-      <details id="ai-memory-box" class="ai-memory-box">
-        <summary>小深的记事本 <small id="ai-memory-count" class="memory-count"></small></summary>
-        <p class="preference-note">小深会悄悄记下你聊到的学习目标与习惯（仅存本机浏览器，随时可删改）。</p>
-        <ul id="ai-memory-list" class="memory-list"></ul>
-        <form id="ai-memory-form" class="memory-add-form">
-          <input id="ai-memory-input" maxlength="36" placeholder="记一条给小深，如：正在备考六级" autocomplete="off">
-          <button type="submit" class="ink-action"><i data-icon="plus"></i>记下</button>
-          <button id="ai-memory-clear" type="button" class="ink-action" hidden>清空</button>
-        </form>
-      </details>
     </div>
 
     <div id="cup" class="leaf" hidden>
@@ -544,66 +557,103 @@ if(location.protocol==='file:'){
         <button id="retry-save" class="ink-action"><i data-icon="refresh-cw"></i>重试保存</button>
       </div>
 
-      <section id="lighthouse-observation-card" class="obs-book-card" aria-labelledby="obs-stage-title">
-        <div class="obs-book-head">
-          <div>
-            <small id="obs-chapter-kicker" class="obs-kicker">灯塔观察簿 · 第一章</small>
-            <h2 id="obs-stage-title">窗外的灯塔 · 空白画纸</h2>
-          </div>
-          <button id="obs-pin-wall" type="button" class="ink-action obs-pin-btn" aria-pressed="false" disabled>再完成 3 个学习日可钉上墙</button>
-        </div>
-        <div id="obs-chapter-tabs" class="obs-chapter-tabs" role="tablist" aria-label="观察簿章节"></div>
-        <div id="obs-growth-strip" class="obs-growth-strip">
-          <div class="obs-growth-metrics">
-            <span>有效学习日 <b id="obs-stat-days">0</b> 天</span>
-            <span>累计专注 <b id="obs-stat-time">0 分钟</b></span>
-          </div>
-          <div class="obs-growth-bar" aria-hidden="true"><i id="obs-growth-fill"></i></div>
-          <small id="obs-next-goal"></small>
-        </div>
-        <p id="obs-window-note" class="obs-window-note"></p>
-        <p id="obs-stage-subtitle" class="obs-subtitle"></p>
-        <div id="obs-svg-stage" class="obs-svg-stage"></div>
-        <p id="obs-stage-desc" class="obs-desc"></p>
-        <p id="obs-pin-hint" class="preference-note" hidden></p>
-        <ul id="obs-milestone-dates" class="obs-milestones" aria-label="三个累积学习日阶段"></ul>
-        <div class="obs-keepsakes-head">
-          <small class="obs-notes-label">房间纪念物（可摆进 3D 桌面）</small>
-          <button id="obs-open-furnish" type="button" class="ink-action obs-mini-link">去摆放 →</button>
-        </div>
-        <div id="obs-keepsakes" class="obs-keepsakes" aria-label="房间物件串联"></div>
+      <div class="drawer-tabs journal-tabs" role="tablist" aria-label="花房手账分页">
+        <button type="button" role="tab" data-journal-tab="book" aria-selected="true">观察簿</button>
+        <button type="button" role="tab" data-journal-tab="almanac" aria-selected="false">图鉴</button>
+        <button type="button" role="tab" data-journal-tab="calendar" aria-selected="false">日历</button>
+        <button type="button" role="tab" data-journal-tab="checkin" aria-selected="false">小结</button>
+        <button type="button" role="tab" data-journal-tab="report" aria-selected="false">月报</button>
+      </div>
 
-        <section id="obs-room-growth-box" class="obs-room-growth-box" aria-labelledby="obs-room-growth-title">
-          <div class="obs-room-growth-head">
-            <h3 id="obs-room-growth-title"><i data-icon="sparkles"></i>房间随学习日成长</h3>
-            <span id="obs-growth-live-tag" class="obs-growth-live-tag">真实进度 · 第 0 天</span>
+      <div class="drawer-pane" data-journal-pane="book">
+        <section id="lighthouse-observation-card" class="obs-book-card" aria-labelledby="obs-stage-title">
+          <div class="obs-book-head">
+            <div>
+              <small id="obs-chapter-kicker" class="obs-kicker">灯塔观察簿 · 第一章</small>
+              <h2 id="obs-stage-title">窗外的灯塔 · 空白画纸</h2>
+            </div>
+            <button id="obs-pin-wall" type="button" class="ink-action obs-pin-btn" aria-pressed="false" disabled>再完成 3 个学习日可钉上墙</button>
           </div>
-          <ul id="obs-growth-milestones" class="obs-growth-milestones" aria-label="房间 3D 成长里程碑"></ul>
-          <label class="check obs-growth-preview-toggle">
-            <input type="checkbox" id="obs-growth-preview-toggle">
-            预览成长效果（仅临时演示，不改动真实学习记录）
-          </label>
-          <div id="obs-growth-preview-panel" class="obs-growth-preview-panel" hidden>
-            <div class="obs-preview-days" role="group" aria-label="选择预览学习日">
-              <button type="button" data-preview-day="0">第 0 天</button>
-              <button type="button" data-preview-day="3">第 3 天 · 灯塔</button>
-              <button type="button" data-preview-day="6">第 6 天 · 绣球</button>
-              <button type="button" data-preview-day="9">第 9 天 · 鲸跃</button>
+          <div id="obs-chapter-tabs" class="obs-chapter-tabs" role="tablist" aria-label="观察簿章节"></div>
+          <div id="obs-growth-strip" class="obs-growth-strip">
+            <div class="obs-growth-metrics">
+              <span>有效学习日 <b id="obs-stat-days">0</b> 天</span>
+              <span>累计专注 <b id="obs-stat-time">0 分钟</b></span>
             </div>
-            <div class="obs-preview-actions">
-              <button type="button" id="obs-preview-night" class="ink-action" hidden>切到夜晚看灯塔</button>
-              <button type="button" id="obs-preview-whale" class="ink-action" hidden>看一次鲸跃</button>
-              <button type="button" id="obs-preview-rainbow" class="ink-action">演示彩虹偶遇</button>
-              <button type="button" id="obs-preview-gulls" class="ink-action">演示海鸥偶遇</button>
-              <button type="button" id="obs-preview-welcome" class="ink-action">预览欢迎回来卡</button>
-              <button type="button" id="obs-preview-view-room" class="ink-action">收起面板看房间</button>
+            <div class="obs-growth-bar" aria-hidden="true"><i id="obs-growth-fill"></i></div>
+            <small id="obs-next-goal"></small>
+          </div>
+          <p id="obs-window-note" class="obs-window-note"></p>
+          <p id="obs-stage-subtitle" class="obs-subtitle"></p>
+          <div id="obs-svg-stage" class="obs-svg-stage"></div>
+          <p id="obs-stage-desc" class="obs-desc"></p>
+          <p id="obs-pin-hint" class="preference-note" hidden></p>
+          <ul id="obs-milestone-dates" class="obs-milestones" aria-label="三个累积学习日阶段"></ul>
+          <div class="obs-keepsakes-head">
+            <small class="obs-notes-label">花房印记</small>
+            <button id="obs-open-furnish" type="button" class="ink-action obs-mini-link">布置桌面 →</button>
+          </div>
+          <div id="obs-keepsakes" class="obs-keepsakes" aria-label="房间物件串联"></div>
+
+          <section id="obs-room-growth-box" class="obs-room-growth-box" aria-labelledby="obs-room-growth-title">
+            <div class="obs-room-growth-head">
+              <h3 id="obs-room-growth-title"><i data-icon="sparkles"></i>房间随学习日成长</h3>
+              <span id="obs-growth-live-tag" class="obs-growth-live-tag">真实进度 · 第 0 天</span>
             </div>
+            <ul id="obs-growth-milestones" class="obs-growth-milestones" aria-label="房间 3D 成长里程碑"></ul>
+            <label class="check obs-growth-preview-toggle" hidden>
+              <input type="checkbox" id="obs-growth-preview-toggle">
+              预览成长效果（调试模式）
+            </label>
+            <div id="obs-growth-preview-panel" class="obs-growth-preview-panel" hidden>
+              <div class="obs-preview-days" role="group" aria-label="选择预览学习日">
+                <button type="button" data-preview-day="0">第 0 天</button>
+                <button type="button" data-preview-day="3">第 3 天 · 灯塔</button>
+                <button type="button" data-preview-day="6">第 6 天 · 绣球</button>
+                <button type="button" data-preview-day="9">第 9 天 · 鲸跃</button>
+              </div>
+              <div class="obs-preview-actions">
+                <button type="button" id="obs-preview-night" class="ink-action" hidden>切到夜晚看灯塔</button>
+                <button type="button" id="obs-preview-whale" class="ink-action" hidden>看一次鲸跃</button>
+                <button type="button" id="obs-preview-rainbow" class="ink-action">演示彩虹偶遇</button>
+                <button type="button" id="obs-preview-gulls" class="ink-action">演示海鸥偶遇</button>
+                <button type="button" id="obs-preview-welcome" class="ink-action">预览欢迎回来卡</button>
+                <button type="button" id="obs-preview-view-room" class="ink-action">收起面板看房间</button>
+              </div>
+            </div>
+          </section>
+
+          <div id="obs-field-notes-wrap" class="obs-field-notes-wrap" hidden>
+            <small class="obs-notes-label">最近的共读手账签</small>
+            <ul id="obs-field-notes" class="obs-field-notes"></ul>
+          </div>
+
+          <div class="whale-bookmark-box">
+            <div class="whale-bookmark-head">
+              <h3><i data-icon="book-marked"></i>鲸尾书签</h3>
+              <button id="bookmark-resume-btn" type="button" class="ink-action">继续上次任务</button>
+            </div>
+            <p id="bookmark-resume-summary" class="preference-note"></p>
+            <form id="bookmark-form" class="bookmark-form">
+              <input id="bookmark-page-input" maxlength="40" placeholder="读到的页码（选填，仅记录你输入的页码）" autocomplete="off">
+              <input id="bookmark-plan-input" maxlength="140" placeholder="下次回来想接着做的事（留空也可结束）" autocomplete="off">
+              <div class="bookmark-form-actions">
+                <button type="submit" class="ink-action"><i data-icon="save"></i>夹上书签</button>
+                <button id="bookmark-clear-btn" type="button" class="ink-action" hidden>清空书签</button>
+              </div>
+            </form>
+            <label class="check bookmark-privacy-row">
+              <input type="checkbox" id="bookmark-privacy-toggle">
+              在主画面隐藏任务与计划标题（仅显示「上次的书签」）
+            </label>
           </div>
         </section>
+      </div>
 
+      <div class="drawer-pane" data-journal-pane="almanac" hidden>
         <section id="obs-bay-almanac-box" class="obs-bay-almanac-box" aria-labelledby="obs-almanac-title">
           <div class="obs-room-growth-head">
-            <h3 id="obs-almanac-title"><i data-icon="waves"></i>海湾图鉴</h3>
+            <h3 id="obs-almanac-title"><i data-icon="waves"></i>海湾奇观图鉴</h3>
             <span id="obs-almanac-count" class="obs-growth-live-tag">0 / 3 已收录</span>
           </div>
           <p class="preference-note obs-almanac-note">专注时窗外偶尔会飘过海鸥、雨后彩虹或远海跃鲸，遇见后会自动收入图鉴。</p>
@@ -621,7 +671,57 @@ if(location.protocol==='file:'){
           <p id="obs-seasonal-desc" class="obs-desc"></p>
           <ul id="obs-seasonal-steps" class="obs-milestones" aria-label="当季三笔进度"></ul>
         </section>
+      </div>
 
+      <div class="drawer-pane" data-journal-pane="calendar" hidden>
+        <p class="journal-total">今日专注 <b id="today-min">0</b> 分钟，共 <b id="today-count">0</b> 次</p>
+        <section class="journal-review" aria-labelledby="review-title">
+          <h2 id="review-title">学习日历</h2>
+          <p id="week-summary"></p>
+          <div id="study-calendar" class="study-calendar" role="group" aria-label="最近 13 周学习活动"></div>
+          <div class="calendar-legend" aria-label="颜色由浅到深代表学习时长增加">
+            <span>少</span><i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i><span>多</span>
+          </div>
+        </section>
+        <form id="journal-search-form" class="cloud-search-bar" aria-label="搜索学习手记">
+          <input id="journal-search-keyword" maxlength="80" placeholder="按主题或任务搜索手记…" autocomplete="off">
+          <select id="journal-filter-kind" aria-label="筛选学习模式">
+            <option value="">全部类型</option>
+            <option value="focus">专注</option>
+            <option value="free">自由计时</option>
+            <option value="break">短休</option>
+          </select>
+          <button type="submit" class="ink-action"><i data-icon="search"></i>搜索</button>
+          <button id="journal-search-reset" type="button" class="ink-action" hidden>重置</button>
+        </form>
+        <div class="journal-record-heading">
+          <h2 id="record-range" aria-live="polite">全部记录</h2>
+          <button id="clear-journal-day" class="ink-action" type="button" hidden>查看全部</button>
+        </div>
+        <p id="day-summary" hidden></p>
+        <div id="records" aria-labelledby="record-range"></div>
+        <button id="more-records" class="ink-action" hidden><i data-icon="chevron-down"></i>查看更多</button>
+      </div>
+
+      <div id="checkin" class="drawer-pane" data-journal-pane="checkin" hidden>
+        <p class="preference-note">记录今天的学习收获与心情，当日专注时长与完成清单会自动汇总。</p>
+        <div id="checkin-system-stats" class="system-rule-banner" role="status">正在统计当日学习时长…</div>
+        <form id="checkin-form" class="biz-form">
+          <label class="option-row">小结日期
+            <input id="checkin-date" type="date" required style="width: 145px;">
+          </label>
+          <label class="write-label" for="checkin-reflection">今日小结（1~500 字）</label>
+          <textarea id="checkin-reflection" minlength="1" maxlength="500" placeholder="写下今天掌握的内容、收获、心情或明天的想法…" required></textarea>
+          <div id="checkin-feedback" class="inline-feedback" role="status" hidden></div>
+          <button id="checkin-submit" type="submit" class="auth-submit-btn">保存今日小结</button>
+        </form>
+        <div class="journal-record-heading">
+          <h2>往日小结</h2>
+        </div>
+        <div id="checkin-list" class="biz-list"></div>
+      </div>
+
+      <div class="drawer-pane" data-journal-pane="report" hidden>
         <section id="obs-monthly-report-box" class="obs-monthly-report-box" aria-labelledby="obs-monthly-title">
           <div class="obs-room-growth-head">
             <h3 id="obs-monthly-title"><i data-icon="book-open"></i>可分享月报卡片</h3>
@@ -639,78 +739,7 @@ if(location.protocol==='file:'){
             <button id="monthly-report-copy" type="button" class="ink-action">复制文字摘要</button>
           </div>
         </section>
-
-        <div id="obs-field-notes-wrap" class="obs-field-notes-wrap" hidden>
-          <small class="obs-notes-label">最近的共读手账签</small>
-          <ul id="obs-field-notes" class="obs-field-notes"></ul>
-        </div>
-
-        <div class="whale-bookmark-box">
-          <div class="whale-bookmark-head">
-            <h3><i data-icon="book-marked"></i>鲸尾书签</h3>
-            <button id="bookmark-resume-btn" type="button" class="ink-action">继续上次任务</button>
-          </div>
-          <p id="bookmark-resume-summary" class="preference-note"></p>
-          <form id="bookmark-form" class="bookmark-form">
-            <input id="bookmark-page-input" maxlength="40" placeholder="读到的页码（选填，仅记录你输入的页码）" autocomplete="off">
-            <input id="bookmark-plan-input" maxlength="140" placeholder="下次回来想接着做的事（留空也可结束）" autocomplete="off">
-            <div class="bookmark-form-actions">
-              <button type="submit" class="ink-action"><i data-icon="save"></i>夹上书签</button>
-              <button id="bookmark-clear-btn" type="button" class="ink-action" hidden>清空书签</button>
-            </div>
-          </form>
-          <label class="check bookmark-privacy-row">
-            <input type="checkbox" id="bookmark-privacy-toggle">
-            在主画面隐藏任务与计划标题（仅显示「上次的书签」）
-          </label>
-        </div>
-      </section>
-
-      <p class="journal-total">今日专注 <b id="today-min">0</b> 分钟，共 <b id="today-count">0</b> 次</p>
-      <section class="journal-review" aria-labelledby="review-title">
-        <h2 id="review-title">学习日历</h2>
-        <p id="week-summary"></p>
-        <div id="study-calendar" class="study-calendar" role="group" aria-label="最近 13 周学习活动"></div>
-        <div class="calendar-legend" aria-label="颜色由浅到深代表学习时长增加">
-          <span>少</span><i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i><span>多</span>
-        </div>
-      </section>
-      <form id="journal-search-form" class="cloud-search-bar" aria-label="搜索学习手记">
-        <input id="journal-search-keyword" maxlength="80" placeholder="按主题或任务搜索手记…" autocomplete="off">
-        <select id="journal-filter-kind" aria-label="筛选学习模式">
-          <option value="">全部类型</option>
-          <option value="focus">专注</option>
-          <option value="free">自由计时</option>
-          <option value="break">短休</option>
-        </select>
-        <button type="submit" class="ink-action"><i data-icon="search"></i>搜索</button>
-        <button id="journal-search-reset" type="button" class="ink-action" hidden>重置</button>
-      </form>
-      <div class="journal-record-heading">
-        <h2 id="record-range" aria-live="polite">全部记录</h2>
-        <button id="clear-journal-day" class="ink-action" type="button" hidden>查看全部</button>
       </div>
-      <p id="day-summary" hidden></p>
-      <div id="records" aria-labelledby="record-range"></div>
-      <button id="more-records" class="ink-action" hidden><i data-icon="chevron-down"></i>查看更多</button>
-    </div>
-
-    <div id="checkin" class="leaf" hidden>
-      <p>记录今天的学习收获与心情，当日专注时长与完成清单会自动汇总。</p>
-      <div id="checkin-system-stats" class="system-rule-banner" role="status">正在统计当日学习时长…</div>
-      <form id="checkin-form" class="biz-form">
-        <label class="option-row">小结日期
-          <input id="checkin-date" type="date" required style="width: 145px;">
-        </label>
-        <label class="write-label" for="checkin-reflection">今日小结（1~500 字）</label>
-        <textarea id="checkin-reflection" minlength="1" maxlength="500" placeholder="写下今天掌握的内容、收获、心情或明天的想法…" required></textarea>
-        <div id="checkin-feedback" class="inline-feedback" role="status" hidden></div>
-        <button id="checkin-submit" type="submit" class="auth-submit-btn">保存今日小结</button>
-      </form>
-      <div class="journal-record-heading">
-        <h2>往日小结</h2>
-      </div>
-      <div id="checkin-list" class="biz-list"></div>
     </div>
 
     <div id="settings" class="leaf" hidden>

@@ -1,7 +1,6 @@
 import {AppError, Validators} from '../security.js';
 
 const ALLOWED_KINDS = ['focus', 'break', 'free'];
-const ALLOWED_STATUS = ['normal', 'voided'];
 const MAX_DURATION_MS = 24 * 60 * 60 * 1000;
 
 function normalizeTasksPayload(tasks) {
@@ -28,7 +27,6 @@ function normalizeTasksPayload(tasks) {
 
 export function dayBoundsFromDateKey(dateKey, tzOffsetMinutes = -480) {
   const [y, m, d] = dateKey.split('-').map(Number);
-  // tzOffsetMinutes mirrors JS Date.getTimezoneOffset() (-480 for UTC+8 Beijing time)
   const utcMidnight = Date.UTC(y, m - 1, d, 0, 0, 0, 0);
   const startMs = utcMidnight + tzOffsetMinutes * 60000;
   return {
@@ -37,35 +35,26 @@ export function dayBoundsFromDateKey(dateKey, tzOffsetMinutes = -480) {
   };
 }
 
-export function createStudyService({studyRepo, checkinRepo, userRepo, logger}) {
-  function assertRecordOwnership(record, actor, {allowSupervisorRead = false, ipAddress = ''} = {}) {
+export function createStudyService({studyRepo, checkinRepo, logger}) {
+  function assertRecordOwnership(record, actor) {
     if (!record) {
       throw new AppError(404, 'NOT_FOUND', '未找到对应的学习手记记录。');
     }
     if (record.userId === actor.id) return;
-    if (allowSupervisorRead && actor.role === 'supervisor') return;
 
-    userRepo.appendAuditLog({
-      userId: actor.id,
-      action: 'security.idor_blocked',
-      targetType: 'study_records',
-      targetId: String(record.id),
-      detail: `用户 ${actor.username}(#${actor.id}) 尝试越权访问/操作用户 #${record.userId} 的手记 #${record.id}`,
-      ipAddress
-    });
     logger.warn('security.idor_blocked', {
       actorId: actor.id,
       targetRecordId: record.id,
       ownerId: record.userId
     });
-    throw new AppError(403, 'FORBIDDEN', '禁止越权访问或操作他人的学习手记。');
+    throw new AppError(403, 'FORBIDDEN', '无权访问或修改他人的学习手记。');
   }
 
   return {
     getBootstrapData(actor) {
       const state = studyRepo.getUserStudyState(actor.id);
       const history = studyRepo.listAllActiveForBootstrap(actor.id, 500);
-      const recentCheckins = checkinRepo.query({userId: actor.id, page: 1, pageSize: 20}).items;
+      const recentCheckins = checkinRepo.query({userId: actor.id, page: 1, pageSize: 30}).items;
       return {
         state,
         history,
@@ -123,7 +112,7 @@ export function createStudyService({studyRepo, checkinRepo, userRepo, logger}) {
       });
     },
 
-    createRecord(actor, payload = {}, {ipAddress = ''} = {}) {
+    createRecord(actor, payload = {}) {
       const clientRequestId = Validators.requestId(payload.clientRequestId);
       if (clientRequestId) {
         const existingByReq = studyRepo.findRecordByRequestId(actor.id, clientRequestId);
@@ -167,7 +156,6 @@ export function createStudyService({studyRepo, checkinRepo, userRepo, logger}) {
           tasks
         });
       } catch (err) {
-        // Handle concurrent race on UNIQUE(user_id, client_request_id) or UNIQUE(user_id, record_uid)
         if (/UNIQUE constraint failed/i.test(String(err?.message))) {
           const winner = (clientRequestId && studyRepo.findRecordByRequestId(actor.id, clientRequestId))
             || studyRepo.findRecordByUid(actor.id, recordUid);
@@ -176,19 +164,10 @@ export function createStudyService({studyRepo, checkinRepo, userRepo, logger}) {
         throw err;
       }
 
-      userRepo.appendAuditLog({
-        userId: actor.id,
-        action: 'study_record.create',
-        targetType: 'study_records',
-        targetId: String(record.id),
-        detail: `归档${kind}记录（${Math.round(durationMs / 60000)}分钟）：${note || '无标题'}`,
-        ipAddress
-      });
-
       return {record, idempotent: false};
     },
 
-    batchImportRecords(actor, recordsPayload = [], {ipAddress = ''} = {}) {
+    batchImportRecords(actor, recordsPayload = []) {
       if (!Array.isArray(recordsPayload)) {
         throw new AppError(400, 'VALIDATION_ERROR', '导入数据必须是记录数组。');
       }
@@ -211,7 +190,7 @@ export function createStudyService({studyRepo, checkinRepo, userRepo, logger}) {
             pauses: item?.pauses ?? 0,
             completed: Boolean(item?.completed),
             tasks: Array.isArray(item?.tasks) ? item.tasks.slice(0, 50) : []
-          }, {ipAddress});
+          });
           if (res.idempotent) duplicates++;
           else added++;
         } catch {
@@ -222,65 +201,25 @@ export function createStudyService({studyRepo, checkinRepo, userRepo, logger}) {
       return {added, duplicates, invalid};
     },
 
-    getRecordDetail(actor, recordIdParam, {ipAddress = ''} = {}) {
+    getRecordDetail(actor, recordIdParam) {
       const id = Validators.positiveInt(recordIdParam, '手记 ID');
       const record = studyRepo.findRecordById(id);
-      assertRecordOwnership(record, actor, {allowSupervisorRead: true, ipAddress});
+      assertRecordOwnership(record, actor);
       return record;
     },
 
-    updateRecordTasks(actor, recordIdParam, tasksPayload, {ipAddress = ''} = {}) {
+    updateRecordTasks(actor, recordIdParam, tasksPayload) {
       const id = Validators.positiveInt(recordIdParam, '手记 ID');
       const record = studyRepo.findRecordById(id);
-      assertRecordOwnership(record, actor, {allowSupervisorRead: false, ipAddress});
-
-      if (record.status !== 'normal') {
-        throw new AppError(409, 'CONFLICT_STATE', '该学习手记已作废，禁止再次修改任务状态。');
-      }
+      assertRecordOwnership(record, actor);
 
       const tasks = normalizeTasksPayload(tasksPayload);
-      const updated = studyRepo.replaceRecordTasks(id, tasks);
-      userRepo.appendAuditLog({
-        userId: actor.id,
-        action: 'study_record.update_tasks',
-        targetType: 'study_records',
-        targetId: String(id),
-        detail: `更新手记 #${id} 任务清单（共 ${tasks.length} 项）`,
-        ipAddress
-      });
-      return updated;
+      return studyRepo.replaceRecordTasks(id, tasks);
     },
 
-    voidRecord(actor, recordIdParam, payload = {}, {ipAddress = ''} = {}) {
-      const id = Validators.positiveInt(recordIdParam, '手记 ID');
-      const record = studyRepo.findRecordById(id);
-      assertRecordOwnership(record, actor, {allowSupervisorRead: false, ipAddress});
-
-      if (record.status === 'voided') {
-        throw new AppError(409, 'CONFLICT_STATE', '该学习手记已处于作废状态，请勿重复作废。');
-      }
-
-      const reason = Validators.text(payload.reason ?? '用户主动申请作废', '作废原因', {min: 2, max: 120, allowEmpty: false});
-      const updated = studyRepo.voidRecord(id, reason);
-      if (!updated) {
-        throw new AppError(409, 'CONFLICT_STATE', '手记状态已变更，无法执行作废。');
-      }
-
-      userRepo.appendAuditLog({
-        userId: actor.id,
-        action: 'study_record.void',
-        targetType: 'study_records',
-        targetId: String(id),
-        detail: `作废手记 #${id}：${reason}`,
-        ipAddress
-      });
-      return updated;
-    },
-
-    listRecords(actor, queryParams = {}, {supervisorScope = false} = {}) {
+    listRecords(actor, queryParams = {}) {
       const keyword = Validators.text(queryParams.keyword ?? '', '搜索关键词', {min: 0, max: 80});
       const kind = queryParams.kind ? Validators.enumValue(queryParams.kind, ALLOWED_KINDS, '学习模式') : '';
-      const status = queryParams.status ? Validators.enumValue(queryParams.status, ALLOWED_STATUS, '记录状态') : '';
       const page = queryParams.page ? Validators.positiveInt(queryParams.page, '页码', {min: 1, max: 10000}) : 1;
       const pageSize = queryParams.pageSize ? Validators.positiveInt(queryParams.pageSize, '每页条数', {min: 1, max: 100}) : 20;
 
@@ -293,16 +232,10 @@ export function createStudyService({studyRepo, checkinRepo, userRepo, logger}) {
         endMs = bounds.endMs;
       }
 
-      let targetUserId = actor.id;
-      if (supervisorScope && actor.role === 'supervisor') {
-        targetUserId = queryParams.userId ? Validators.positiveInt(queryParams.userId, '学员 ID') : null;
-      }
-
       return studyRepo.queryRecords({
-        userId: targetUserId,
+        userId: actor.id,
         keyword,
         kind,
-        status,
         startMs,
         endMs,
         page,

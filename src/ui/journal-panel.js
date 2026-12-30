@@ -10,27 +10,25 @@ export function createJournalPanel({
   store,
   getState,
   getActivePage,
+  getIsAuthenticated = () => false,
   openSheet,
   adopt,
   api = null,
-  confirmDialog = null,
-  onRecordVoided = () => {},
   onRecordsImported = () => {},
   toast = () => {}
 }) {
   let selectedDay = null;
   let review = null;
   let recordLimit = 30;
-  let cloudSearchResults = null; // null = normal calendar mode; array = active server search results
+  let searchResults = null; // null = normal calendar mode; array = active search results
 
   const searchForm = $('journal-search-form');
   const keywordInput = $('journal-search-keyword');
   const kindSelect = $('journal-filter-kind');
-  const statusSelect = $('journal-filter-status');
   const resetSearchBtn = $('journal-search-reset');
 
   function activeHistory() {
-    return getState().history.filter(r => r.status !== 'voided');
+    return getState().history.filter(r => r && r.status !== 'voided');
   }
 
   function renderToday() {
@@ -42,44 +40,21 @@ export function createJournalPanel({
 
   function receipt(title, detail = '', kind = 'ok') {
     const host = $('import-result');
+    if (!host) return;
     host.dataset.kind = kind;
     host.replaceChildren(
       icon(kind === 'error' ? 'book-alert' : kind === 'busy' ? 'book-open' : 'bookmark-check'),
       node('strong', title)
     );
     if (detail) host.append(node('p', detail));
-    if (getActivePage() === 'journal') host.scrollIntoView({block: 'nearest'});
-  }
-
-  async function handleVoidRecord(r) {
-    if (!api || !r.serverId || !confirmDialog) return;
-    const answer = await confirmDialog.ask({
-      title: '确认作废这条学习手记？',
-      description: '作废属于不可逆操作，作废后该记录不再计入有效专注时长与打卡统计。',
-      confirmText: '确认作废',
-      requireReason: true,
-      defaultReason: '误触或临时中断，申请作废'
-    });
-    if (!answer?.confirmed) return;
-
-    try {
-      await api.post(`/api/v1/records/${r.serverId}/void`, {reason: answer.reason});
-      toast('该条学习手记已作废。');
-      await onRecordVoided(r.id, r.serverId, answer.reason);
-      if (cloudSearchResults !== null) {
-        await runCloudSearch();
-      } else {
-        render();
-      }
-    } catch (err) {
-      toast(err.message || '作废手记失败');
-    }
+    if (getActivePage() === 'settings' || getActivePage() === 'journal') host.scrollIntoView({block: 'nearest'});
   }
 
   function renderRecordList(records, {emptyMessage = '手记还是空白的，开启第一段专注时光吧', recordId} = {}) {
     const host = $('records');
     host.replaceChildren();
-    $('export').disabled = !activeHistory().length;
+    const exportBtn = $('export');
+    if (exportBtn) exportBtn.disabled = !activeHistory().length;
     $('more-records').hidden = records.length <= recordLimit;
 
     if (!records.length) {
@@ -91,8 +66,7 @@ export function createJournalPanel({
 
     let target;
     for (const r of records.slice(0, recordLimit)) {
-      const isVoided = r.status === 'voided';
-      const row = node('div', undefined, isVoided ? 'record record-voided' : 'record');
+      const row = node('div', undefined, 'record');
       const started = new Date(r.started), ended = new Date(r.ended);
       const crossDay = dayKey(started) !== dayKey(ended);
       const time = crossDay ? node('div', '跨夜记录', 'night') : node('time', when.format(started));
@@ -103,22 +77,10 @@ export function createJournalPanel({
         time.append(timeline);
       }
 
-      const descText = (r.note || MODE_NAMES[r.kind]) + (isVoided ? `（已作废：${r.voidReason || '用户作废'}）` : '');
-      const desc = node('span', descText);
+      const desc = node('span', r.note || MODE_NAMES[r.kind]);
       const metaRow = node('div', undefined, 'record-head-actions');
       const length = node('small', MODE_NAMES[r.kind] + ' · ' + formatTime(r.ms / 1000));
       metaRow.append(length);
-
-      if (!isVoided && api && r.serverId) {
-        const voidBtn = node('button', '作废', 'ink-action danger-link');
-        voidBtn.type = 'button';
-        voidBtn.style.minHeight = '26px';
-        voidBtn.style.fontSize = '12px';
-        voidBtn.onclick = () => handleVoidRecord(r);
-        metaRow.append(voidBtn);
-      } else if (isVoided) {
-        metaRow.append(node('span', '已作废', 'status-pill status-voided'));
-      }
 
       row.append(time, desc, metaRow);
 
@@ -145,12 +107,12 @@ export function createJournalPanel({
   }
 
   function selectDay(key, recordId) {
-    if (cloudSearchResults !== null) {
+    if (searchResults !== null) {
       $('clear-journal-day').hidden = true;
       $('day-summary').hidden = true;
-      $('record-range').textContent = `云端检索结果（${cloudSearchResults.length} 条）`;
-      renderRecordList(cloudSearchResults, {
-        emptyMessage: '未检索到匹配的学习手记记录。',
+      $('record-range').textContent = `搜索结果（${searchResults.length} 条）`;
+      renderRecordList(searchResults, {
+        emptyMessage: '没有找到匹配的学习手记。',
         recordId
       });
       return;
@@ -179,17 +141,33 @@ export function createJournalPanel({
     });
   }
 
-  async function runCloudSearch() {
-    if (!api) return;
+  function filterLocalRecords(keyword, kind) {
+    const q = keyword.toLowerCase();
+    return activeHistory().filter(r => {
+      if (kind && r.kind !== kind) return false;
+      if (!q) return true;
+      const noteHit = String(r.note || '').toLowerCase().includes(q);
+      const taskHit = (r.tasks || []).some(t => String(t.text || '').toLowerCase().includes(q));
+      return noteHit || taskHit;
+    });
+  }
+
+  async function runSearch() {
     const keyword = keywordInput.value.trim();
     const kind = kindSelect.value;
-    const statusVal = statusSelect.value;
-    const hasFilter = Boolean(keyword || kind || statusVal !== 'normal');
+    const hasFilter = Boolean(keyword || kind);
     resetSearchBtn.hidden = !hasFilter;
 
     if (!hasFilter) {
-      cloudSearchResults = null;
+      searchResults = null;
       selectDay(selectedDay);
+      return;
+    }
+
+    if (!api || !getIsAuthenticated()) {
+      searchResults = filterLocalRecords(keyword, kind);
+      recordLimit = 30;
+      selectDay(null);
       return;
     }
 
@@ -197,11 +175,10 @@ export function createJournalPanel({
       const res = await api.get('/api/v1/records', {
         keyword,
         kind,
-        status: statusVal === 'all' ? '' : statusVal,
         page: 1,
         pageSize: 100
       });
-      cloudSearchResults = (res.data.items || []).map(r => ({
+      searchResults = (res.data.items || []).map(r => ({
         id: r.uid,
         serverId: r.id,
         kind: r.kind,
@@ -211,30 +188,28 @@ export function createJournalPanel({
         ms: r.ms,
         pauses: r.pauses,
         completed: r.completed,
-        status: r.status,
-        voidReason: r.voidReason,
         tasks: r.tasks || []
       }));
       recordLimit = 30;
       selectDay(null);
-    } catch (err) {
-      toast(err.message || '云端检索失败，请重试。');
+    } catch {
+      searchResults = filterLocalRecords(keyword, kind);
+      recordLimit = 30;
+      selectDay(null);
     }
   }
 
   if (searchForm) {
     searchForm.onsubmit = e => {
       e.preventDefault();
-      runCloudSearch();
+      runSearch();
     };
-    kindSelect.onchange = () => runCloudSearch();
-    statusSelect.onchange = () => runCloudSearch();
+    kindSelect.onchange = () => runSearch();
     resetSearchBtn.onclick = () => {
       keywordInput.value = '';
       kindSelect.value = '';
-      statusSelect.value = 'normal';
       resetSearchBtn.hidden = true;
-      cloudSearchResults = null;
+      searchResults = null;
       render();
     };
   }
@@ -283,7 +258,7 @@ export function createJournalPanel({
         cell.setAttribute('aria-label', details);
         if (day.key === review.today) cell.setAttribute('aria-current', 'date');
         cell.onclick = () => {
-          cloudSearchResults = null;
+          searchResults = null;
           selectDay(selectedDay === day.key ? null : day.key);
         };
         column.append(cell);
@@ -297,7 +272,7 @@ export function createJournalPanel({
 
   function openRecord(record, trigger) {
     if (!record) return;
-    cloudSearchResults = null;
+    searchResults = null;
     openSheet('journal', trigger);
     if (getActivePage() !== 'journal') return;
     const date = dayKey(new Date(record.ended));
@@ -370,7 +345,7 @@ export function createJournalPanel({
         await onRecordsImported(parsed.records);
       }
       const skipped = [duplicates && ('重复 ' + duplicates + ' 条'), invalid && ('无效 ' + invalid + ' 条')].filter(Boolean).join(' · ');
-      receipt(added ? '已收好并同步 ' + added + ' 条手记' : '手记保持原样', skipped || (!added ? '文件中没有记录。' : ''), invalid && !added ? 'error' : 'ok');
+      receipt(added ? '已收好 ' + added + ' 条手记' : '手记保持原样', skipped || (!added ? '文件中没有记录。' : ''), invalid && !added ? 'error' : 'ok');
     } finally {
       input.disabled = false;
     }
@@ -380,8 +355,12 @@ export function createJournalPanel({
     render,
     openRecord,
     checkRollover,
+    syncExportButton() {
+      const exportBtn = $('export');
+      if (exportBtn) exportBtn.disabled = !activeHistory().length;
+    },
     resetCloudSearch() {
-      cloudSearchResults = null;
+      searchResults = null;
     }
   };
 }

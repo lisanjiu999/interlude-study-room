@@ -42,6 +42,7 @@ export function createTimerPanel({
   openJournalRecord,
   checkJournalRollover,
   onTimerCompleted = () => {},
+  onSessionSaved = () => {},
   onChime = () => {},
   onRecordTasksUpdated = () => {},
   getAIConfig = () => null,
@@ -283,6 +284,8 @@ export function createTimerPanel({
       onChime('start');
     }
     if (!result.error && (ended || action === 'stop')) {
+      const savedRecord = getState().history[0];
+      if (savedRecord) onSessionSaved(savedRecord);
       toast(ended ? '计时完成，已写入学习手记。' : '本段计时已保存。');
     }
     if (action === 'toggle' && !ended && getState().active?.since != null && getActivePage() === 'timer') {

@@ -43,8 +43,6 @@ export function loadServerConfig(rootDir, overrides = {}) {
     seedDemoAccounts: String(readEnv('INTERLUDE_SEED_DEMO', 'true')).toLowerCase() !== 'false',
     demoLearnerUsername: String(readEnv('INTERLUDE_DEMO_LEARNER_USER', 'linxi')),
     demoLearnerPass: String(readEnv('INTERLUDE_DEMO_LEARNER_PASS', '')),
-    demoSupervisorUsername: String(readEnv('INTERLUDE_DEMO_SUPERVISOR_USER', 'mentor_shen')),
-    demoSupervisorPass: String(readEnv('INTERLUDE_DEMO_SUPERVISOR_PASS', '')),
     dashscopeApiKey: String(readEnv('DASHSCOPE_API_KEY', '')),
     logSilent: Boolean(overrides.logSilent)
   };

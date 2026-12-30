@@ -1,5 +1,3 @@
-import {maskPhone} from './security.js';
-
 const SENSITIVE_KEYS = new Set([
   'password',
   'passwordHash',
@@ -20,8 +18,6 @@ export function redactSensitive(meta) {
   for (const [k, v] of Object.entries(meta)) {
     if (SENSITIVE_KEYS.has(k)) {
       out[k] = '[REDACTED]';
-    } else if (k === 'phone' && typeof v === 'string') {
-      out[k] = maskPhone(v);
     } else if (v && typeof v === 'object') {
       out[k] = redactSensitive(v);
     } else {

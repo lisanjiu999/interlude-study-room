@@ -130,6 +130,7 @@ export function computeAtmosphere({
   reduceFlash = false,
   soundPlaying = false,
   levels = {},
+  beaconUnlocked = true,
   now = new Date()
 } = {}) {
   const normalizedLighting = normalizeLightingMode(lightingMode);
@@ -171,8 +172,10 @@ export function computeAtmosphere({
 
   // Sunlit dust motes appear during calm sunlit periods (morning/afternoon/dusk/dawn) when not storming.
   const motes = +(Math.max(0, (1 - night * 0.85) * (1 - rain * 0.75) * (1 - mist * 0.5) * (0.55 + palette.dusk * 0.45))).toFixed(3);
-  // Subtle lighthouse beacon sweep in the distant outer bay during dusk/evening/midnight.
-  const beacon = +(Math.max(0, Math.min(1, night * 0.95 + palette.dusk * 0.48))).toFixed(3);
+  // Distant lighthouse beacon sweep lights up at dusk/night once unlocked (Day 3+ room growth).
+  const beacon = beaconUnlocked
+    ? +(Math.max(0, Math.min(1, night * 0.95 + palette.dusk * 0.48))).toFixed(3)
+    : 0;
 
   const weatherLabel = normalizedWeather === 'audio'
     ? (storm > 0.2 ? '暴雨' : rain > 0.1 ? '细雨' : '晴空')
@@ -190,6 +193,7 @@ export function computeAtmosphere({
     warm: palette.warm,
     motes,
     beacon,
+    beaconUnlocked: Boolean(beaconUnlocked),
     slotId: slot.id,
     slotLabel: slot.label,
     weatherId: normalizedWeather,

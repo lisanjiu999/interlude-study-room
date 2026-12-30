@@ -20,27 +20,20 @@ export function createAuthService({userRepo, config, logger}) {
   }
 
   return {
-    register({username, displayName, phone, password, ipAddress = '', userAgent = ''}) {
+    register({username, displayName, password, ipAddress = '', userAgent = ''}) {
       const cleanUsername = Validators.username(username);
-      const cleanDisplayName = Validators.displayName(displayName);
-      const cleanPhone = Validators.phone(phone);
+      const cleanDisplayName = Validators.displayName(displayName, cleanUsername);
       const cleanPassword = Validators.password(password);
 
       if (userRepo.findByUsername(cleanUsername)) {
-        throw new AppError(409, 'DUPLICATE_USER', '该账号已被注册，请更换一个账号名。');
-      }
-      if (userRepo.findByPhone(cleanPhone)) {
-        throw new AppError(409, 'DUPLICATE_PHONE', '该手机号已绑定账号，请直接登录。');
+        throw new AppError(409, 'DUPLICATE_USER', '这个账号已经被注册啦，换一个试试吧。');
       }
 
       const passwordHash = hashPassword(cleanPassword);
-      // Public self-registration strictly assigns 'learner' role; privilege escalation via role payload is ignored
       const created = userRepo.createUser({
         username: cleanUsername,
         displayName: cleanDisplayName,
-        phone: cleanPhone,
-        passwordHash,
-        role: 'learner'
+        passwordHash
       });
 
       const rawToken = generateSessionToken();
@@ -54,15 +47,7 @@ export function createAuthService({userRepo, config, logger}) {
         expiresAt
       });
 
-      userRepo.appendAuditLog({
-        userId: created.id,
-        action: 'auth.register',
-        targetType: 'users',
-        targetId: String(created.id),
-        detail: `新自习学员注册：${cleanUsername}`,
-        ipAddress
-      });
-      logger.info('auth.register', {userId: created.id, username: cleanUsername, phone: cleanPhone});
+      logger.info('auth.register', {userId: created.id, username: cleanUsername});
 
       return {
         user: toPublicUser(created),
@@ -77,19 +62,11 @@ export function createAuthService({userRepo, config, logger}) {
 
       const userRow = userRepo.findByUsername(cleanUsername);
       if (!userRow || !verifyPassword(cleanPassword, userRow.password_hash)) {
-        userRepo.appendAuditLog({
-          userId: userRow ? userRow.id : null,
-          action: 'auth.login_failed',
-          targetType: 'users',
-          targetId: cleanUsername,
-          detail: '账号或密码校验未通过',
-          ipAddress
-        });
         throw new AppError(401, 'INVALID_CREDENTIALS', '账号或密码不正确。');
       }
 
       if (userRow.status !== 'active') {
-        throw new AppError(403, 'ACCOUNT_DISABLED', '该账号已被停用，请联系督学管理员。');
+        throw new AppError(403, 'ACCOUNT_DISABLED', '该账号当前不可用。');
       }
 
       const rawToken = generateSessionToken();
@@ -103,15 +80,7 @@ export function createAuthService({userRepo, config, logger}) {
         expiresAt
       });
 
-      userRepo.appendAuditLog({
-        userId: userRow.id,
-        action: 'auth.login',
-        targetType: 'users',
-        targetId: String(userRow.id),
-        detail: `用户登录成功（角色：${userRow.role}）`,
-        ipAddress
-      });
-      logger.info('auth.login', {userId: userRow.id, username: userRow.username, role: userRow.role});
+      logger.info('auth.login', {userId: userRow.id, username: userRow.username});
 
       return {
         user: toPublicUser(userRow),
@@ -124,19 +93,19 @@ export function createAuthService({userRepo, config, logger}) {
       const rawToken = extractRawToken(req);
       if (!rawToken) {
         if (optional) return null;
-        throw new AppError(401, 'AUTH_REQUIRED', '请先登录书房通行证后再操作。');
+        throw new AppError(401, 'AUTH_REQUIRED', '请先登录后再同步云端数据。');
       }
 
       const tokenHash = hashSessionToken(rawToken);
       const session = userRepo.findSessionWithUser(tokenHash);
       if (!session || session.revoked_at !== null) {
         if (optional) return null;
-        throw new AppError(401, 'AUTH_REQUIRED', '登录状态已失效或已注销，请重新登录。');
+        throw new AppError(401, 'AUTH_REQUIRED', '登录状态已失效，请重新登录。');
       }
 
       if (Number(session.expires_at) <= Date.now()) {
         if (optional) return null;
-        throw new AppError(401, 'AUTH_EXPIRED', '登录会话已过期，请重新登录。');
+        throw new AppError(401, 'AUTH_EXPIRED', '登录已过期，请重新登录。');
       }
 
       if (session.status !== 'active') {
@@ -151,34 +120,9 @@ export function createAuthService({userRepo, config, logger}) {
       };
     },
 
-    requireRole(authContext, allowedRoles, {ipAddress = '', path = ''} = {}) {
-      if (!authContext?.user) {
-        throw new AppError(401, 'AUTH_REQUIRED', '请先登录书房通行证后再操作。');
-      }
-      if (!allowedRoles.includes(authContext.user.role)) {
-        userRepo.appendAuditLog({
-          userId: authContext.user.id,
-          action: 'security.role_forbidden',
-          targetType: 'endpoint',
-          targetId: path,
-          detail: `角色 ${authContext.user.role} 尝试访问需要 ${allowedRoles.join('/')} 权限的接口`,
-          ipAddress
-        });
-        throw new AppError(403, 'FORBIDDEN', '当前账号角色无权执行该操作。');
-      }
-    },
-
-    logout(authContext, {ipAddress = ''} = {}) {
+    logout(authContext) {
       if (!authContext) return;
       userRepo.revokeSession(authContext.tokenHash);
-      userRepo.appendAuditLog({
-        userId: authContext.user.id,
-        action: 'auth.logout',
-        targetType: 'auth_sessions',
-        targetId: String(authContext.user.id),
-        detail: '用户主动注销会话',
-        ipAddress
-      });
       logger.info('auth.logout', {userId: authContext.user.id, username: authContext.user.username});
     }
   };

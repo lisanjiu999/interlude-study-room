@@ -3,11 +3,50 @@ import * as T from 'three';
 const ROOM_AMBIENT_TINT = new T.Color(0xe7e5dc);
 const harmonizedMaterials = new WeakSet();
 
-function attachRoomColorHarmony(mat, cacheTag, extraFragment = '') {
+export function createOutfitPalette() {
+  const uniforms = {
+    outfitBlend: {value: 0},
+    outfitTarget: {value: new T.Color(0.30, 0.45, 0.65)},
+    outfitLightTint: {value: new T.Color(1, 1, 1)}
+  };
+  return {
+    uniforms,
+    apply(spec) {
+      const s = spec?.shader ?? {blend: 0, fabricTarget: [0.30, 0.45, 0.65], lightTint: [1, 1, 1]};
+      uniforms.outfitBlend.value = T.MathUtils.clamp(Number(s.blend) || 0, 0, 1);
+      uniforms.outfitTarget.value.setRGB(...(s.fabricTarget ?? [0.30, 0.45, 0.65]));
+      uniforms.outfitLightTint.value.setRGB(...(s.lightTint ?? [1, 1, 1]));
+    }
+  };
+}
+
+function attachRoomColorHarmony(mat, cacheTag, extraFragment = '', outfitPalette = null) {
   const prevCompile = mat.onBeforeCompile;
   const prevKey = mat.customProgramCacheKey?.() ?? '';
   mat.onBeforeCompile = function (shader, renderer) {
     prevCompile?.call(this, shader, renderer);
+    if (outfitPalette) {
+      shader.uniforms.outfitBlend = outfitPalette.uniforms.outfitBlend;
+      shader.uniforms.outfitTarget = outfitPalette.uniforms.outfitTarget;
+      shader.uniforms.outfitLightTint = outfitPalette.uniforms.outfitLightTint;
+      shader.fragmentShader =
+        'uniform float outfitBlend;\nuniform vec3 outfitTarget;\nuniform vec3 outfitLightTint;\n' +
+        shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          if (outfitBlend > 0.001) {
+            float cMax = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+            float cMin = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+            float sat = (cMax - cMin) / max(cMax, 0.001);
+            float luma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+            float fabricMask = clamp(smoothstep(0.08, 0.28, sat) + (1.0 - smoothstep(0.24, 0.56, luma)) * 0.62, 0.0, 1.0);
+            vec3 dyed = outfitTarget * (0.44 + 1.12 * luma);
+            vec3 lightCloth = diffuseColor.rgb * outfitLightTint;
+            vec3 recolored = mix(lightCloth, dyed, fabricMask);
+            diffuseColor.rgb = mix(diffuseColor.rgb, recolored, outfitBlend);
+          }`
+        );
+    }
     if (extraFragment) {
       shader.fragmentShader = extraFragment(shader.fragmentShader, shader);
     }
@@ -21,10 +60,10 @@ function attachRoomColorHarmony(mat, cacheTag, extraFragment = '') {
       }`
     );
   };
-  mat.customProgramCacheKey = () => `${prevKey}|${cacheTag}`;
+  mat.customProgramCacheKey = () => `${prevKey}|${cacheTag}${outfitPalette ? '|outfit-palette' : ''}`;
 }
 
-export function outfitMaterial(mat, roomId) {
+export function outfitMaterial(mat, roomId, outfitPalette = null) {
   if (harmonizedMaterials.has(mat)) return mat;
   harmonizedMaterials.add(mat);
 
@@ -42,6 +81,7 @@ export function outfitMaterial(mat, roomId) {
   if (/Solid_NavyButton/.test(mat.name)) {
     mat.roughness = .46;
     mat.envMapIntensity = .58;
+    attachRoomColorHarmony(mat, 'outfit-button-harmonized', '', outfitPalette);
     return mat;
   }
 
@@ -92,17 +132,18 @@ export function outfitMaterial(mat, roomId) {
     return mat;
   }
 
+  const isEye = /Iris|EyeWhite/.test(mat.name);
   if (/Tripo_torso|Tripo_sleeves|CuffHand|Tripo_skirt/.test(mat.name) && mat.isMeshPhysicalMaterial) {
     mat.sheen = .26;
     mat.sheenColor.set(0x9ca49f);
     mat.sheenRoughness = .88;
     mat.envMapIntensity = .14;
-    attachRoomColorHarmony(mat, 'outfit-cloth-harmonized');
+    attachRoomColorHarmony(mat, 'outfit-cloth-harmonized', '', outfitPalette);
     return mat;
   }
 
   mat.envMapIntensity = Math.min(mat.envMapIntensity ?? .22, .22);
-  attachRoomColorHarmony(mat, 'outfit-default-harmonized');
+  attachRoomColorHarmony(mat, 'outfit-default-harmonized', '', isEye ? null : outfitPalette);
   return mat;
 }
 

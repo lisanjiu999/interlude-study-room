@@ -507,15 +507,145 @@
   background: #e48778;
 }
 
-#wave-camera-preview {
+#wave-camera-preview,
+.supervision-preview {
   display: block;
   width: min(100%, 180px);
   aspect-ratio: 4 / 3;
   margin: 0 0 8px;
   object-fit: contain;
   background: #20281e;
-  border-radius: 3px;
+  border-radius: 6px;
   transform: scaleX(-1);
+}
+
+.supervision-card {
+  margin: 14px 0;
+  padding: 12px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--line-subtle);
+  background: rgba(255, 250, 238, 0.04);
+}
+
+.supervision-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.supervision-head h2 {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+}
+
+.supervision-head h2 svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.supervision-badge {
+  font-size: 12px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line-subtle);
+  background: rgba(155, 165, 148, 0.14);
+  color: var(--muted);
+}
+
+.supervision-badge[data-state="focused"] {
+  border-color: rgba(140, 201, 156, 0.55);
+  background: rgba(140, 201, 156, 0.16);
+  color: #b7e5c3;
+}
+
+.supervision-badge[data-state="distracted"],
+.supervision-badge[data-state="drowsy"],
+.supervision-badge[data-state="away"] {
+  border-color: rgba(240, 190, 103, 0.6);
+  background: rgba(240, 190, 103, 0.18);
+  color: #f6d591;
+}
+
+.supervision-badge[data-state="gaming"],
+.supervision-badge[data-state="entertainment"],
+.supervision-badge[data-state="phone"] {
+  border-color: rgba(239, 126, 110, 0.65);
+  background: rgba(239, 126, 110, 0.2);
+  color: #ffb6a8;
+}
+
+.supervision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+
+.supervision-actions .ink-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+}
+
+.supervision-actions .supervision-primary[aria-pressed="true"] {
+  color: var(--accent-bright);
+  border-color: var(--accent);
+}
+
+.supervision-live-status[data-phase] {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.supervision-live-status[data-phase]::before {
+  content: "";
+  flex: 0 0 7px;
+  height: 7px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: #9caa86;
+}
+
+.supervision-live-status[data-phase="ready"]::before {
+  background: #9ac9a4;
+}
+
+.supervision-live-status[data-phase="alert"]::before,
+.supervision-live-status[data-phase="error"]::before {
+  background: #ef7e6e;
+}
+
+.supervision-live-status[data-phase="arming"]::before,
+.supervision-live-status[data-phase="loading"]::before {
+  background: #e6bd73;
+}
+
+.supervision-window-readout,
+.supervision-metrics {
+  margin: 4px 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+  word-break: break-all;
+}
+
+.supervision-switches {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.supervision-rules {
+  margin-top: 8px;
+  border-top: 1px solid var(--line-subtle);
+  padding-top: 6px;
 }
 
 /* Curated Tabletop Decor Slots */

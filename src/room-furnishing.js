@@ -1,8 +1,18 @@
 export const furnishingCatalog = [
-  {type: 'book', label: '手账本', icon: 'book-open', asset: 'binder_notebook', omit: 'binder_notebook', size: .19},
-  {type: 'plant', label: '桌面绿植', icon: 'sparkles', asset: 'potted_plant_04', omit: 'potted_plant_04_ground', size: .24},
-  {type: 'clock', label: '书桌时钟', icon: 'clock-3', asset: 'alarm_clock_01', size: .11}
+  {type: 'book', label: '手账本', icon: 'book-open', asset: 'binder_notebook', omit: 'binder_notebook', size: .19, unlockDays: 0},
+  {type: 'plant', label: '桌面绿植', icon: 'sparkles', asset: 'potted_plant_04', omit: 'potted_plant_04_ground', size: .24, unlockDays: 0},
+  {type: 'clock', label: '书桌时钟', icon: 'clock-3', asset: 'alarm_clock_01', size: .11, unlockDays: 0},
+  {type: 'keepsake-cup', label: '鲸鱼瓷杯摆件', icon: 'coffee', procedural: 'keepsake-cup', size: .10, keepsake: true, unlockDays: 0},
+  {type: 'keepsake-chime', label: '黄铜风铃摆件', icon: 'wind', procedural: 'keepsake-chime', size: .17, keepsake: true, unlockDays: 1},
+  {type: 'keepsake-lighthouse', label: '微缩灯塔模型', icon: 'sparkles', procedural: 'keepsake-lighthouse', size: .18, keepsake: true, unlockDays: 3},
+  {type: 'keepsake-hydrangea', label: '干花绣球相框', icon: 'book-marked', procedural: 'keepsake-hydrangea', size: .15, keepsake: true, unlockDays: 6}
 ];
+
+export function isFurnishingUnlocked(item, effectiveDays = 0) {
+  if (!item) return false;
+  const req = Math.max(0, Number(item.unlockDays) || 0);
+  return Math.max(0, Math.floor(Number(effectiveDays) || 0)) >= req;
+}
 
 // Curated tabletop slots sampled from room.geometry so props always sit flush
 // with the Cycles furniture without clipping or BVH raycast editors.

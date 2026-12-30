@@ -1,13 +1,10 @@
 import {$, node} from '../core/dom.js';
 import {icon} from '../icons.js';
 import {todayDateKey} from '../core/api-client.js';
+import {dayKey} from '../journal-review.js';
+import {read, write} from '../session.js';
 
-const STATUS_LABELS = {
-  pending: '待督学审核',
-  approved: '已审核通过',
-  returned: '退回待补充',
-  voided: '已作废'
-};
+const LOCAL_KEY = 'daily-summaries';
 
 const timeFmt = new Intl.DateTimeFormat('zh-CN', {
   month: 'short',
@@ -16,15 +13,44 @@ const timeFmt = new Intl.DateTimeFormat('zh-CN', {
   minute: '2-digit'
 });
 
-export function createCheckinPanel({api, confirmDialog, toast}) {
+function loadLocalSummaries() {
+  const raw = read(LOCAL_KEY, []);
+  return Array.isArray(raw) ? raw : [];
+}
+
+function saveLocalSummaries(items) {
+  write(LOCAL_KEY, items.slice(0, 120));
+}
+
+function computeLocalDayStats(history, dateStr) {
+  const list = Array.isArray(history) ? history : [];
+  let recordCount = 0;
+  let totalMs = 0;
+  let completedTasks = 0;
+  for (const r of list) {
+    if (!r || (r.kind !== 'focus' && r.kind !== 'free')) continue;
+    if (dayKey(new Date(r.ended)) !== dateStr) continue;
+    recordCount += 1;
+    totalMs += Number(r.ms) || 0;
+    for (const t of r.tasks || []) {
+      if (t?.done) completedTasks += 1;
+    }
+  }
+  return {
+    recordCount,
+    totalMs,
+    actualMinutes: recordCount > 0 ? Math.max(1, Math.round(totalMs / 60000)) : 0,
+    completedTasks
+  };
+}
+
+export function createCheckinPanel({api, getState, getIsAuthenticated, toast}) {
   const dateInput = $('checkin-date');
-  const targetInput = $('checkin-target-min');
   const reflectionInput = $('checkin-reflection');
   const form = $('checkin-form');
   const submitBtn = $('checkin-submit');
   const feedbackEl = $('checkin-feedback');
   const statsSummaryEl = $('checkin-system-stats');
-  const statusFilter = $('checkin-filter-status');
   const listHost = $('checkin-list');
 
   let currentRequestId = crypto.randomUUID();
@@ -43,7 +69,6 @@ export function createCheckinPanel({api, confirmDialog, toast}) {
   reflectionInput.addEventListener('input', () => {
     if (!submitting) rotateRequestId();
   });
-  statusFilter.addEventListener('change', () => loadList());
 
   function showFeedback(text, kind = 'ok') {
     if (!text) {
@@ -56,29 +81,35 @@ export function createCheckinPanel({api, confirmDialog, toast}) {
     feedbackEl.hidden = false;
   }
 
-  async function refreshDayStats() {
-    const date = dateInput.value || todayDateKey();
-    statsSummaryEl.textContent = '正在向服务端核定当日有效专注时长…';
-    try {
-      const res = await api.get('/api/v1/records/stats', {date});
-      const {recordCount, actualMinutes, completedTasks} = res.data;
-      if (recordCount === 0) {
-        statsSummaryEl.textContent = `服务端核定（${date}）：暂无有效专注/自由记录。请先完成至少一段计时归档后再提交打卡。`;
-      } else {
-        statsSummaryEl.textContent = `服务端核定（${date}）：有效学习 ${recordCount} 段 · 实学 ${actualMinutes} 分钟 · 完成清单 ${completedTasks} 项（系统自动计算，不可人工篡改）`;
-      }
-    } catch (err) {
-      statsSummaryEl.textContent = err.message || '无法加载当日统计，请重试。';
+  function renderStatsBanner(date, stats) {
+    if (stats.recordCount === 0) {
+      statsSummaryEl.textContent = `${date} · 当日暂无专注记录，也可以直接记下今天的心情或计划。`;
+    } else {
+      statsSummaryEl.textContent = `${date} · 已专注 ${stats.recordCount} 段 · 共 ${stats.actualMinutes} 分钟 · 完成 ${stats.completedTasks} 项清单`;
     }
   }
 
-  function renderCheckinItems(items) {
+  async function refreshDayStats() {
+    const date = dateInput.value || todayDateKey();
+    const localStats = computeLocalDayStats(getState().history, date);
+    renderStatsBanner(date, localStats);
+
+    if (!getIsAuthenticated()) return;
+    try {
+      const res = await api.get('/api/v1/records/stats', {date});
+      renderStatsBanner(date, res.data);
+    } catch {
+      // Keep local stats visible if offline
+    }
+  }
+
+  function renderSummaryItems(items) {
     listHost.replaceChildren();
     if (!items.length) {
       const empty = node('div', undefined, 'empty');
       empty.append(
         icon('clipboard-check'),
-        node('p', '暂无打卡记录。先开启一段专注计时并保存，再来提交今日学习打卡吧。')
+        node('p', '还没有写过今日小结，结束专注后留几句话给今天的自己吧。')
       );
       listHost.append(empty);
       return;
@@ -86,89 +117,49 @@ export function createCheckinPanel({api, confirmDialog, toast}) {
 
     for (const item of items) {
       const card = node('article', undefined, 'biz-card');
-      card.dataset.status = item.status;
 
       const head = node('div', undefined, 'biz-card-head');
-      const title = node('strong', `${item.checkinDate} 学习打卡`);
-      const badge = node('span', STATUS_LABELS[item.status] || item.status, `status-pill status-${item.status}`);
-      head.append(title, badge);
+      const title = node('strong', `${item.checkinDate} 今日小结`);
+      const editBtn = node('button', '编辑', 'ink-action');
+      editBtn.type = 'button';
+      editBtn.style.minHeight = '26px';
+      editBtn.style.fontSize = '12px';
+      editBtn.onclick = () => {
+        dateInput.value = item.checkinDate;
+        reflectionInput.value = item.reflection;
+        rotateRequestId();
+        refreshDayStats();
+        reflectionInput.focus();
+        showFeedback('已带入这天的小结内容，修改后保存即可更新。', 'ok');
+      };
+      head.append(title, editBtn);
 
-      const metrics = node(
-        'p',
-        `系统核定实学 ${item.actualMinutes} 分钟 / 目标 ${item.targetMinutes} 分钟（${item.qualified ? '已达标' : '未满目标'}） · ${item.recordCount} 段手记 · 完成 ${item.completedTasks} 项清单`,
-        'biz-card-meta'
-      );
-      const reflection = node('p', `复盘总结：${item.reflection}`, 'biz-card-body');
-      card.append(head, metrics, reflection);
-
-      if (item.reviewComment) {
-        const reviewBox = node('div', undefined, 'biz-review-note');
-        const reviewerName = item.reviewer?.displayName || '督学老师';
-        const reviewedTime = item.reviewedAt ? ` · ${timeFmt.format(new Date(item.reviewedAt))}` : '';
-        reviewBox.append(
-          node('strong', `${reviewerName}点评${reviewedTime}：`),
-          node('span', item.reviewComment)
-        );
-        card.append(reviewBox);
-      }
+      const metaText = item.recordCount > 0
+        ? `专注 ${item.actualMinutes} 分钟 · ${item.recordCount} 段手记 · 完成 ${item.completedTasks} 项清单`
+        : '当日无计时记录 · 随手记';
+      const metrics = node('p', metaText, 'biz-card-meta');
+      const reflection = node('p', item.reflection, 'biz-card-body');
 
       const foot = node('div', undefined, 'biz-card-foot');
-      foot.append(node('small', `单号 #${item.id} · 提交于 ${timeFmt.format(new Date(item.createdAt))}`));
+      const ts = item.updatedAt || item.createdAt || Date.now();
+      foot.append(node('small', `记于 ${timeFmt.format(new Date(ts))}`));
 
-      if (item.status === 'pending' || item.status === 'returned') {
-        const actions = node('div', undefined, 'biz-card-actions');
-        if (item.status === 'returned') {
-          const editBtn = node('button', '带入修改重提', 'ink-action');
-          editBtn.type = 'button';
-          editBtn.onclick = () => {
-            dateInput.value = item.checkinDate;
-            targetInput.value = String(item.targetMinutes);
-            reflectionInput.value = item.reflection;
-            rotateRequestId();
-            refreshDayStats();
-            reflectionInput.focus();
-            showFeedback('已带入退回的打卡内容，补充修改后点击提交即可流转回待审核。', 'ok');
-          };
-          actions.append(editBtn);
-        }
-
-        const voidBtn = node('button', '作废申请', 'ink-action danger-link');
-        voidBtn.type = 'button';
-        voidBtn.onclick = async () => {
-          const confirmed = await confirmDialog.ask({
-            title: `确认作废 ${item.checkinDate} 打卡单？`,
-            description: '作废后该打卡单将归入已作废状态且不可恢复，如需打卡需重新发起。',
-            confirmText: '确认作废'
-          });
-          if (!confirmed?.confirmed) return;
-          voidBtn.disabled = true;
-          try {
-            await api.post(`/api/v1/checkins/${item.id}/void`, {});
-            toast('打卡申请已作废。');
-            await loadList();
-          } catch (err) {
-            toast(err.message || '作废失败');
-          } finally {
-            voidBtn.disabled = false;
-          }
-        };
-        actions.append(voidBtn);
-        foot.append(actions);
-      }
-
-      card.append(foot);
+      card.append(head, metrics, reflection, foot);
       listHost.append(card);
     }
   }
 
   async function loadList() {
+    if (!getIsAuthenticated()) {
+      const localItems = loadLocalSummaries().sort((a, b) => b.checkinDate.localeCompare(a.checkinDate));
+      renderSummaryItems(localItems);
+      return;
+    }
     try {
-      const res = await api.get('/api/v1/checkins', {
-        status: statusFilter.value
-      });
-      renderCheckinItems(res.data.items || []);
+      const res = await api.get('/api/v1/checkins');
+      renderSummaryItems(res.data.items || []);
     } catch (err) {
-      showFeedback(err.message || '加载打卡列表失败，请重试。', 'error');
+      showFeedback(err.message || '加载小结列表失败，请重试。', 'error');
     }
   }
 
@@ -177,50 +168,89 @@ export function createCheckinPanel({api, confirmDialog, toast}) {
     if (submitting) return;
 
     const checkinDate = dateInput.value.trim();
-    const targetMinutes = Number(targetInput.value);
     const reflection = reflectionInput.value.trim();
 
     if (!/^\d{4}-\d{2}-\d{2}$/.test(checkinDate)) {
-      showFeedback('请选择有效的打卡日期。', 'error');
+      showFeedback('请选择有效的日期。', 'error');
       dateInput.focus();
       return;
     }
-    if (!Number.isInteger(targetMinutes) || targetMinutes < 5 || targetMinutes > 720) {
-      showFeedback('目标时长需为 5~720 分钟之间的整数。', 'error');
-      targetInput.focus();
-      return;
-    }
-    if (reflection.length < 5 || reflection.length > 500) {
-      showFeedback('今日复盘总结需填写 5~500 字。', 'error');
+    if (reflection.length < 1 || reflection.length > 500) {
+      showFeedback('今日小结需填写 1~500 字。', 'error');
       reflectionInput.focus();
       return;
     }
 
     submitting = true;
     submitBtn.disabled = true;
-    submitBtn.textContent = '提交中…';
+    submitBtn.textContent = '保存中…';
     showFeedback('');
 
     try {
+      if (!getIsAuthenticated()) {
+        const stats = computeLocalDayStats(getState().history, checkinDate);
+        const now = Date.now();
+        const existing = loadLocalSummaries();
+        const prev = existing.find(item => item.checkinDate === checkinDate);
+        const entry = {
+          id: prev?.id || `local-${checkinDate}`,
+          checkinDate,
+          actualMinutes: stats.actualMinutes,
+          recordCount: stats.recordCount,
+          completedTasks: stats.completedTasks,
+          reflection,
+          createdAt: prev?.createdAt || now,
+          updatedAt: now
+        };
+        const next = [entry, ...existing.filter(item => item.checkinDate !== checkinDate)];
+        saveLocalSummaries(next);
+        reflectionInput.value = '';
+        rotateRequestId();
+        showFeedback(prev ? '今日小结已更新（保存在本机）。' : '今日小结已保存在本机。', 'ok');
+        toast('今日小结已保存。');
+        await Promise.all([refreshDayStats(), loadList()]);
+        return;
+      }
+
       const res = await api.post('/api/v1/checkins', {
         clientRequestId: currentRequestId,
         checkinDate,
-        targetMinutes,
         reflection
       });
       reflectionInput.value = '';
       rotateRequestId();
-      showFeedback(res.message || '打卡单已提交，等待督学老师审核。', 'ok');
-      toast('学习打卡已提交！');
+      showFeedback(res.message || '今日小结已保存。', 'ok');
+      toast('今日小结已保存。');
       await Promise.all([refreshDayStats(), loadList()]);
     } catch (err) {
-      showFeedback(err.message || '打卡提交未成功。', 'error');
+      showFeedback(err.message || '小结保存未成功。', 'error');
     } finally {
       submitting = false;
       submitBtn.disabled = false;
-      submitBtn.textContent = '提交打卡申请';
+      submitBtn.textContent = '保存今日小结';
     }
   };
+
+  async function syncLocalToCloud() {
+    if (!getIsAuthenticated()) return;
+    const localItems = loadLocalSummaries();
+    if (!localItems.length) return;
+    let uploadedAll = true;
+    for (const item of localItems) {
+      try {
+        await api.post('/api/v1/checkins', {
+          clientRequestId: `guest-sum-${item.checkinDate}-${item.updatedAt || Date.now()}`,
+          checkinDate: item.checkinDate,
+          reflection: item.reflection
+        });
+      } catch {
+        uploadedAll = false;
+      }
+    }
+    if (uploadedAll) {
+      saveLocalSummaries([]);
+    }
+  }
 
   async function render() {
     if (!dateInput.value) dateInput.value = todayDateKey();
@@ -229,6 +259,7 @@ export function createCheckinPanel({api, confirmDialog, toast}) {
   }
 
   return {
-    render
+    render,
+    syncLocalToCloud
   };
 }

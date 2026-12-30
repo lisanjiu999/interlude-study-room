@@ -1,9 +1,33 @@
 import {$, all, labelButton} from '../core/dom.js';
 import {write} from '../session.js';
+import {
+  defaultSupervisionPref,
+  normalizeSupervisionPref,
+  pickReminderLine
+} from '../core/focus-supervision.js';
 
-export function createPartnerPanel({getScene, getPref, setPref, director, respond, closeSheet, onPreferencesChanged, requestDesktopNotify, toast}) {
-  let cameraLoaded = false;
+export function createPartnerPanel({
+  getScene,
+  getPref,
+  setPref,
+  director,
+  respond,
+  closeSheet,
+  onPreferencesChanged,
+  requestDesktopNotify,
+  isFocusActive = () => true,
+  onBeforeAudio = () => {},
+  onSupervisionRemind = () => {},
+  onSupervisionRecover = () => {},
+  toast
+}) {
+  let cameraController = null;
   let cameraLoading = null;
+  let testSampleIdx = 0;
+
+  function getSupervisionPref() {
+    return normalizeSupervisionPref(getPref().supervision ?? defaultSupervisionPref());
+  }
 
   function syncBookControl(status) {
     const scene = getScene();
@@ -27,12 +51,22 @@ export function createPartnerPanel({getScene, getPref, setPref, director, respon
     syncBookControl(status);
   }
 
+  function syncSupervisionInputs() {
+    const sup = getSupervisionPref();
+    if ($('sup-window-monitor')) $('sup-window-monitor').checked = sup.windowMonitor;
+    if ($('sup-voice-remind')) $('sup-voice-remind').checked = sup.voiceRemind;
+    if ($('sup-only-focus')) $('sup-only-focus').checked = sup.onlyDuringFocus;
+    if ($('sup-sensitivity')) $('sup-sensitivity').value = sup.sensitivity;
+    if ($('sup-cooldown')) $('sup-cooldown').value = String(sup.cooldownSec);
+    if ($('sup-block-words')) $('sup-block-words').value = sup.customBlockWords;
+    if ($('sup-allow-words')) $('sup-allow-words').value = sup.customAllowWords;
+  }
+
   function syncPreferenceInputs() {
     const pref = getPref();
     $('focus-min').value = String(pref.focus);
     $('break-min').value = String(pref.break);
     $('mode').value = pref.companion;
-    $('lighting-mode').value = pref.lighting ?? 'day';
     $('motion').checked = pref.motion;
     $('auto-break').checked = pref.autoBreak;
     if ($('hide-clock-focus')) $('hide-clock-focus').checked = !!pref.hideClockDuringFocus;
@@ -44,6 +78,7 @@ export function createPartnerPanel({getScene, getPref, setPref, director, respon
     for (const [id, key] of [['proactive-minutes', 'proactiveMinutes'], ['proactive-limit', 'proactiveLimit'], ['quiet-start', 'quietStart'], ['quiet-end', 'quietEnd']]) {
       $(id).value = String(pref[key]);
     }
+    syncSupervisionInputs();
   }
 
   function renderPartnerOptions() {
@@ -66,43 +101,159 @@ export function createPartnerPanel({getScene, getPref, setPref, director, respon
         : pref.focus + ' 分钟专注 · 预计 ' + scheduled + ' 次' + (scheduled < expected ? '（受每段上限限制）' : '') + '。';
   }
 
-  // Lazy-load MediaPipe camera controller only when user opens or clicks the experimental toggle.
+  function renderSupervisionUI(snapshot) {
+    const badge = $('supervision-badge');
+    const toggleBtn = $('supervision-toggle');
+    const windowReadout = $('supervision-window-readout');
+    const metricsEl = $('supervision-metrics');
+
+    const running = Boolean(snapshot?.running);
+    if (toggleBtn) {
+      const span = toggleBtn.querySelector('span');
+      if (span) span.textContent = running ? '关闭监督' : '开启摄像头监督';
+    }
+    if (badge) {
+      badge.textContent = running ? (snapshot.label || '专注监督中') : '未开启';
+      badge.dataset.state = running ? (snapshot.state || 'focused') : 'idle';
+    }
+    if (windowReadout) {
+      if (running && getSupervisionPref().windowMonitor && snapshot?.windowInfo?.supported) {
+        const proc = snapshot.windowInfo.processName || '';
+        const title = snapshot.windowInfo.title || '';
+        const cls = snapshot.windowClass?.label || '';
+        const rawLabel = title ? `${proc ? proc + ' · ' : ''}${title.slice(0, 34)}` : (proc || '桌面');
+        windowReadout.textContent = `前台窗口：${cls || rawLabel}`;
+        windowReadout.hidden = false;
+      } else if (running && getSupervisionPref().windowMonitor && snapshot?.windowInfo && !snapshot.windowInfo.supported) {
+        windowReadout.textContent = '前台窗口检测仅支持 Windows 本机环境，当前使用摄像头视觉监督。';
+        windowReadout.hidden = false;
+      } else {
+        windowReadout.hidden = true;
+      }
+    }
+    if (metricsEl) {
+      if (running && snapshot?.stats) {
+        const focusedMin = Math.floor((snapshot.stats.focusedMs || 0) / 60000);
+        const focusedSec = Math.floor(((snapshot.stats.focusedMs || 0) % 60000) / 1000);
+        const focusStr = focusedMin > 0 ? `${focusedMin} 分 ${focusedSec} 秒` : `${focusedSec} 秒`;
+        metricsEl.textContent = `本次稳定专注 ${focusStr} · 小深提醒 ${snapshot.stats.remindersCount || 0} 次`;
+        metricsEl.hidden = false;
+      } else {
+        metricsEl.hidden = true;
+      }
+    }
+  }
+
+  function updateSupervisionPref(patch) {
+    const pref = getPref();
+    const nextSup = normalizeSupervisionPref({...getSupervisionPref(), ...patch});
+    const nextPref = {...pref, supervision: nextSup};
+    setPref(nextPref);
+    if (!write('preferences', nextPref)) {
+      toast('监督偏好仅在当前页生效，请检查浏览器存储权限。');
+    }
+    cameraController?.refreshConfig?.();
+    onPreferencesChanged();
+  }
+
+  // Lazy-load MediaPipe camera & supervision controller only when user opens or clicks toggle.
   function ensureCameraModule() {
-    if (cameraLoaded) return Promise.resolve(true);
+    if (cameraController) return Promise.resolve(cameraController);
     if (cameraLoading) return cameraLoading;
-    const toggle = $('wave-camera-toggle');
-    toggle.disabled = true;
+    const primaryToggle = $('supervision-toggle');
+    const settingsToggle = $('wave-camera-toggle');
+    if (primaryToggle) primaryToggle.disabled = true;
+    if (settingsToggle) settingsToggle.disabled = true;
+
     cameraLoading = import('../wave-camera.js').then(({waveCamera}) => {
-      cameraLoaded = true;
-      toggle.disabled = false;
-      waveCamera({
-        button: toggle,
+      if (primaryToggle) primaryToggle.disabled = false;
+      if (settingsToggle) settingsToggle.disabled = false;
+      cameraController = waveCamera({
+        button: settingsToggle,
+        extraButtons: [primaryToggle],
         indicator: $('wave-camera-stop'),
         status: $('wave-camera-status'),
+        extraStatuses: [$('supervision-live-status')],
         video: $('wave-camera-preview'),
+        extraVideos: [$('supervision-camera-preview')],
         onWave: () => respond('wave'),
-        onStretch: () => respond('stretch')
+        onStretch: () => respond('stretch'),
+        getSupervisionConfig: () => getSupervisionPref(),
+        isFocusActive,
+        onSupervisionUpdate: renderSupervisionUI,
+        onSupervisionRemind: (reminder, snapshot) => onSupervisionRemind(reminder, snapshot),
+        onSupervisionRecover: snapshot => onSupervisionRecover(snapshot)
       });
-      return true;
+      return cameraController;
     }).catch(() => {
-      toggle.disabled = false;
-      $('wave-camera-status').textContent = '摄像头模块加载失败，请刷新重试。';
-      return false;
+      if (primaryToggle) primaryToggle.disabled = false;
+      if (settingsToggle) settingsToggle.disabled = false;
+      const errMsg = '摄像头监督模块加载失败，请刷新重试。';
+      if ($('wave-camera-status')) $('wave-camera-status').textContent = errMsg;
+      if ($('supervision-live-status')) $('supervision-live-status').textContent = errMsg;
+      return null;
     }).finally(() => {
       cameraLoading = null;
     });
     return cameraLoading;
   }
 
-  $('experimental-camera').addEventListener('toggle', e => {
+  async function handleToggleClick() {
+    onBeforeAudio();
+    if (cameraController) {
+      if (cameraController.running) cameraController.stop();
+      else cameraController.start();
+      return;
+    }
+    const controller = await ensureCameraModule();
+    if (controller) controller.start();
+  }
+
+  $('experimental-camera')?.addEventListener('toggle', e => {
     if (e.currentTarget.open) ensureCameraModule();
   });
 
-  $('wave-camera-toggle').onclick = async () => {
-    if (cameraLoaded) return;
-    const ready = await ensureCameraModule();
-    if (ready) $('wave-camera-toggle').click();
-  };
+  if ($('wave-camera-toggle')) {
+    $('wave-camera-toggle').onclick = handleToggleClick;
+  }
+  if ($('supervision-toggle')) {
+    $('supervision-toggle').onclick = handleToggleClick;
+  }
+  if ($('supervision-test-remind')) {
+    $('supervision-test-remind').onclick = () => {
+      onBeforeAudio();
+      const sampleTypes = ['gaming', 'distracted', 'phone', 'drowsy'];
+      const type = sampleTypes[testSampleIdx % sampleTypes.length];
+      testSampleIdx += 1;
+      const reminder = pickReminderLine(type, testSampleIdx);
+      onSupervisionRemind(reminder, {state: type, label: reminder.label, isTest: true});
+    };
+  }
+
+  // Bind supervision preference controls.
+  $('sup-window-monitor')?.addEventListener('change', e => {
+    updateSupervisionPref({windowMonitor: e.currentTarget.checked});
+  });
+  $('sup-voice-remind')?.addEventListener('change', e => {
+    updateSupervisionPref({voiceRemind: e.currentTarget.checked});
+  });
+  $('sup-only-focus')?.addEventListener('change', e => {
+    updateSupervisionPref({onlyDuringFocus: e.currentTarget.checked});
+  });
+  $('sup-sensitivity')?.addEventListener('change', e => {
+    updateSupervisionPref({sensitivity: e.currentTarget.value});
+  });
+  $('sup-cooldown')?.addEventListener('change', e => {
+    updateSupervisionPref({cooldownSec: Number(e.currentTarget.value)});
+  });
+  $('sup-block-words')?.addEventListener('change', e => {
+    updateSupervisionPref({customBlockWords: e.currentTarget.value});
+    toast('已更新游戏/摸鱼监测关键词。');
+  });
+  $('sup-allow-words')?.addEventListener('change', e => {
+    updateSupervisionPref({customAllowWords: e.currentTarget.value});
+    toast('已更新学习白名单关键词。');
+  });
 
   all('[data-act]').forEach(b => {
     b.onclick = () => {
@@ -114,7 +265,7 @@ export function createPartnerPanel({getScene, getPref, setPref, director, respon
   $('cancel-interaction').onclick = () => director.cancel();
 
   const preferenceIds = [
-    'focus-min', 'break-min', 'mode', 'lighting-mode', 'motion', 'auto-break', 'hide-clock-focus', 'chime-enabled', 'desktop-notify',
+    'focus-min', 'break-min', 'mode', 'motion', 'auto-break', 'hide-clock-focus', 'chime-enabled', 'desktop-notify',
     'proactive-enabled', 'proactive-minutes', 'proactive-limit',
     'quiet-hours', 'quiet-start', 'quiet-end', 'celebration'
   ];
@@ -152,7 +303,6 @@ export function createPartnerPanel({getScene, getPref, setPref, director, respon
         focus: +$('focus-min').value,
         break: +$('break-min').value,
         companion,
-        lighting: $('lighting-mode').value,
         motion: $('motion').checked,
         autoBreak: $('auto-break').checked,
         hideClockDuringFocus: Boolean($('hide-clock-focus')?.checked),

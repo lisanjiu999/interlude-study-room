@@ -4,6 +4,7 @@ import {extname, join, normalize, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createDashScopeHandlers, readJsonBody, sendJson} from './dashscope-proxy.js';
 import {createBackendApp} from '../server/app.js';
+import {createActiveWindowMonitor} from '../server/active-window-monitor.js';
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -26,13 +27,15 @@ const MIME_TYPES = {
   '.glb': 'model/gltf-binary',
   '.wasm': 'application/wasm',
   '.geometry': 'application/octet-stream',
-  '.task': 'application/octet-stream'
+  '.task': 'application/octet-stream',
+  '.tflite': 'application/octet-stream'
 };
 
 export function createDesktopServer({rootDir, host = '127.0.0.1', port = 4178, backendConfig = {}} = {}) {
   const distDir = resolve(rootDir, 'dist');
   const backend = createBackendApp(rootDir, backendConfig);
   const {handleEnroll, handleTts} = createDashScopeHandlers(rootDir, backend.config.dashscopeApiKey);
+  const activeWindowMonitor = createActiveWindowMonitor();
   const sseClients = new Set();
 
   let status = {
@@ -151,6 +154,12 @@ export function createDesktopServer({rootDir, host = '127.0.0.1', port = 4178, b
       });
     }
 
+    if (pathname === '/api/desktop/active-window') {
+      if (req.method !== 'GET') return sendJson(res, 405, {error: 'Method not allowed'});
+      const snapshot = await activeWindowMonitor.getActiveWindow();
+      return sendJson(res, 200, {ok: true, ...snapshot});
+    }
+
     if (pathname === '/api/desktop/status') {
       if (req.method === 'GET') {
         return sendJson(res, 200, {ok: true, clients: sseClients.size, status});
@@ -235,6 +244,7 @@ export function createDesktopServer({rootDir, host = '127.0.0.1', port = 4178, b
       sseClients.clear();
       server.closeAllConnections?.();
       return new Promise(r => server.close(() => {
+        activeWindowMonitor.close();
         backend.close();
         r();
       }));

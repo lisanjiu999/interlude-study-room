@@ -141,6 +141,7 @@ export async function startScene(stage, callbacks = {}) {
   scene.add(deskLamp, deskLamp.target);
 
   let river = null, flowers = null, seaTime = 0, breeze = 0;
+  let roomGrowth = {lighthouseLit: false, hydrangeaBloom: 0, whaleUnlocked: false};
   let view = 'sofa', width = 1, height = 1, lastFrame = 0, previous = 0;
 
   // Curated tabletop props (replaces freeform 3D placement editor).
@@ -291,6 +292,7 @@ export async function startScene(stage, callbacks = {}) {
       return;
     }
     river = effect;
+    river.setWhaleUnlocked(roomGrowth.whaleUnlocked);
     scene.add(river.mesh);
     resize();
     stage.dataset.river = 'ready';
@@ -376,8 +378,8 @@ export async function startScene(stage, callbacks = {}) {
       seaTime += dt * (.88 + .45 * atmo.wind);
       breeze += (.78 + .65 * atmo.wind - breeze) * (1 - Math.exp(-dt * 2.3));
     }
-    river?.tick(seaTime, atmo.night, atmo.dusk, atmo.dawn);
-    flowers?.update(seaTime, breeze, atmo.night);
+    river?.tick(seaTime, atmo.night, atmo.dusk, atmo.dawn, state.motion && !manual ? dt : 0);
+    flowers?.update(seaTime, breeze, atmo.night, roomGrowth.hydrangeaBloom);
     renderer.render(scene, camera);
   });
 
@@ -389,6 +391,23 @@ export async function startScene(stage, callbacks = {}) {
     cancelInteraction: () => companion.cancelInteraction(),
     setMotion(value) { companion.state.motion = value; },
     setAtmosphere(params) { atmosphere.setTarget(params); },
+    setRoomGrowth(next = {}) {
+      roomGrowth = {
+        lighthouseLit: Boolean(next.lighthouseLit),
+        hydrangeaBloom: Number.isFinite(next.hydrangeaBloom) ? next.hydrangeaBloom : 0,
+        whaleUnlocked: Boolean(next.whaleUnlocked)
+      };
+      river?.setWhaleUnlocked(roomGrowth.whaleUnlocked);
+    },
+    triggerWhaleBreach() {
+      river?.triggerWhaleBreach();
+    },
+    triggerBayWonder(wonderId) {
+      river?.triggerBayWonder?.(wonderId);
+    },
+    setOutfit(spec) {
+      companion.setOutfit(spec);
+    },
     setFocusState(params) { companion.setFocusState(params); },
     setView,
     canDrink: !!cup,

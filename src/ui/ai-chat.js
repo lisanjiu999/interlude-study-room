@@ -105,7 +105,11 @@ export function createAIChatPanel({
     $('ai-dashscope-voice').value = config.dashscopeVoice;
     syncTTSFieldVisibility(config.ttsMode);
     const configured = isAIConfigured(config);
-    $('ai-mode-badge').textContent = configured ? `已连接 · ${config.model}` : '纯本地模式';
+    const badge = $('ai-mode-badge');
+    if (badge) {
+      badge.hidden = !configured;
+      badge.textContent = configured ? `已连接 · ${config.model}` : '';
+    }
     $('ai-clear-config').hidden = !config.apiKey && !config.dashscopeKey && config.preset === 'deepseek';
     refreshTTSStatus();
   }
@@ -467,9 +471,16 @@ export function createAIChatPanel({
   renderConfig();
   renderHistory();
 
+  function rememberItem(text) {
+    const clean = String(text ?? '').trim();
+    if (!clean) return;
+    persistMemory([clean, ...memory]);
+  }
+
   return {
     get config() { return config; },
     get memory() { return memory; },
+    rememberItem,
     renderBookmark,
     renderHistory,
     renderMemory,

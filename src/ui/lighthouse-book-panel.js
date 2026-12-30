@@ -13,6 +13,9 @@ import {
   normalizeObservationPref,
   renderChapterSvg
 } from '../core/lighthouse-book.js';
+import {computeRoomGrowth} from '../core/room-growth.js';
+import {BAY_WONDERS, renderBayWonderSvg, summarizeBayAlmanac} from '../core/bay-almanac.js';
+import {computeSeasonalChapters, renderSeasonalSvg} from '../core/seasonal-chapters.js';
 
 function formatShortDate(dateKey) {
   if (!dateKey || typeof dateKey !== 'string') return '';
@@ -28,16 +31,25 @@ export function createLighthouseBookPanel({
   getIsNight,
   getSeat = () => 'sofa',
   getAtmosphereInfo = () => ({slotId: 'afternoon', slotLabel: '午后', weatherId: 'clear', weatherLabel: '晴空'}),
+  getRoomGrowth = null,
+  onSetPreviewDays = () => {},
+  onTriggerWhale = () => {},
+  onTriggerWonderDemo = () => {},
+  onPreviewWelcomeBack = () => {},
+  onSwitchToNight = () => {},
   onChime = () => {},
   onUpdatePref,
   onQuickStart,
   onResumeLast,
   onStartBreak,
+  onRequestAuth = () => {},
   openSheet,
+  closeSheet = () => {},
   toast
 }) {
   let dismissedWrapupId = null;
   let viewingChapter = null;
+  let viewingSeason = null;
   let dockCollapsed = Boolean(read('dockCollapsed', false));
 
   function syncDockCollapse(resume = null) {
@@ -90,8 +102,7 @@ export function createLighthouseBookPanel({
   function renderWallSketch(book) {
     const frame = $('wall-sketch-frame');
     if (!frame) return;
-    const authed = getIsAuthenticated();
-    const visible = Boolean(authed && book.wallVisible && book.wallChapter);
+    const visible = Boolean(book.wallVisible && book.wallChapter);
     frame.hidden = !visible;
     if (!visible) return;
 
@@ -127,7 +138,7 @@ export function createLighthouseBookPanel({
       !alreadyStamped &&
       Date.now() - latest.ended < 20 * 60 * 1000;
 
-    dock.hidden = !authed || Boolean(active);
+    dock.hidden = Boolean(active);
     if (dock.hidden) return;
 
     const pref = getPref();
@@ -167,6 +178,10 @@ export function createLighthouseBookPanel({
         obsNotice.textContent = book.completedChapters.length && activeCh.completed
           ? `「${activeCh.chapterTitle}」已成画，点开可钉上墙`
           : `观察簿推进到「${activeCh.title}」（点开看画）`;
+      }
+      const guestSave = $('quick-guest-save');
+      if (guestSave) {
+        guestSave.hidden = Boolean(authed);
       }
       return;
     }
@@ -292,6 +307,10 @@ export function createLighthouseBookPanel({
       }));
     }
 
+    renderRoomGrowth(book);
+    renderBayAlmanac();
+    renderSeasonalSection();
+
     if (pinBtn) {
       const isThisPinned = book.wallVisible && book.wallChapter?.id === ch.id;
       pinBtn.disabled = !ch.completed;
@@ -358,6 +377,165 @@ export function createLighthouseBookPanel({
       worldJournalSpan.textContent = resume.canResume
         ? (resume.privacyHideTitle ? '翻开上次的书签' : '翻开观察簿 · 鲸尾书签')
         : '翻开灯塔观察簿';
+    }
+  }
+
+  function renderRoomGrowth(book) {
+    const growth = getRoomGrowth ? getRoomGrowth() : computeRoomGrowth(book.totalStudyDays);
+    const liveTag = $('obs-growth-live-tag');
+    const listEl = $('obs-growth-milestones');
+    const toggle = $('obs-growth-preview-toggle');
+    const panel = $('obs-growth-preview-panel');
+    const nightBtn = $('obs-preview-night');
+    const whaleBtn = $('obs-preview-whale');
+    const banner = $('growth-preview-banner');
+    const bannerStatus = $('growth-preview-status');
+    const stageNightBtn = $('stage-preview-night');
+    const stageWhaleBtn = $('stage-preview-whale');
+    const isNight = getIsNight();
+
+    if (liveTag) {
+      liveTag.textContent = growth.isPreview
+        ? `预览中 · 第 ${growth.effectiveDays} 天（${growth.hydrangeaStageLabel}）`
+        : `真实进度 · 第 ${growth.actualDays} 天（${growth.hydrangeaStageLabel}）`;
+      liveTag.dataset.preview = String(growth.isPreview);
+    }
+
+    if (listEl) {
+      listEl.replaceChildren(...growth.milestones.map(m => {
+        const li = node('li', undefined, m.unlocked ? 'obs-growth-item unlocked' : 'obs-growth-item');
+        const head = node('div', undefined, 'obs-growth-item-head');
+        const badgeText = m.unlocked
+          ? (growth.isPreview && !m.actualUnlocked ? '预览点亮' : '已生效')
+          : `再学 ${m.remainingDays} 天`;
+        head.append(
+          node('strong', m.shortLabel),
+          node('span', badgeText, 'obs-growth-badge')
+        );
+        li.append(head, node('small', m.unlocked ? m.sceneHint : m.detail));
+        return li;
+      }));
+    }
+
+    if (toggle) toggle.checked = growth.isPreview;
+    if (panel) panel.hidden = !growth.isPreview;
+
+    for (const btn of document.querySelectorAll('[data-preview-day]')) {
+      const d = Number(btn.dataset.previewDay);
+      btn.setAttribute('aria-pressed', String(growth.isPreview && growth.effectiveDays === d));
+    }
+    if (nightBtn) nightBtn.hidden = !(growth.isPreview && growth.lighthouseLit && !isNight);
+    if (whaleBtn) whaleBtn.hidden = !(growth.isPreview && growth.whaleUnlocked);
+
+    if (banner) {
+      banner.hidden = !growth.isPreview;
+      if (growth.isPreview) {
+        if (bannerStatus) {
+          bannerStatus.textContent = `预览第 ${growth.effectiveDays} 天`;
+        }
+        for (const btn of banner.querySelectorAll('[data-stage-preview-day]')) {
+          const d = Number(btn.dataset.stagePreviewDay);
+          btn.setAttribute('aria-pressed', String(growth.effectiveDays === d));
+        }
+        if (stageNightBtn) stageNightBtn.hidden = !(growth.lighthouseLit && !isNight);
+        if (stageWhaleBtn) stageWhaleBtn.hidden = !growth.whaleUnlocked;
+      }
+    }
+  }
+
+  function renderBayAlmanac() {
+    const countEl = $('obs-almanac-count');
+    const gridEl = $('obs-bay-almanac-grid');
+    if (!gridEl) return;
+    const summary = summarizeBayAlmanac(getPref().bayAlmanac);
+    if (countEl) {
+      countEl.textContent = `${summary.discoveredCount} / ${summary.total} 已收录`;
+      countEl.dataset.preview = String(summary.completed);
+    }
+    gridEl.replaceChildren(...summary.items.map(item => {
+      const card = node('article', undefined, item.discovered ? 'almanac-card discovered' : 'almanac-card');
+      const art = node('div', undefined, 'almanac-art');
+      art.innerHTML = renderBayWonderSvg(item.id, {discovered: item.discovered});
+      const head = node('div', undefined, 'almanac-card-head');
+      head.append(
+        node('strong', item.discovered ? item.label : `${item.shortLabel}（未偶遇）`),
+        node('span', item.discovered ? `${item.count} 次` : item.rarity, 'almanac-tag')
+      );
+      const desc = node('small', item.discovered ? item.flavor : item.hint);
+      card.append(art, head, desc);
+      if (item.discovered) {
+        const metaText = [
+          item.firstSeenDate ? `首遇 ${formatShortDate(item.firstSeenDate)}` : '',
+          item.studyNote ? `《${item.studyNote}》` : ''
+        ].filter(Boolean).join(' · ');
+        if (metaText) card.append(node('small', metaText, 'almanac-meta'));
+        const replay = node('button', '在窗外重看', 'almanac-replay-btn');
+        replay.type = 'button';
+        replay.onclick = () => {
+          closeSheet();
+          onTriggerWonderDemo(item, {collectable: false});
+        };
+        card.append(replay);
+      }
+      return card;
+    }));
+  }
+
+  function renderSeasonalSection() {
+    const tabsHost = $('obs-seasonal-tabs');
+    const svgHost = $('obs-seasonal-svg');
+    const badgeEl = $('obs-seasonal-badge');
+    const titleEl = $('obs-seasonal-stage-title');
+    const descEl = $('obs-seasonal-desc');
+    const stepsEl = $('obs-seasonal-steps');
+    if (!tabsHost || !svgHost) return;
+
+    const growth = getRoomGrowth ? getRoomGrowth() : {isPreview: false, effectiveDays: 0};
+    const seasonal = computeSeasonalChapters(getState().history, {
+      previewDays: growth.isPreview ? growth.effectiveDays : null
+    });
+    const selectedId = viewingSeason ?? seasonal.activeSeasonId;
+    const ch = seasonal.chapters.find(c => c.id === selectedId) ?? seasonal.current;
+
+    if (badgeEl) {
+      badgeEl.textContent = ch.isCurrentSeason
+        ? `当季特辑 · ${ch.stage}/3`
+        : `${ch.subtitle} · ${ch.stage}/3`;
+      badgeEl.dataset.preview = String(ch.isCurrentSeason || ch.completed);
+    }
+
+    tabsHost.replaceChildren(...seasonal.chapters.map(item => {
+      const btn = node('button', undefined, 'obs-ch-tab');
+      btn.type = 'button';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', String(item.id === ch.id));
+      const mark = item.completed ? ' ✓' : item.isCurrentSeason ? ' · 当季' : '';
+      btn.textContent = item.short + mark;
+      btn.onclick = () => {
+        viewingSeason = item.id;
+        renderSeasonalSection();
+      };
+      return btn;
+    }));
+
+    const key = `season-${ch.id}-${ch.stage}-${getIsNight() ? 'n' : 'd'}`;
+    if (svgHost.dataset.renderKey !== key) {
+      svgHost.dataset.renderKey = key;
+      svgHost.innerHTML = renderSeasonalSvg(ch.id, ch.stage, {isNight: getIsNight()});
+    }
+    if (titleEl) titleEl.textContent = `${ch.title} · ${ch.stageTitle}`;
+    if (descEl) descEl.textContent = ch.description;
+    if (stepsEl) {
+      stepsEl.replaceChildren(...ch.stepLabels.map((label, idx) => {
+        const dateKey = ch.milestoneDates[idx];
+        const done = idx < ch.stage;
+        const li = node('li', undefined, done ? 'obs-step done' : 'obs-step');
+        li.append(
+          node('strong', `${idx + 1}. ${label}`),
+          node('span', dateKey ? formatShortDate(dateKey) : (done ? '预览点亮' : '当季学习解锁'))
+        );
+        return li;
+      }));
     }
   }
 
@@ -500,6 +678,10 @@ export function createLighthouseBookPanel({
     openSheet('journal', e.currentTarget);
   });
 
+  $('quick-guest-register')?.addEventListener('click', () => {
+    onRequestAuth('register', '创建账号，把刚才的专注手记与观察簿同步到云端。');
+  });
+
   $('wall-sketch-frame')?.addEventListener('click', e => {
     const book = computeObservationBook(getState().history, currentObsPref());
     if (book.wallChapter) viewingChapter = book.wallChapter.id;
@@ -557,6 +739,66 @@ export function createLighthouseBookPanel({
     toast('已清空鲸尾书签文字。');
   });
 
+  // Room growth preview controls (non-destructive demo/inspection)
+  $('obs-growth-preview-toggle')?.addEventListener('change', e => {
+    if (e.currentTarget.checked) {
+      onSetPreviewDays(6);
+      toast('已开启房间成长预览（不影响真实学习进度），可随时切换第 0 / 3 / 6 / 9 天。');
+    } else {
+      onSetPreviewDays(null);
+      toast('已退出预览，恢复你的真实房间进度。');
+    }
+  });
+
+  function selectPreviewDay(day) {
+    onSetPreviewDays(day);
+    if (day === 3 && !getIsNight()) {
+      toast('已切换到第 3 天：点「切到夜晚看灯塔」或切换夜晚/黄昏，即可看到远海灯塔光束。');
+    } else if (day === 6) {
+      toast('已切换到第 6 天：窗外花丛与窗台陶盆里的蓝紫绣球已盛开。');
+    } else if (day === 9) {
+      onTriggerWhale();
+      toast('已切换到第 9 天：远海即将有一头蓝鲸跃出海面！');
+    } else if (day === 0) {
+      toast('已切换到第 0 天初始房间状态：灯塔未亮、绣球含苞待放。');
+    }
+  }
+
+  for (const btn of document.querySelectorAll('[data-preview-day], [data-stage-preview-day]')) {
+    btn.addEventListener('click', () => {
+      const day = Number(btn.dataset.previewDay ?? btn.dataset.stagePreviewDay);
+      if (Number.isFinite(day)) selectPreviewDay(day);
+    });
+  }
+
+  $('obs-preview-night')?.addEventListener('click', () => onSwitchToNight());
+  $('stage-preview-night')?.addEventListener('click', () => onSwitchToNight());
+  $('obs-preview-whale')?.addEventListener('click', () => {
+    closeSheet();
+    onTriggerWhale();
+  });
+  $('obs-preview-rainbow')?.addEventListener('click', () => {
+    closeSheet();
+    onTriggerWonderDemo(BAY_WONDERS.find(w => w.id === 'rainbow'), {collectable: true});
+  });
+  $('obs-preview-gulls')?.addEventListener('click', () => {
+    closeSheet();
+    onTriggerWonderDemo(BAY_WONDERS.find(w => w.id === 'gulls'), {collectable: true});
+  });
+  $('obs-preview-welcome')?.addEventListener('click', () => {
+    closeSheet();
+    onPreviewWelcomeBack();
+  });
+  $('obs-open-furnish')?.addEventListener('click', e => {
+    openSheet('furnish', e.currentTarget);
+  });
+  $('stage-preview-whale')?.addEventListener('click', () => onTriggerWhale());
+  $('obs-preview-view-room')?.addEventListener('click', () => closeSheet());
+  $('stage-preview-exit')?.addEventListener('click', () => {
+    onSetPreviewDays(null);
+    toast('已退出预览，恢复你的真实房间进度。');
+  });
+
   return {
     render,
     markBookViewed,
@@ -564,8 +806,7 @@ export function createLighthouseBookPanel({
     resetForLogout() {
       dismissedWrapupId = null;
       viewingChapter = null;
-      if ($('wall-sketch-frame')) $('wall-sketch-frame').hidden = true;
-      if ($('quick-start-dock')) $('quick-start-dock').hidden = true;
+      viewingSeason = null;
     }
   };
 }

@@ -1,8 +1,8 @@
-import {escapeSqlLike, maskPhone} from '../security.js';
+import {escapeSqlLike} from '../security.js';
 
 function mapRecordDto(row, tasks = []) {
   if (!row) return null;
-  const dto = {
+  return {
     id: Number(row.id),
     uid: row.record_uid,
     userId: Number(row.user_id),
@@ -13,8 +13,6 @@ function mapRecordDto(row, tasks = []) {
     ms: Number(row.duration_ms),
     pauses: Number(row.pause_count),
     completed: Boolean(row.is_completed),
-    status: row.record_status,
-    voidReason: row.void_reason || '',
     createdAt: Number(row.created_at),
     updatedAt: Number(row.updated_at),
     tasks: tasks.map(t => ({
@@ -23,14 +21,6 @@ function mapRecordDto(row, tasks = []) {
       done: Boolean(t.is_done)
     }))
   };
-  if (row.username) {
-    dto.owner = {
-      username: row.username,
-      displayName: row.display_name,
-      phoneMasked: maskPhone(row.phone)
-    };
-  }
-  return dto;
 }
 
 export function createStudyRepo(db) {
@@ -49,33 +39,15 @@ export function createStudyRepo(db) {
       updated_at = excluded.updated_at
   `);
 
-  const stmtFindById = db.prepare(`
-    SELECT r.*, u.username, u.display_name, u.phone
-    FROM study_records r
-    JOIN users u ON u.id = r.user_id
-    WHERE r.id = ?
-    LIMIT 1
-  `);
-  const stmtFindByUid = db.prepare(`
-    SELECT r.*, u.username, u.display_name, u.phone
-    FROM study_records r
-    JOIN users u ON u.id = r.user_id
-    WHERE r.user_id = ? AND r.record_uid = ?
-    LIMIT 1
-  `);
-  const stmtFindByRequestId = db.prepare(`
-    SELECT r.*, u.username, u.display_name, u.phone
-    FROM study_records r
-    JOIN users u ON u.id = r.user_id
-    WHERE r.user_id = ? AND r.client_request_id = ?
-    LIMIT 1
-  `);
+  const stmtFindById = db.prepare('SELECT * FROM study_records WHERE id = ? LIMIT 1');
+  const stmtFindByUid = db.prepare('SELECT * FROM study_records WHERE user_id = ? AND record_uid = ? LIMIT 1');
+  const stmtFindByRequestId = db.prepare('SELECT * FROM study_records WHERE user_id = ? AND client_request_id = ? LIMIT 1');
   const stmtInsertRecord = db.prepare(`
     INSERT INTO study_records (
       record_uid, user_id, client_request_id, kind, note,
       started_at, ended_at, duration_ms, pause_count, is_completed,
-      record_status, void_reason, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'normal', '', ?, ?)
+      created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const stmtInsertTask = db.prepare(`
     INSERT INTO study_record_tasks (record_id, task_uid, task_text, is_done, sort_order)
@@ -88,11 +60,6 @@ export function createStudyRepo(db) {
     ORDER BY sort_order ASC, id ASC
   `);
   const stmtTouchRecord = db.prepare('UPDATE study_records SET updated_at = ? WHERE id = ?');
-  const stmtVoidRecord = db.prepare(`
-    UPDATE study_records
-    SET record_status = 'voided', void_reason = ?, updated_at = ?
-    WHERE id = ? AND record_status = 'normal'
-  `);
 
   function hydrateRecords(rows) {
     if (!rows.length) return [];
@@ -247,36 +214,21 @@ export function createStudyRepo(db) {
       }
     },
 
-    voidRecord(recordId, reason) {
-      const now = Date.now();
-      const res = stmtVoidRecord.run(String(reason || ''), now, Number(recordId));
-      return Number(res.changes) > 0 ? this.findRecordById(recordId) : null;
-    },
-
     queryRecords({
-      userId = null,
+      userId,
       keyword = '',
       kind = '',
-      status = '',
       startMs = null,
       endMs = null,
       page = 1,
       pageSize = 30
     } = {}) {
-      const conditions = [];
-      const params = [];
+      const conditions = ['r.user_id = ?'];
+      const params = [Number(userId)];
 
-      if (userId !== null && userId !== undefined) {
-        conditions.push('r.user_id = ?');
-        params.push(Number(userId));
-      }
       if (kind) {
         conditions.push('r.kind = ?');
         params.push(String(kind));
-      }
-      if (status) {
-        conditions.push('r.record_status = ?');
-        params.push(String(status));
       }
       if (startMs !== null) {
         conditions.push('r.ended_at >= ?');
@@ -290,28 +242,25 @@ export function createStudyRepo(db) {
         const pattern = `%${escapeSqlLike(keyword)}%`;
         conditions.push(`(
           r.note LIKE ? ESCAPE '\\'
-          OR u.display_name LIKE ? ESCAPE '\\'
           OR EXISTS (
             SELECT 1 FROM study_record_tasks st
             WHERE st.record_id = r.id AND st.task_text LIKE ? ESCAPE '\\'
           )
         )`);
-        params.push(pattern, pattern, pattern);
+        params.push(pattern, pattern);
       }
 
-      const whereSql = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+      const whereSql = `WHERE ${conditions.join(' AND ')}`;
       const countRow = db.prepare(`
         SELECT COUNT(*) AS total
         FROM study_records r
-        JOIN users u ON u.id = r.user_id
         ${whereSql}
       `).get(...params);
 
       const offset = (Number(page) - 1) * Number(pageSize);
       const rows = db.prepare(`
-        SELECT r.*, u.username, u.display_name, u.phone
+        SELECT r.*
         FROM study_records r
-        JOIN users u ON u.id = r.user_id
         ${whereSql}
         ORDER BY r.ended_at DESC, r.id DESC
         LIMIT ? OFFSET ?
@@ -327,10 +276,9 @@ export function createStudyRepo(db) {
 
     listAllActiveForBootstrap(userId, limit = 1000) {
       const rows = db.prepare(`
-        SELECT r.*, u.username, u.display_name, u.phone
+        SELECT r.*
         FROM study_records r
-        JOIN users u ON u.id = r.user_id
-        WHERE r.user_id = ? AND r.record_status = 'normal'
+        WHERE r.user_id = ?
         ORDER BY r.ended_at DESC, r.id DESC
         LIMIT ?
       `).all(Number(userId), Number(limit));
@@ -344,7 +292,6 @@ export function createStudyRepo(db) {
           COALESCE(SUM(r.duration_ms), 0) AS total_ms
         FROM study_records r
         WHERE r.user_id = ?
-          AND r.record_status = 'normal'
           AND r.kind IN ('focus', 'free')
           AND r.ended_at >= ?
           AND r.ended_at < ?
@@ -355,7 +302,6 @@ export function createStudyRepo(db) {
         FROM study_record_tasks t
         JOIN study_records r ON r.id = t.record_id
         WHERE r.user_id = ?
-          AND r.record_status = 'normal'
           AND r.kind IN ('focus', 'free')
           AND r.ended_at >= ?
           AND r.ended_at < ?
@@ -367,7 +313,6 @@ export function createStudyRepo(db) {
       return {
         recordCount,
         totalMs,
-        // Any valid study session >= 15s counts as at least 1 minute when records exist, or floor(ms/60000)
         actualMinutes: recordCount > 0 ? Math.max(1, Math.round(totalMs / 60000)) : 0,
         completedTasks: Number(taskRow?.done_tasks ?? 0)
       };

@@ -267,19 +267,22 @@ export function createAtmosphere(seatLampPools = null) {
           outAlpha += ma;
         }
 
-        // M21 Gentle rotating lighthouse beacon beam in outer bay at dusk/night (confined strictly to outer sky/sea)
+        // M21 + Room Growth (Day 3): Rotating lighthouse beacon beam in outer bay at dusk/night
         if (beacon > 0.05 && hasLighthouse > 0.5) {
           vec2 delta = uv - lighthouse;
           float dist = length(delta);
-          float sweepAngle = -0.14 + 0.26 * sin(time * 0.26);
+          float sweepAngle = -0.14 + 0.30 * sin(time * 0.30);
           vec2 beamDir = vec2(cos(sweepAngle), sin(sweepAngle));
           float along = dot(delta, beamDir);
           float perp = abs(delta.x * (-beamDir.y) + delta.y * beamDir.x);
-          float coneWidth = 0.012 + max(0.0, along) * 0.22;
-          float inBeam = smoothstep(0.0, 0.02, along) * (1.0 - smoothstep(0.28, 0.52, along)) * exp(-pow(perp / max(0.004, coneWidth), 2.0));
-          float lanternGlow = exp(-pow(dist / 0.026, 2.0));
-          float bAlpha = beacon * (inBeam * 0.24 + lanternGlow * 0.36) * (1.0 - mist * 0.35);
-          outColor += vec3(1.0, 0.86, 0.52) * bAlpha;
+          float coneWidth = 0.014 + max(0.0, along) * 0.24;
+          float inBeam = smoothstep(0.0, 0.02, along) * (1.0 - smoothstep(0.30, 0.56, along)) * exp(-pow(perp / max(0.004, coneWidth), 2.0));
+          float pulse = 0.90 + 0.10 * sin(time * 1.4);
+          float lanternCore = exp(-pow(dist / 0.012, 2.0));
+          float lanternGlow = exp(-pow(dist / 0.032, 2.0));
+          float bAlpha = beacon * pulse * (inBeam * 0.32 + lanternGlow * 0.42 + lanternCore * 0.55) * (1.0 - mist * 0.30);
+          vec3 beamCol = mix(vec3(1.0, 0.85, 0.48), vec3(1.0, 0.96, 0.80), lanternCore);
+          outColor += beamCol * bAlpha;
           outAlpha += bAlpha;
         }
 

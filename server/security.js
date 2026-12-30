@@ -1,7 +1,6 @@
 import {createHash, randomBytes, scryptSync, timingSafeEqual} from 'node:crypto';
 
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,24}$/;
-const PHONE_RE = /^1[3-9]\d{9}$/;
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function hashPassword(plainPassword) {
@@ -28,15 +27,6 @@ export function generateSessionToken() {
 
 export function hashSessionToken(rawToken) {
   return createHash('sha256').update(String(rawToken)).digest('hex');
-}
-
-export function maskPhone(phone) {
-  const clean = String(phone || '').trim();
-  if (!/^\d{7,15}$/.test(clean)) return '***';
-  if (clean.length === 11) {
-    return `${clean.slice(0, 3)}****${clean.slice(7)}`;
-  }
-  return `${clean.slice(0, 2)}****${clean.slice(-2)}`;
 }
 
 export function escapeHtml(input) {
@@ -99,17 +89,11 @@ export const Validators = {
     }
     return s;
   },
-  displayName(val) {
-    const s = stripControlChars(val).trim();
-    if (s.length < 2 || s.length > 24) {
-      throw new AppError(400, 'VALIDATION_ERROR', '昵称长度需在 2~24 个字符之间。');
-    }
-    return s;
-  },
-  phone(val) {
-    const s = String(val ?? '').trim();
-    if (!PHONE_RE.test(s)) {
-      throw new AppError(400, 'VALIDATION_ERROR', '请输入有效的 11 位中国大陆手机号。');
+  displayName(val, fallback = '') {
+    const s = stripControlChars(val ?? '').trim();
+    if (!s && fallback) return fallback;
+    if (s.length < 1 || s.length > 24) {
+      throw new AppError(400, 'VALIDATION_ERROR', '昵称长度需在 1~24 个字符之间。');
     }
     return s;
   },
@@ -165,7 +149,7 @@ export const Validators = {
     if (val === undefined || val === null || val === '') return null;
     const s = stripControlChars(val).trim();
     if (s.length < 4 || s.length > 128) {
-      throw new AppError(400, 'VALIDATION_ERROR', '请求幂等标识长度需在 4~128 位之间。');
+      throw new AppError(400, 'VALIDATION_ERROR', '请求标识长度需在 4~128 位之间。');
     }
     return s;
   }

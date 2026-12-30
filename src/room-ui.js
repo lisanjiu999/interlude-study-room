@@ -7,8 +7,8 @@ const SHEET_TITLES = {
   sound: '窗边声景',
   timer: '专注时光',
   journal: '学习手记',
-  checkin: '学习打卡',
-  supervisor: '督学工作台',
+  checkin: '今日小结',
+  settings: '偏好与设置',
   partner: '小深',
   cup: '小深的鲸鱼杯',
   'task-review': '本轮学习清单',
@@ -18,8 +18,8 @@ const SHEET_TITLES = {
 const SHEET_ROUTES = {
   journal: '/journal',
   checkin: '/checkins',
-  supervisor: '/supervisor',
-  timer: '/timer'
+  timer: '/timer',
+  settings: '/settings'
 };
 
 export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () => {}, canOpen = () => true, onToggleTimer = () => {}} = {}) {
@@ -51,7 +51,7 @@ export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () =
     if (id && !open) opener = trigger ?? document.activeElement;
     open = id;
     sheet.hidden = !id;
-    sheet.classList.toggle('sheet-wide', id === 'supervisor' || id === 'checkin' || id === 'journal');
+    sheet.classList.toggle('sheet-wide', id === 'checkin' || id === 'journal');
     $('sheet-shade').hidden = !id;
     stage.classList.toggle('show-sheet', !!id);
     for (const el of document.querySelectorAll('.leaf')) el.hidden = el.id !== id;

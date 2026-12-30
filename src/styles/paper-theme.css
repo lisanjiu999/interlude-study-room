@@ -240,6 +240,23 @@
   backdrop-filter: none;
 }
 
+#stage .account-guest-btn {
+  border: 1px solid var(--brass);
+  background: var(--paper-chip);
+  color: var(--ivory);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+#stage .account-guest-btn:hover {
+  background: var(--paper-chip-active);
+  border-color: var(--brass-strong);
+}
+
+#stage .account-guest-btn[hidden],
+#stage .account-trigger[hidden] {
+  display: none;
+}
+
 #stage .account-trigger {
   position: relative;
   display: inline-grid;
@@ -319,14 +336,6 @@
   justify-content: space-between;
   padding-bottom: 8px;
   border-bottom: 1px dashed var(--line-muted);
-}
-
-#stage .account-role-tag {
-  background: var(--paper-chip-active);
-  color: var(--accent-bright);
-  padding: 2px 7px;
-  border-radius: 999px;
-  font-size: 11px;
 }
 
 #stage .cloud-sync-badge {
@@ -931,14 +940,18 @@
   background: radial-gradient(circle at 50% 45%, rgba(248, 243, 232, 0.44), rgba(28, 44, 54, 0.56));
 }
 
-#stage .auth-card,
-#stage .confirm-card {
+#stage .auth-card {
   border: 1px solid var(--paper-border);
   border-radius: 16px;
   background-color: var(--paper-glass-strong);
   background-image: var(--paper-texture);
   box-shadow: var(--paper-shadow), 0 4px 0 var(--oak-lip);
   color: var(--ivory);
+}
+
+#stage .quick-guest-save {
+  background: var(--paper-card);
+  border-color: var(--brass);
 }
 
 #stage .auth-field input,
@@ -1052,4 +1065,1417 @@
 #stage .quick-collapsed-arrow {
   font-size: 11px;
   color: var(--accent);
+}
+
+/* ============================================================================
+ * Study Supervision Card & Xiaoshen Reminder Bubble (Paper Theme Adaptation)
+ * ============================================================================ */
+#stage .supervision-card {
+  background: var(--paper-card);
+  border: 1px solid var(--paper-border);
+  box-shadow: inset 0 1px 0 var(--paper-highlight);
+}
+
+#stage .supervision-badge {
+  border-color: var(--paper-border);
+  background: var(--paper-pill-bg);
+  color: var(--dim);
+}
+
+#stage .supervision-badge[data-state="focused"] {
+  border-color: rgba(45, 122, 120, 0.45);
+  background: rgba(45, 122, 120, 0.14);
+  color: #1f6462;
+}
+
+#stage .supervision-badge[data-state="distracted"],
+#stage .supervision-badge[data-state="drowsy"],
+#stage .supervision-badge[data-state="away"] {
+  border-color: rgba(185, 109, 56, 0.5);
+  background: rgba(185, 109, 56, 0.15);
+  color: #8f4d1f;
+}
+
+#stage .supervision-badge[data-state="gaming"],
+#stage .supervision-badge[data-state="entertainment"],
+#stage .supervision-badge[data-state="phone"] {
+  border-color: rgba(181, 69, 52, 0.55);
+  background: rgba(181, 69, 52, 0.14);
+  color: #9e3121;
+}
+
+#stage[data-lighting="night"] .supervision-badge[data-state="focused"] {
+  color: #b7e5c3;
+}
+
+#stage[data-lighting="night"] .supervision-badge[data-state="distracted"],
+#stage[data-lighting="night"] .supervision-badge[data-state="drowsy"],
+#stage[data-lighting="night"] .supervision-badge[data-state="away"] {
+  color: #f6d591;
+}
+
+#stage[data-lighting="night"] .supervision-badge[data-state="gaming"],
+#stage[data-lighting="night"] .supervision-badge[data-state="entertainment"],
+#stage[data-lighting="night"] .supervision-badge[data-state="phone"] {
+  color: #ffb6a8;
+}
+
+#stage .supervision-window-readout,
+#stage .supervision-metrics {
+  color: var(--dim);
+}
+
+#stage #supervision-bubble {
+  background: var(--paper-glass-strong);
+  border: 1px solid var(--paper-border);
+  box-shadow: var(--paper-shadow);
+  color: var(--ivory);
+}
+
+#stage #supervision-bubble[data-level="high"] {
+  border-color: rgba(181, 69, 52, 0.65);
+}
+
+#stage #supervision-bubble .supervision-bubble-tag {
+  color: var(--accent-bright);
+}
+
+#stage #supervision-bubble[data-level="high"] .supervision-bubble-tag {
+  color: var(--accent-danger);
+}
+
+#stage #supervision-bubble p {
+  color: var(--ivory);
+}
+
+#stage #supervision-bubble .supervision-bubble-close {
+  color: var(--dim);
+}
+
+/* ============================================================================
+ * Room Growth Panel (Observation Book) + Live Stage Preview Banner
+ * ============================================================================ */
+#stage .obs-room-growth-box {
+  margin-top: 14px;
+  padding: 12px 13px;
+  border-radius: 12px;
+  background: var(--paper-card);
+  border: 1px solid var(--paper-border);
+  box-shadow: inset 0 1px 0 var(--paper-highlight);
+}
+
+#stage .obs-room-growth-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+#stage .obs-room-growth-head h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ivory);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#stage .obs-room-growth-head h3 svg {
+  width: 14px;
+  height: 14px;
+  color: var(--brass-strong);
+}
+
+#stage .obs-growth-live-tag {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--brass-line);
+  background: var(--paper-chip);
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+#stage .obs-growth-live-tag[data-preview="true"] {
+  border-color: var(--accent-bright);
+  background: var(--paper-chip-active);
+  color: var(--accent-bright);
+  font-weight: 600;
+}
+
+#stage .obs-growth-milestones {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+
+#stage .obs-growth-item {
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px dashed var(--line-muted);
+  background: var(--paper-chip);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+#stage .obs-growth-item.unlocked {
+  border-style: solid;
+  border-color: var(--brass-line);
+  background: var(--paper-chip-active);
+}
+
+#stage .obs-growth-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+#stage .obs-growth-item-head strong {
+  font-size: 12.5px;
+  color: var(--ivory);
+}
+
+#stage .obs-growth-badge {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--paper-pill-bg);
+  color: var(--dim);
+}
+
+#stage .obs-growth-item.unlocked .obs-growth-badge {
+  background: var(--paper-primary-bg);
+  color: var(--paper-primary-ink);
+}
+
+#stage .obs-growth-item small {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--dim);
+}
+
+#stage .obs-growth-preview-toggle {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+#stage .obs-growth-preview-panel {
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--line-muted);
+  display: grid;
+  gap: 8px;
+}
+
+#stage .obs-growth-preview-panel[hidden] {
+  display: none;
+}
+
+#stage .obs-preview-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#stage .obs-preview-days button {
+  border: 1px solid var(--brass-line);
+  background: var(--paper-chip);
+  color: var(--ivory);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+#stage .obs-preview-days button[aria-pressed="true"] {
+  background: var(--paper-primary-bg);
+  border-color: var(--paper-primary-lip);
+  color: var(--paper-primary-ink);
+}
+
+#stage .obs-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#stage .obs-preview-actions button[hidden] {
+  display: none;
+}
+
+/* Floating live preview bar on the 3D stage */
+#stage .growth-preview-banner {
+  position: absolute;
+  top: 76px;
+  left: 20px;
+  z-index: 16;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: min(560px, calc(100vw - 40px));
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--paper-border);
+  background-color: var(--paper-glass-strong);
+  background-image: var(--paper-texture);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--paper-shadow), inset 0 1px 0 var(--paper-highlight);
+  color: var(--ivory);
+  font-size: 12px;
+}
+
+#stage .growth-preview-banner[hidden] {
+  display: none;
+}
+
+#stage .growth-preview-label {
+  font-weight: 600;
+  color: var(--accent-bright);
+  padding-right: 4px;
+}
+
+#stage .growth-preview-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+#stage .growth-preview-pills button,
+#stage .growth-preview-extra,
+#stage .growth-preview-exit {
+  border: 1px solid var(--brass-line);
+  background: var(--paper-chip);
+  color: var(--ivory);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+#stage .growth-preview-pills button[aria-pressed="true"] {
+  background: var(--paper-primary-bg);
+  border-color: var(--paper-primary-lip);
+  color: var(--paper-primary-ink);
+}
+
+#stage .growth-preview-extra {
+  border-color: var(--accent-bright);
+  color: var(--accent-bright);
+}
+
+#stage .growth-preview-extra[hidden] {
+  display: none;
+}
+
+#stage .growth-preview-exit {
+  border-style: dashed;
+  color: var(--dim);
+}
+
+#stage .growth-preview-exit:hover {
+  color: var(--ivory);
+  border-color: var(--ivory);
+}
+
+/* ============================================================================
+ * Xiaoshen 3-Step Onboarding Dialogue Card
+ * ============================================================================ */
+#stage.onboarding-open #quick-start-dock {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#stage #clock-open.onboard-highlight {
+  box-shadow: 0 0 0 3px var(--focus-ring), 0 0 24px rgba(198, 134, 60, 0.55);
+  animation: onboardClockPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes onboardClockPulse {
+  0%, 100% { box-shadow: 0 0 0 2px var(--focus-ring), 0 0 14px rgba(198, 134, 60, 0.35); }
+  50% { box-shadow: 0 0 0 5px var(--focus-ring), 0 0 26px rgba(198, 134, 60, 0.65); }
+}
+
+#stage .onboarding-dialogue {
+  position: absolute;
+  left: 24px;
+  bottom: 84px;
+  z-index: 22;
+  width: min(440px, calc(100vw - 36px));
+  padding: 16px 18px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--paper-border);
+  background-color: var(--paper-glass-strong);
+  background-image: var(--paper-texture);
+  backdrop-filter: blur(16px) saturate(1.1);
+  box-shadow: var(--paper-shadow), 0 4px 0 var(--oak-lip), inset 0 1px 0 var(--paper-highlight);
+  color: var(--ivory);
+  animation: onboardRise 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#stage .onboarding-dialogue[hidden] {
+  display: none;
+}
+
+@keyframes onboardRise {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+#stage .onboard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+#stage .onboard-speaker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+#stage .onboard-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--paper-primary-bg);
+  color: var(--paper-primary-ink);
+  box-shadow: 0 2px 6px rgba(25, 77, 91, 0.25);
+}
+
+#stage .onboard-name {
+  display: block;
+  font-size: 13px;
+  color: var(--ivory);
+  line-height: 1.2;
+}
+
+#stage .onboard-speaker small {
+  display: block;
+  font-size: 11px;
+  color: var(--accent);
+  margin-top: 2px;
+}
+
+#stage .onboard-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#stage .onboard-progress {
+  display: inline-flex;
+  gap: 5px;
+}
+
+#stage .onboard-progress .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line-muted);
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+#stage .onboard-progress .dot.done {
+  background: var(--brass-strong);
+}
+
+#stage .onboard-progress .dot.active {
+  width: 18px;
+  border-radius: 999px;
+  background: var(--accent-bright);
+}
+
+#stage .onboard-skip-btn {
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+#stage .onboard-skip-btn:hover {
+  color: var(--ivory);
+  background: var(--paper-pill-bg);
+}
+
+#stage .onboard-speech {
+  margin: 0 0 6px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ivory);
+}
+
+#stage .onboard-tip {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--dim);
+}
+
+#stage .onboard-step-body[hidden] {
+  display: none;
+}
+
+#stage #onboard-goal-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-input);
+  background: var(--paper-input-bg);
+  color: var(--ivory);
+  font-size: 13.5px;
+  margin-bottom: 8px;
+}
+
+#stage .onboard-starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+#stage .onboard-starter-chip,
+#stage .onboard-dur-chip {
+  border: 1px solid var(--brass-line);
+  background: var(--paper-chip);
+  color: var(--text-soft);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+#stage .onboard-starter-chip:hover,
+#stage .onboard-dur-chip:hover {
+  border-color: var(--accent-bright);
+  color: var(--accent-bright);
+}
+
+#stage .onboard-dur-chip[aria-pressed="true"] {
+  background: var(--paper-primary-bg);
+  border-color: var(--paper-primary-lip);
+  color: var(--paper-primary-ink);
+}
+
+#stage .onboard-tasks-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+
+#stage .onboard-task-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#stage .onboard-task-idx {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--paper-chip-active);
+  color: var(--accent-bright);
+  border: 1px solid var(--brass-line);
+}
+
+#stage .onboard-task-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line-input);
+  background: var(--paper-input-bg);
+  color: var(--ivory);
+  font-size: 13px;
+}
+
+#stage .onboard-summary-stamps {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+#stage .onboard-stamp-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--paper-card);
+  border: 1px solid var(--brass-line);
+  font-size: 12px;
+}
+
+#stage .onboard-stamp-item strong {
+  color: var(--accent-bright);
+  white-space: nowrap;
+}
+
+#stage .onboard-stamp-item span {
+  color: var(--ivory);
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#stage .onboard-dur-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+#stage .onboard-durations {
+  display: inline-flex;
+  gap: 6px;
+}
+
+#stage .onboard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+#stage .onboard-ghost-btn {
+  border: 1px solid var(--brass-line);
+  background: var(--paper-chip);
+  color: var(--text-soft);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+#stage .onboard-ghost-btn:hover {
+  border-color: var(--ivory);
+  color: var(--ivory);
+}
+
+#stage .replay-onboarding-btn {
+  width: 100%;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+@media (max-width: 720px) {
+  #stage .onboarding-dialogue {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    bottom: 76px;
+    padding: 14px;
+  }
+  #stage .growth-preview-banner {
+    top: 68px;
+    left: 12px;
+    right: 12px;
+    border-radius: 14px;
+  }
+}
+
+/* ============================================================================
+ * Pillar 3: Daily Return (Desk Sticky Note, Welcome Back, Bay Almanac & Break Ritual)
+ * ============================================================================ */
+#stage .desk-sticky-note {
+  position: absolute;
+  left: 22px;
+  bottom: 86px;
+  z-index: 15;
+  width: 248px;
+  color: var(--ivory);
+  transition: opacity 0.3s ease, transform 0.25s ease;
+}
+
+#stage .desk-sticky-note[hidden] {
+  display: none;
+}
+
+#stage .desk-sticky-note.folded {
+  width: auto;
+}
+
+#stage .desk-note-open-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--paper-border);
+  background-color: var(--paper-glass);
+  background-image: var(--paper-texture);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--paper-shadow);
+  color: var(--ivory);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#stage .desk-note-open-tab[hidden],
+#stage .desk-note-body-wrap[hidden] {
+  display: none;
+}
+
+#stage .desk-note-body-wrap {
+  position: relative;
+  padding: 13px 14px 11px;
+  border-radius: 10px 10px 14px 10px;
+  border: 1px solid var(--paper-border);
+  background-color: var(--paper-kraft);
+  background-image: var(--paper-texture);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--paper-shadow), inset 0 1px 0 var(--paper-highlight);
+  transform: rotate(-0.8deg);
+}
+
+#stage .desk-note-body-wrap::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 56px;
+  height: 14px;
+  transform: translateX(-50%) rotate(1.5deg);
+  background: var(--washi-tape-alt);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+#stage .desk-note-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+#stage .desk-note-head small {
+  font-size: 10.5px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+#stage .desk-note-head strong {
+  font-size: 12.5px;
+  color: var(--ivory);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#stage .desk-note-tools {
+  display: inline-flex;
+  gap: 3px;
+}
+
+#stage .desk-note-tools button {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dim);
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+}
+
+#stage .desk-note-tools button:hover {
+  background: var(--paper-pill-bg);
+  color: var(--ivory);
+}
+
+#stage .desk-note-body {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  line-height: 1.58;
+  color: var(--text-soft);
+}
+
+#stage .desk-note-sig {
+  display: block;
+  text-align: right;
+  font-size: 11.5px;
+  color: var(--dim);
+  font-style: italic;
+}
+
+/* Guilt-free Welcome Back Postcard */
+#stage .welcome-back-card {
+  position: absolute;
+  left: 24px;
+  bottom: 86px;
+  z-index: 21;
+  width: min(392px, calc(100vw - 36px));
+  padding: 16px 18px;
+  border-radius: 15px;
+  border: 1px solid var(--paper-border);
+  background-color: var(--paper-glass-strong);
+  background-image: var(--paper-texture);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--paper-shadow), 0 4px 0 var(--oak-lip), inset 0 1px 0 var(--paper-highlight);
+  color: var(--ivory);
+  animation: onboardRise 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#stage .welcome-back-card[hidden] {
+  display: none;
+}
+
+#stage .welcome-back-kicker {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--brass-strong);
+  margin-bottom: 4px;
+}
+
+#stage .welcome-back-card h2 {
+  margin: 0 0 7px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ivory);
+}
+
+#stage .welcome-back-card p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.58;
+  color: var(--text-soft);
+}
+
+#stage .welcome-back-topic {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--paper-card);
+  border: 1px dashed var(--brass-line);
+  font-size: 12px;
+  color: var(--accent-bright);
+}
+
+#stage .welcome-back-topic[hidden] {
+  display: none;
+}
+
+#stage .welcome-back-actions {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Focus Bay Wonder Encounter Pill (Top Center) */
+#stage .bay-wonder-pill {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 12px 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--paper-border);
+  background-color: var(--paper-glass-strong);
+  background-image: var(--paper-texture);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--paper-shadow), inset 0 1px 0 var(--paper-highlight);
+  color: var(--ivory);
+  font-size: 12.5px;
+  animation: onboardRise 0.3s ease;
+}
+
+#stage .bay-wonder-pill[hidden] {
+  display: none;
+}
+
+#stage .bay-wonder-dot {
+  color: var(--brass-strong);
+  font-size: 13px;
+}
+
+#stage .bay-wonder-btn {
+  border: 1px solid var(--paper-primary-lip);
+  background: var(--paper-primary-bg);
+  color: var(--paper-primary-ink);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+#stage .bay-wonder-close {
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+/* Short Break Ritual Card (Right side during active break) */
+#stage .break-ritual-card {
+  position: absolute;
+  right: 22px;
+  bottom: 86px;
+  z-index: 16;
+  width: min(318px, calc(100vw - 36px));
+  padding: 13px 15px;
+  border-radius: 15px;
+  border: 1px solid var(--paper-border);
+  background-color: var(--paper-glass-strong);
+  background-image: var(--paper-texture);
+  backdrop-filter: blur(15px);
+  box-shadow: var(--paper-shadow), inset 0 1px 0 var(--paper-highlight);
+  color: var(--ivory);
+}
+
+#stage .break-ritual-card[hidden] {
+  display: none;
+}
+
+#stage .break-ritual-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#stage .break-ritual-head small {
+  display: block;
+  font-size: 11px;
+  color: var(--accent);
+}
+
+#stage .break-ritual-head strong {
+  font-size: 13.5px;
+  color: var(--ivory);
+}
+
+#stage .break-ritual-toggle {
+  border: 1px solid var(--brass-line);
+  background: var(--paper-chip);
+  color: var(--dim);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+#stage .break-ritual-body[hidden],
+#stage .break-ritual-choices[hidden],
+#stage .break-ritual-active[hidden],
+#stage .break-ritual-done[hidden] {
+  display: none;
+}
+
+#stage .break-ritual-body {
+  margin-top: 10px;
+}
+
+#stage .break-ritual-choices {
+  display: grid;
+  gap: 7px;
+}
+
+#stage .break-ritual-btn {
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--brass-line);
+  background: var(--paper-chip);
+  color: var(--ivory);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+}
+
+#stage .break-ritual-btn:hover {
+  border-color: var(--accent-bright);
+  background: var(--paper-chip-active);
+  transform: translateY(-1px);
+}
+
+#stage .break-ritual-btn strong {
+  display: block;
+  font-size: 12.5px;
+  margin-bottom: 2px;
+}
+
+#stage .break-ritual-btn small {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.42;
+  color: var(--dim);
+}
+
+#stage .break-ritual-active {
+  text-align: center;
+  padding: 6px 2px 2px;
+}
+
+#stage .break-breath-orb {
+  width: 64px;
+  height: 64px;
+  margin: 6px auto 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(154, 212, 214, 0.92), rgba(45, 122, 120, 0.72));
+  box-shadow: 0 0 22px rgba(45, 122, 120, 0.32), inset 0 2px 6px rgba(255, 255, 255, 0.55);
+  transition: transform 0.35s ease-out;
+}
+
+#stage .break-breath-orb[hidden] {
+  display: none;
+}
+
+#stage .break-ritual-active strong {
+  display: block;
+  font-size: 13.5px;
+  margin-bottom: 4px;
+}
+
+#stage .break-ritual-active p,
+#stage .break-ritual-done p {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+#stage .break-ritual-active-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--accent-bright);
+}
+
+/* Observation Book: Bay Almanac & Keepsakes Link */
+#stage .obs-keepsakes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 6px;
+}
+
+#stage .obs-mini-link {
+  padding: 3px 10px;
+  font-size: 11.5px;
+}
+
+#stage .obs-bay-almanac-box {
+  margin-top: 14px;
+  padding: 12px 13px;
+  border-radius: 12px;
+  background: var(--paper-card);
+  border: 1px solid var(--paper-border);
+  box-shadow: inset 0 1px 0 var(--paper-highlight);
+}
+
+#stage .obs-almanac-note {
+  margin: 0 0 10px;
+  font-size: 11.5px;
+}
+
+#stage .obs-bay-almanac-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#stage .almanac-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px dashed var(--line-muted);
+  background: var(--paper-chip);
+}
+
+#stage .almanac-card.discovered {
+  border-style: solid;
+  border-color: var(--brass-line);
+}
+
+#stage .almanac-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+#stage .almanac-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+#stage .almanac-card-head strong {
+  font-size: 11.5px;
+  color: var(--ivory);
+}
+
+#stage .almanac-tag {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--paper-pill-bg);
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+#stage .almanac-card.discovered .almanac-tag {
+  background: var(--paper-chip-active);
+  color: var(--accent-bright);
+}
+
+#stage .almanac-card small {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--dim);
+}
+
+#stage .almanac-meta {
+  color: var(--accent) !important;
+}
+
+#stage .almanac-replay-btn {
+  margin-top: auto;
+  border: 1px solid var(--brass-line);
+  background: var(--paper-card);
+  color: var(--accent-bright);
+  border-radius: 8px;
+  padding: 4px 6px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+#stage .decor-sub-label {
+  display: block;
+  margin: 8px 0 5px;
+  font-size: 11.5px;
+  color: var(--accent);
+}
+
+#stage .decor-keepsake-chip:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+@media (max-width: 720px) {
+  #stage .obs-bay-almanac-grid {
+    grid-template-columns: 1fr;
+  }
+  #stage .desk-sticky-note {
+    left: 12px;
+    bottom: 76px;
+    width: min(240px, calc(100vw - 24px));
+  }
+  #stage .welcome-back-card,
+  #stage .break-ritual-card {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    bottom: 76px;
+  }
+}
+
+/* ============================================================================
+ * Pillar 4: Seasonal Chapters, Companion Outfits/Stories & Monthly Share Card
+ * ============================================================================ */
+#stage .companion-growth-card,
+#stage .obs-seasonal-box,
+#stage .obs-monthly-report-box {
+  margin-top: 14px;
+  padding: 12px 13px;
+  border-radius: 12px;
+  background: var(--paper-card);
+  border: 1px solid var(--paper-border);
+  box-shadow: inset 0 1px 0 var(--paper-highlight);
+}
+
+#stage .companion-growth-card h2 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ivory);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#stage .companion-growth-card h2 svg {
+  width: 14px;
+  height: 14px;
+  color: var(--brass-strong);
+}
+
+#stage .companion-outfits-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+#stage .outfit-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--brass-line);
+  background: var(--paper-chip);
+  color: var(--ivory);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+}
+
+#stage .outfit-card:disabled {
+  opacity: 0.56;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+#stage .outfit-card[aria-pressed="true"] {
+  border-color: var(--accent-bright);
+  background: var(--paper-chip-active);
+  box-shadow: 0 0 0 1px var(--accent-bright);
+}
+
+#stage .outfit-swatch {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 2px 5px rgba(24, 40, 52, 0.22);
+}
+
+#stage .outfit-meta {
+  min-width: 0;
+}
+
+#stage .outfit-meta strong {
+  display: block;
+  font-size: 12px;
+  color: var(--ivory);
+}
+
+#stage .outfit-meta small {
+  display: block;
+  font-size: 10.5px;
+  color: var(--dim);
+}
+
+#stage .companion-unlock-box {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-muted);
+}
+
+#stage .companion-unlock-box summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ivory);
+}
+
+#stage .unlock-lines-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+
+#stage .unlock-line-item {
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px dashed var(--line-muted);
+  background: var(--paper-chip);
+}
+
+#stage .unlock-line-item.unlocked {
+  border-style: solid;
+  border-color: var(--brass-line);
+}
+
+#stage .unlock-line-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+#stage .unlock-line-head small {
+  font-size: 11px;
+  color: var(--accent);
+}
+
+#stage .unlock-speak-btn {
+  border: 1px solid var(--brass-line);
+  background: var(--paper-card);
+  color: var(--accent-bright);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+#stage .unlock-lock-tag {
+  font-size: 10.5px;
+  color: var(--dim);
+}
+
+#stage .unlock-line-item p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+#stage .unlock-line-item .locked-hint {
+  color: var(--dim);
+  font-size: 11.5px;
+}
+
+#stage .companion-stories-list {
+  margin-top: 8px;
+  display: grid;
+  gap: 7px;
+}
+
+#stage .story-chapter {
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px dashed var(--line-muted);
+  background: var(--paper-chip);
+}
+
+#stage .story-chapter.unlocked {
+  border-style: solid;
+  border-color: var(--brass-line);
+}
+
+#stage .story-chapter summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+
+#stage .story-chapter strong {
+  font-size: 12px;
+  color: var(--ivory);
+}
+
+#stage .story-chapter small {
+  display: block;
+  font-size: 11px;
+  color: var(--dim);
+}
+
+#stage .story-chapter.unlocked p {
+  margin: 8px 0 2px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--text-soft);
+}
+
+#stage .obs-seasonal-stage-title {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--ivory);
+}
+
+/* Monthly Shareable Report Card */
+#stage .monthly-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+#stage .monthly-nav-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--brass-line);
+  background: var(--paper-chip);
+  color: var(--ivory);
+  cursor: pointer;
+  line-height: 1;
+  font-size: 14px;
+}
+
+#stage .monthly-nav-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+#stage .monthly-canvas-wrap {
+  margin: 10px 0;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--brass-line);
+  box-shadow: 0 8px 22px rgba(26, 42, 52, 0.14);
+  background: #f8f2e4;
+}
+
+#stage .monthly-report-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+#stage .monthly-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#stage .monthly-actions .quick-primary-btn {
+  flex: 1;
 }

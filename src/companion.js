@@ -5,7 +5,7 @@ import {handContacts,handCupping} from './hands.js';
 import {actionDurations} from './director.js';
 import {buildDrinkMotion} from './drink-motion.js';
 import {bookGesture,pageTurn,readingBook,readingDuration,readingPose} from './reading-book.js';
-import {skinMaterial,hairFollowThrough,outfitMaterial} from './character-look.js';
+import {skinMaterial,hairFollowThrough,outfitMaterial,createOutfitPalette} from './character-look.js';
 import {SpringDamper,breatheCurve,createEyeController,createFocusPresence,createSpeakingMotion,nodCurve,organicBreath,organicNoise,stretchCurve,typingRhythm} from './motion-spring.js';
 
 const V = (x,y,z)=>new T.Vector3(x,y,z);
@@ -19,6 +19,7 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
   model.scale.setScalar(1.58/bounds.getSize(V(0,0,0)).y);
   const bones={},morphs=[],eyeSurfaces=[];
   const hair=hairFollowThrough();
+  const outfitPalette=createOutfitPalette();
   asset.traverse(o=>{
     if(o.isBone)bones[o.name.replace(/^mixamorig_?/,'')]=o;
     if(!o.isMesh)return;
@@ -61,7 +62,7 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
       if(/Head_Skin|Hand_Skin|Arm_Skin/.test(mat.name))return skinMaterial(mat);
       if(o.name==='Hair'||o.name==='Hair_Front')return hair.materialFor(o,mat);
       if(/Iris|EyeWhite/.test(mat.name)){mat.alphaTest=.25;mat.transparent=false;mat.depthWrite=true;}
-      return outfitMaterial(mat,roomId);
+      return outfitMaterial(mat,roomId,outfitPalette);
     };
     o.material=Array.isArray(o.material)?o.material.map(adapt):adapt(o.material);
   });
@@ -480,6 +481,7 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
     if(!live){running.priority=0;completeAction()}
   }
   return {group,model,bones,act,perform,cancelInteraction,whenSettled,update,setSeat,state:running,drink,
+    setOutfit(spec){outfitPalette.apply(spec)},
     setPointer(nx,ny){pointerX=nx;pointerY=ny;pointerLastAt=running.time},
     setFocusState(next){if(next&&typeof next==='object')Object.assign(focusContext,next)},
     holdForSeat(value){holdingForSeat=value},

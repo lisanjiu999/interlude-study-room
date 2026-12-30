@@ -1,8 +1,8 @@
 import {$} from '../core/dom.js';
 
 export function createAuthPanel({api, onAuthenticated, onLoggedOut, toast}) {
-  const stage = $('stage');
   const gate = $('auth-gate');
+  const subtitleEl = $('auth-subtitle');
   const alertBox = $('auth-alert');
   const tabLogin = $('auth-tab-login');
   const tabRegister = $('auth-tab-register');
@@ -10,21 +10,22 @@ export function createAuthPanel({api, onAuthenticated, onLoggedOut, toast}) {
   const registerFields = $('auth-register-fields');
   const usernameInput = $('auth-username');
   const displayNameInput = $('auth-display-name');
-  const phoneInput = $('auth-phone');
   const passwordInput = $('auth-password');
   const submitBtn = $('auth-submit');
+  const closeBtn = $('auth-close');
+  const skipBtn = $('auth-skip');
 
-  const accountBar = $('account-bar');
+  const guestBtn = $('account-guest-btn');
   const accountTrigger = $('account-trigger');
   const accountPopover = $('account-popover');
   const accountAvatar = $('account-avatar');
   const accountSyncDot = $('account-sync-dot');
   const accountName = $('account-name');
-  const accountRole = $('account-role');
-  const accountPhone = $('account-phone');
+  const accountUsername = $('account-username');
   const syncBadge = $('cloud-sync-badge');
   const logoutBtn = $('account-logout');
-  const supervisorNavBtn = $('supervisor-open');
+
+  const DEFAULT_SUBTITLE = '登录或创建一个简单账号，把观察簿、专注手记、今日小结和桌面摆件跨设备保存下来。';
 
   function setAccountMenuOpen(open) {
     if (!accountPopover || !accountTrigger) return;
@@ -50,7 +51,6 @@ export function createAuthPanel({api, onAuthenticated, onLoggedOut, toast}) {
   let mode = 'login';
   let currentUser = null;
   let submitting = false;
-  let pendingRedirect = null;
 
   function showAlert(msg, kind = 'error') {
     if (!msg) {
@@ -64,37 +64,45 @@ export function createAuthPanel({api, onAuthenticated, onLoggedOut, toast}) {
   }
 
   function setMode(nextMode) {
-    mode = nextMode;
+    mode = nextMode === 'register' ? 'register' : 'login';
     const isReg = mode === 'register';
     tabLogin.setAttribute('aria-pressed', String(!isReg));
     tabRegister.setAttribute('aria-pressed', String(isReg));
     registerFields.hidden = !isReg;
-    displayNameInput.required = isReg;
-    phoneInput.required = isReg;
-    submitBtn.textContent = isReg ? '注册并进入书房' : '进入雨后书房';
+    passwordInput.autocomplete = isReg ? 'new-password' : 'current-password';
+    submitBtn.textContent = isReg ? '注册并保存进度' : '登录并同步';
+    showAlert('');
+  }
+
+  function openModal({mode: nextMode = 'login', subtitle = DEFAULT_SUBTITLE, notice = ''} = {}) {
+    setMode(nextMode);
+    if (subtitleEl) subtitleEl.textContent = subtitle || DEFAULT_SUBTITLE;
+    if (notice) showAlert(notice, 'info');
+    gate.hidden = false;
+    setAccountMenuOpen(false);
+    setTimeout(() => usernameInput?.focus(), 30);
+  }
+
+  function closeModal() {
+    gate.hidden = true;
     showAlert('');
   }
 
   function applyUserToHud(user) {
     currentUser = user;
     const loggedIn = Boolean(user);
-    stage.classList.toggle('auth-locked', !loggedIn);
-    gate.hidden = loggedIn;
-    accountBar.hidden = !loggedIn;
+    if (guestBtn) guestBtn.hidden = loggedIn;
+    if (accountTrigger) accountTrigger.hidden = !loggedIn;
 
     if (!loggedIn) {
-      supervisorNavBtn.hidden = true;
       setAccountMenuOpen(false);
       return;
     }
 
-    const isSupervisor = user.role === 'supervisor';
-    accountName.textContent = user.displayName;
+    gate.hidden = true;
+    accountName.textContent = user.displayName || user.username;
+    if (accountUsername) accountUsername.textContent = `@${user.username}`;
     if (accountAvatar) accountAvatar.textContent = (user.displayName || user.username || '友').trim().slice(0, 1);
-    accountRole.textContent = isSupervisor ? '督学管理员' : '自习学员';
-    accountRole.dataset.role = user.role;
-    accountPhone.textContent = user.phoneMasked;
-    supervisorNavBtn.hidden = !isSupervisor;
   }
 
   function setSyncState(state, detail = '') {
@@ -106,22 +114,23 @@ export function createAuthPanel({api, onAuthenticated, onLoggedOut, toast}) {
     else syncBadge.textContent = '云端已同步';
   }
 
+  if (guestBtn) {
+    guestBtn.onclick = () => openModal({mode: 'login'});
+  }
+  if (closeBtn) closeBtn.onclick = () => closeModal();
+  if (skipBtn) skipBtn.onclick = () => closeModal();
+  gate.addEventListener('click', e => {
+    if (e.target === gate) closeModal();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !gate.hidden) {
+      e.stopPropagation();
+      closeModal();
+    }
+  }, true);
+
   tabLogin.onclick = () => setMode('login');
   tabRegister.onclick = () => setMode('register');
-
-  $('fill-demo-learner').onclick = () => {
-    setMode('login');
-    usernameInput.value = 'linxi';
-    passwordInput.value = 'Study@2026';
-    showAlert('已填入自习学员演示账号（linxi），点击下方按钮登录。', 'info');
-  };
-
-  $('fill-demo-supervisor').onclick = () => {
-    setMode('login');
-    usernameInput.value = 'mentor_shen';
-    passwordInput.value = 'Mentor@2026';
-    showAlert('已填入督学管理员演示账号（mentor_shen），登录后可开启督学台。', 'info');
-  };
 
   form.onsubmit = async event => {
     event.preventDefault();
@@ -143,23 +152,17 @@ export function createAuthPanel({api, onAuthenticated, onLoggedOut, toast}) {
     let payload = {username, password};
     if (mode === 'register') {
       const displayName = displayNameInput.value.trim();
-      const phone = phoneInput.value.trim();
-      if (displayName.length < 2 || displayName.length > 24) {
-        showAlert('昵称长度需在 2~24 个字符之间。');
+      if (displayName && displayName.length > 24) {
+        showAlert('昵称最多 24 个字符。');
         displayNameInput.focus();
         return;
       }
-      if (!/^1[3-9]\d{9}$/.test(phone)) {
-        showAlert('请输入有效的 11 位中国大陆手机号。');
-        phoneInput.focus();
-        return;
-      }
-      payload = {...payload, displayName, phone};
+      if (displayName) payload = {...payload, displayName};
     }
 
     submitting = true;
     submitBtn.disabled = true;
-    submitBtn.textContent = mode === 'register' ? '正在注册…' : '正在验证…';
+    submitBtn.textContent = mode === 'register' ? '正在注册…' : '正在登录…';
     showAlert('');
 
     try {
@@ -167,16 +170,16 @@ export function createAuthPanel({api, onAuthenticated, onLoggedOut, toast}) {
       const res = await api.post(endpoint, payload, {skipAuthRedirect: true});
       passwordInput.value = '';
       applyUserToHud(res.data.user);
-      toast(`欢迎回来，${res.data.user.displayName}`);
-      const targetRedirect = pendingRedirect;
-      pendingRedirect = null;
-      await onAuthenticated(res.data.user, {redirectPath: targetRedirect});
+      toast(mode === 'register'
+        ? `欢迎加入花房，${res.data.user.displayName}！进度已开启云端保存。`
+        : `欢迎回来，${res.data.user.displayName}`);
+      await onAuthenticated(res.data.user, {justRegistered: mode === 'register'});
     } catch (err) {
-      showAlert(err.message || '登录未成功，请核对账号与密码。');
+      showAlert(err.message || '未能登录，请检查账号与密码。');
     } finally {
       submitting = false;
       submitBtn.disabled = false;
-      submitBtn.textContent = mode === 'register' ? '注册并进入书房' : '进入雨后书房';
+      submitBtn.textContent = mode === 'register' ? '注册并保存进度' : '登录并同步';
     }
   };
 
@@ -185,53 +188,30 @@ export function createAuthPanel({api, onAuthenticated, onLoggedOut, toast}) {
     try {
       await api.post('/api/v1/auth/logout', {}, {skipAuthRedirect: true});
     } catch {
-      // Even on network disconnect, clear local session state and return to auth gate
+      // Clear local session state even if offline
     } finally {
       logoutBtn.disabled = false;
     }
     applyUserToHud(null);
-    setMode('login');
-    showAlert('已安全注销会话，重新登录后可恢复云端数据。', 'info');
+    toast('已退出登录，当前可在本地继续使用。');
     onLoggedOut();
   };
 
-  function handleUrlInterceptionNotice() {
-    const params = new URLSearchParams(location.search);
-    const reason = params.get('reason');
-    const redirect = params.get('redirect');
-    if (redirect) pendingRedirect = redirect;
-
-    if (reason === 'auth_required') {
-      showAlert(`未登录直连业务页面（${redirect || '受保护页面'}）已被服务端拦截，请先登录。`, 'error');
-      history.replaceState(null, '', '/');
-    } else if (reason === 'role_forbidden') {
-      toast('越权访问已被服务端拦截：当前角色无权进入督学工作台。');
-      history.replaceState(null, '', '/');
-    }
-  }
-
   async function initSession() {
-    handleUrlInterceptionNotice();
     try {
       const res = await api.get('/api/v1/auth/me', null, {skipAuthRedirect: true});
       applyUserToHud(res.data.user);
-      const initialPath = pendingRedirect || location.pathname;
-      pendingRedirect = null;
-      await onAuthenticated(res.data.user, {redirectPath: initialPath});
+      await onAuthenticated(res.data.user, {initialPath: location.pathname});
     } catch {
+      // Guest-first: stay right in the room with no forced login popup!
       applyUserToHud(null);
-      if (location.pathname !== '/') {
-        pendingRedirect = location.pathname;
-        showAlert(`访问 ${location.pathname} 需要登录书房通行证。`, 'error');
-        history.replaceState(null, '', '/');
-      }
     }
   }
 
-  function notifySessionInvalid({message} = {}) {
+  function notifySessionInvalid() {
+    if (!currentUser) return;
     applyUserToHud(null);
-    setMode('login');
-    showAlert(message || '登录会话已过期或失效，请重新登录。', 'error');
+    toast('登录状态已过期，已切回本地模式，随时可重新登录同步。');
     onLoggedOut();
   }
 
@@ -239,12 +219,9 @@ export function createAuthPanel({api, onAuthenticated, onLoggedOut, toast}) {
     get user() { return currentUser; },
     get isAuthenticated() { return Boolean(currentUser); },
     initSession,
+    openModal,
+    closeModal,
     notifySessionInvalid,
-    setSyncState,
-    requireLoginPrompt(reasonText = '请先登录书房通行证后再使用该功能。') {
-      applyUserToHud(null);
-      showAlert(reasonText, 'error');
-      usernameInput.focus();
-    }
+    setSyncState
   };
 }

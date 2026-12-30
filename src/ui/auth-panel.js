@@ -15,12 +15,37 @@ export function createAuthPanel({api, onAuthenticated, onLoggedOut, toast}) {
   const submitBtn = $('auth-submit');
 
   const accountBar = $('account-bar');
+  const accountTrigger = $('account-trigger');
+  const accountPopover = $('account-popover');
+  const accountAvatar = $('account-avatar');
+  const accountSyncDot = $('account-sync-dot');
   const accountName = $('account-name');
   const accountRole = $('account-role');
   const accountPhone = $('account-phone');
   const syncBadge = $('cloud-sync-badge');
   const logoutBtn = $('account-logout');
   const supervisorNavBtn = $('supervisor-open');
+
+  function setAccountMenuOpen(open) {
+    if (!accountPopover || !accountTrigger) return;
+    accountPopover.hidden = !open;
+    accountTrigger.setAttribute('aria-expanded', String(open));
+  }
+
+  if (accountTrigger && accountPopover) {
+    accountTrigger.onclick = e => {
+      e.stopPropagation();
+      setAccountMenuOpen(accountPopover.hidden);
+    };
+    document.addEventListener('pointerdown', e => {
+      if (accountPopover.hidden) return;
+      if (accountPopover.contains(e.target) || accountTrigger.contains(e.target)) return;
+      setAccountMenuOpen(false);
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !accountPopover.hidden) setAccountMenuOpen(false);
+    });
+  }
 
   let mode = 'login';
   let currentUser = null;
@@ -59,11 +84,13 @@ export function createAuthPanel({api, onAuthenticated, onLoggedOut, toast}) {
 
     if (!loggedIn) {
       supervisorNavBtn.hidden = true;
+      setAccountMenuOpen(false);
       return;
     }
 
     const isSupervisor = user.role === 'supervisor';
     accountName.textContent = user.displayName;
+    if (accountAvatar) accountAvatar.textContent = (user.displayName || user.username || '友').trim().slice(0, 1);
     accountRole.textContent = isSupervisor ? '督学管理员' : '自习学员';
     accountRole.dataset.role = user.role;
     accountPhone.textContent = user.phoneMasked;
@@ -71,6 +98,7 @@ export function createAuthPanel({api, onAuthenticated, onLoggedOut, toast}) {
   }
 
   function setSyncState(state, detail = '') {
+    if (accountSyncDot) accountSyncDot.dataset.state = state;
     if (!syncBadge) return;
     syncBadge.dataset.state = state;
     if (state === 'syncing') syncBadge.textContent = '云端同步中…';

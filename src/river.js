@@ -1,107 +1,340 @@
 import * as T from 'three';
 
-// Wind endpoints are Cycles renders of the same meshes at rest and under bending.
-export async function riverSurface() {
-  const textures = new T.TextureLoader();
-  const data = await Promise.all(['sofa', 'computer'].map(async name => {
-    const url = '/scene/' + name;
-    const [mask, image, wind, flow] = await Promise.all([
-      textures.loadAsync(url + '-current.png'),
-      textures.loadAsync(url + '.webp'),
-      textures.loadAsync(url + '-wind.webp'),
-      textures.loadAsync(url + '-flow.png')
+// miHoYo / Genshin Impact Stylized Coastal Ocean Shader
+// Both masks are ray-traced from the same cameras as the Cycles plates.
+// Red = unobstructed sky, blue = exposed sea. Flowers have their own depth.
+export async function riverSurface(seats) {
+  const loader = new T.TextureLoader();
+  async function load(file, srgb = true) {
+    const tex = await loader.loadAsync('/scene/' + file);
+    if (srgb) tex.colorSpace = T.SRGBColorSpace;
+    tex.generateMipmaps = false;
+    tex.minFilter = T.LinearFilter;
+    return tex;
+  }
+  const loadSeat = async id => {
+    const [water, plate, evening] = await Promise.all([
+      load(id + '-current.png', false),
+      load(id + '-empty.webp'),
+      load(id + '-night.webp')
     ]);
-    mask.generateMipmaps = false;
-    mask.magFilter = mask.minFilter = T.LinearFilter;
-    image.colorSpace = wind.colorSpace = T.SRGBColorSpace;
-    flow.minFilter = flow.magFilter = T.LinearFilter;
-    flow.generateMipmaps = false;
-    return [name, {mask, image, wind, flow}];
-  }));
-  const sets = Object.fromEntries(data);
-  const u = {
-    plate: {value: null},
-    water: {value: null},
-    gustPlate: {value: null},
-    field: {value: null},
-    crop: {value: new T.Vector4()},
-    time: {value: 0},
-    windBoost: {value: 1}
+    return {water, plate, evening};
   };
+  const [sky, sofa, computer] = await Promise.all([
+    load('bay-sky.webp'),
+    loadSeat('sofa'),
+    loadSeat('computer')
+  ]);
+  const sets = {sofa, computer};
+  sky.wrapS = T.RepeatWrapping;
+
+  const u = {
+    night: {value: 0},
+    dusk: {value: 0},
+    dawn: {value: 0},
+    evening: {value: null},
+    water: {value: null},
+    plate: {value: null},
+    sky: {value: sky},
+    time: {value: 0},
+    crop: {value: new T.Vector4()},
+    orientation: {value: new T.Matrix3()},
+    camPos: {value: new T.Vector3(1.3, 1.31, 0.64)},
+    lens: {value: new T.Vector2()}
+  };
+
   const material = new T.ShaderMaterial({
     uniforms: u,
     depthWrite: false,
     depthTest: false,
     vertexShader: `varying vec2 planeUV; void main(){planeUV=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader: `varying vec2 planeUV;
+    fragmentShader: `
+      varying vec2 planeUV;
+      uniform sampler2D water, plate, sky, evening;
       uniform vec4 crop;
-      uniform float time, windBoost;
-      uniform sampler2D plate, water, gustPlate, field;
-      vec2 windUV(vec2 uv){return vec2(uv.x,(uv.y-.4)/.6);}
-      vec2 decodeFlow(vec2 rg){return (rg*255.-128.)/6.*vec2(1./1920.,-1./1200.);}
-      void main(){
+      uniform mat3 orientation;
+      uniform vec3 camPos;
+      uniform vec2 lens;
+      uniform float time, night, dusk, dawn;
+
+      // Wing flexion around a common root, alternating between glides and short beats.
+      float gull(vec2 bearing, float size, float seed) {
+        vec2 p = bearing / size;
+        float r = abs(p.x);
+        if (r > 1.16 || abs(p.y) > 1.) return 0.;
+        float beats = smoothstep(.24, .86, sin(time * 1.37 + seed));
+        float lift = .10 + .46 * beats * sin(time * 12.1 + seed);
+        float wing = r * lift + .19 * sin(3.72 * r) + .18 * p.x * sin(time * .78 + seed);
+        float line = abs(p.y - wing);
+        return (1. - smoothstep(.025, .145, line + .052 * r)) * (1. - smoothstep(.82, 1.05, r));
+      }
+
+      // Smooth 2D value noise & cellular Voronoi for miHoYo stylized ripples, caustics & foam.
+      float hash21(vec2 p) {
+        p = fract(p * vec2(127.1, 311.7));
+        p += dot(p, p + 34.345);
+        return fract(p.x * p.y);
+      }
+
+      vec2 hash22(vec2 p) {
+        float n = sin(dot(p, vec2(41.0, 289.0)));
+        return fract(vec2(262144.0, 32768.0) * n);
+      }
+
+      float vnoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = hash21(i);
+        float b = hash21(i + vec2(1.0, 0.0));
+        float c = hash21(i + vec2(0.0, 1.0));
+        float d = hash21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
+
+      // Stylized Voronoi cell distance for Genshin shallow caustics & crisp shoreline foam.
+      float voronoi(vec2 x, float phase) {
+        vec2 n = floor(x);
+        vec2 f = fract(x);
+        float md = 8.0;
+        for (int j = -1; j <= 1; j++) {
+          for (int i = -1; i <= 1; i++) {
+            vec2 g = vec2(float(i), float(j));
+            vec2 o = hash22(n + g);
+            o = 0.5 + 0.42 * sin(phase + 6.2831 * o);
+            vec2 r = g + o - f;
+            float d = dot(r, r);
+            if (d < md) md = d;
+          }
+        }
+        return sqrt(md);
+      }
+
+      // Dual-scrolling multi-directional Gerstner/swell height field in real 3D world meters.
+      float waveHeight(vec2 xz, float t, float detailWeight) {
+        // Layer 1 & 2: Broad gentle coastal swells
+        float h = 0.0;
+        h += 0.34 * sin(dot(xz, vec2(0.55, 0.38)) + t * 0.92 + 0.6 * sin(xz.x * 0.16 - t * 0.31));
+        h += 0.24 * sin(dot(xz, vec2(-0.42, 0.68)) - t * 1.14 + 0.45 * cos(xz.y * 0.21 + t * 0.42));
+
+        // Layer 3 & 4: Dual cross-scrolling stylized normal ripples (Genshin water signature)
+        vec2 uvA = xz * vec2(0.62, 0.85) + vec2(t * 0.28, -t * 0.22);
+        vec2 uvB = xz * vec2(0.95, 0.72) + vec2(-t * 0.24, t * 0.31);
+        float rA = vnoise(uvA * 1.45) - 0.5;
+        float rB = vnoise(uvB * 2.15 + 7.3) - 0.5;
+        h += (rA * 0.38 + rB * 0.26) * detailWeight;
+
+        // Fine sparkling capillary chop in foreground/midground
+        if (detailWeight > 0.12) {
+          float cap = vnoise(xz * vec2(2.6, 3.4) + vec2(t * 0.52, t * 0.41)) - 0.5;
+          h += cap * 0.16 * detailWeight;
+        }
+        return h;
+      }
+
+      void main() {
         vec2 uv = planeUV * crop.xy + crop.zw;
         vec3 currentMap = texture2D(water, uv).rgb;
-        float a = smoothstep(.12, .88, currentMap.b);
-        vec2 w = windUV(uv);
-        vec3 from = texture2D(field, vec2(w.x, .5 + .5 * clamp(w.y, 0., 1.))).rgb;
-        float foliage = from.b * step(.4, uv.y);
-        if(max(a, foliage) < .005) discard;
-        vec3 color = texture2D(plate, uv).rgb;
-        if(foliage > .005){
-          float speed = mix(.92, 1.55, clamp(windBoost - .6, 0., 1.));
-          float front = time * .89 * speed + uv.x * 7.4 + uv.y * 2.6;
-          float sway = .48 + (.31 * sin(front) + .14 * sin(time * 1.61 * speed + uv.x * 15. - uv.y * 6.)
-            + .055 * sin(time * 2.93 * speed + uv.x * 33. + uv.y * 24.)) * clamp(windBoost, .65, 1.35);
-          float t = clamp(sway, 0., 1.);
-          vec2 to = texture2D(field, vec2(w.x, .5 * clamp(w.y, 0., 1.))).rg;
-          vec3 calm = texture2D(plate, uv - t * decodeFlow(from.rg)).rgb;
-          vec3 bent = texture2D(gustPlate, windUV(uv - (1. - t) * decodeFlow(to))).rgb;
-          color = mix(color, mix(calm, bent, t), foliage);
+        vec3 color;
+        vec3 moon = vec3(0.);
+
+        // Reconstruct true 3D world-space view ray for every pixel
+        vec3 ray = normalize(orientation * vec3((2.0 * uv - 1.0) / lens, -1.0));
+
+        if (currentMap.r > 0.004) {
+          if (night > 0.999) discard;
+          if (night > 0.001) moon = texture2D(evening, uv).rgb;
+          float heading = atan(-ray.z, -ray.x);
+          float lat = asin(ray.y);
+          float drift = 0.00051 * time + 0.0012 * sin(lat * 14.0 + time * 0.085);
+          vec2 coords = vec2(heading / 6.28318531 - drift, (lat + 0.08) * 2.0);
+          vec3 clouds = texture2D(sky, coords).rgb;
+          float crossing = mod(time + 21.0, 87.0) * 0.063 - 1.22;
+          if (abs(heading - crossing) < 0.17 && night < 0.99) {
+            vec2 track = vec2(heading - crossing, lat - 0.074 - 0.008 * sin(time * 0.57));
+            float flock = gull(track, 0.0085, 1.0);
+            flock += gull(track + vec2(0.036, -0.011 + 0.004 * sin(time * 0.67)), 0.0069, 3.0);
+            flock += gull(track + vec2(0.062, 0.005 + 0.004 * sin(time * 0.54)), 0.0061, 5.0);
+            clouds = mix(clouds, vec3(0.08, 0.16, 0.23), 0.68 * min(1.0, flock));
+          }
+          color = mix(texture2D(plate, uv).rgb, clouds, smoothstep(0.12, 1.0, currentMap.r));
+        } else {
+          // Smooth anti-aliased water mask (avoids dark 1px border seams along white mullions & fence posts)
+          if (currentMap.b < 0.35) discard;
+          vec2 px = vec2(1.0 / 1920.0, 1.0 / 1200.0);
+          float edgeSoft = smoothstep(0.35, 0.94, currentMap.b);
+
+          // 1. Exact 3D ray-plane intersection onto the bay water plane (y = -1.20m)
+          float waterY = -1.20;
+          float dist = clamp((waterY - camPos.y) / min(ray.y, -0.005), 5.0, 240.0);
+          vec2 worldXZ = camPos.xz + ray.xz * dist;
+          float t = time * 0.88;
+
+          // Distance-based anti-aliasing attenuation so the far horizon stays silky-smooth
+          float detailFade = exp(-dist * 0.0115);
+          float eps = mix(0.09, 0.45, smoothstep(10.0, 110.0, dist));
+
+          // 2. Analytical 3D water normal from dual-scrolling wave height field
+          float hC = waveHeight(worldXZ, t, detailFade);
+          float hX = waveHeight(worldXZ + vec2(eps, 0.0), t, detailFade);
+          float hZ = waveHeight(worldXZ + vec2(0.0, eps), t, detailFade);
+          float slopeScale = mix(0.32, 0.14, smoothstep(12.0, 110.0, dist));
+          vec3 N = normalize(vec3(-(hX - hC) / eps * slopeScale, 1.0, -(hZ - hC) / eps * slopeScale));
+          vec3 V = -ray;
+
+          // 3. Upward contact probe for island cliffs & white sailboat waterline (strictly skips sky horizon & mullions!)
+          vec3 upSampleNear = texture2D(water, uv + vec2(0.0, px.y * 5.0)).rgb;
+          vec3 upSampleMid  = texture2D(water, uv + vec2(0.0, px.y * 12.0)).rgb;
+          vec3 upSampleFar  = texture2D(water, uv + vec2(0.0, px.y * 22.0)).rgb;
+          float isSolidNear = (1.0 - upSampleNear.b) * (1.0 - smoothstep(0.02, 0.25, upSampleNear.r));
+          float isSolidMid  = (1.0 - upSampleMid.b)  * (1.0 - smoothstep(0.02, 0.25, upSampleMid.r));
+          float leftMid = texture2D(water, uv + vec2(-px.x * 10.0, 0.0)).b;
+          float rightMid = texture2D(water, uv + vec2(px.x * 10.0, 0.0)).b;
+          float notMullion = smoothstep(0.75, 0.99, leftMid * rightMid);
+          // Confine shoreline foam strictly to mid-bay rocks/boat (never at the far horizon or foreground fence)
+          float midBayRange = smoothstep(17.0, 26.0, dist) * (1.0 - smoothstep(82.0, 118.0, dist));
+          float shoreContact = clamp(isSolidNear * 0.65 + isSolidMid * 0.35, 0.0, 1.0) * notMullion * midBayRange;
+          float shallowBand = clamp((1.0 - upSampleFar.b) * (1.0 - upSampleFar.r) * 0.50 + (1.0 - smoothstep(8.0, 34.0, dist)) * 0.85, 0.0, 1.0);
+
+          // 4. miHoYo Stylized 3-Stop Depth Absorption Color Ramp (Linear RGB)
+          vec3 shallowCol = vec3(0.115, 0.535, 0.545); // Luminous shallow turquoise-jade
+          vec3 midCol     = vec3(0.048, 0.285, 0.505); // Clear Genshin coastal cerulean
+          vec3 deepCol    = vec3(0.032, 0.165, 0.375); // Deep sapphire horizon
+
+          // Adapt water body tint softly for dusk & dawn
+          shallowCol = mix(shallowCol, vec3(0.16, 0.38, 0.42), dusk * 0.55);
+          midCol     = mix(midCol,     vec3(0.075, 0.19, 0.36), dusk * 0.55);
+          deepCol    = mix(deepCol,    vec3(0.06, 0.12, 0.28), dusk * 0.50);
+
+          float depthT = smoothstep(12.0, 105.0, dist) * (1.0 - shallowBand * 0.58);
+          vec3 waterBody = mix(shallowCol, midCol, smoothstep(0.0, 0.48, depthT));
+          waterBody = mix(waterBody, deepCol, smoothstep(0.45, 1.0, depthT));
+
+          // Ground softly with Cycles baked plate (keeps boat shadow & island reflection natural!)
+          vec2 refractUV = uv + N.xz * px * (9.0 + 10.0 * detailFade);
+          vec3 stillPlate = texture2D(plate, uv).rgb;
+          vec3 refractPlate = texture2D(water, refractUV).b > 0.96 ? texture2D(plate, refractUV).rgb : stillPlate;
+          // Blend stylized miHoYo depth palette with subtle Cycles lighting bounce
+          vec3 baseWater = mix(waterBody, refractPlate * vec3(0.88, 1.02, 1.08), 0.30);
+
+          // 5. Stylized Shallow Caustics (Voronoi jewel web visible in foreground shallow turquoise)
+          float causticMask = (1.0 - smoothstep(10.0, 38.0, dist)) * (1.0 - night * 0.85);
+          if (causticMask > 0.01) {
+            float c1 = voronoi(worldXZ * 0.48 + vec2(t * 0.14, -t * 0.11), t * 1.1);
+            float c2 = voronoi(worldXZ * 0.48 - vec2(t * 0.10, t * 0.13) + 3.1, t * 0.9);
+            float web = smoothstep(0.46, 0.82, min(c1, c2) * 1.18);
+            vec3 causticCol = mix(vec3(0.24, 0.66, 0.62), vec3(0.55, 0.44, 0.24), dusk * 0.7);
+            baseWater += causticCol * web * causticMask * 0.24;
+          }
+
+          // 6. Sun Direction & Subsurface Scattering (SSS) through sunlit wave crests
+          vec3 sunDir = normalize(vec3(-0.76, mix(0.36, 0.16, dusk), -0.52));
+          float sssView = pow(clamp(dot(V, normalize(-sunDir + N * 0.55)), 0.0, 1.0), 3.0);
+          float crestHeight = smoothstep(-0.12, 0.52, hC);
+          vec3 sssColor = mix(vec3(0.06, 0.46, 0.48), vec3(0.42, 0.32, 0.18), dusk * 0.75);
+          baseWater += sssColor * (0.35 + 0.65 * sssView) * crestHeight * (0.36 + 0.42 * shallowBand) * (1.0 - night * 0.85);
+
+          // 7. Physical Schlick Fresnel + Planar Sky Reflection (bay-sky.webp)
+          float NdotV = max(dot(N, V), 0.0);
+          float fresnel = 0.04 + 0.96 * pow(1.0 - NdotV, 4.0);
+          vec3 R = reflect(ray, N);
+          float rHead = atan(-R.z, -R.x);
+          float rLat = clamp(asin(clamp(abs(R.y), 0.0, 1.0)), 0.0, 1.2);
+          vec2 skyUV = vec2(rHead / 6.28318531 - 0.00051 * time, clamp((rLat + 0.08) * 1.85, 0.05, 0.95));
+          vec3 skyRefl = texture2D(sky, skyUV).rgb;
+          // Tint reflection for dusk sunset & dawn rose
+          skyRefl = mix(skyRefl, vec3(0.88, 0.48, 0.24), dusk * 0.58);
+          skyRefl = mix(skyRefl, vec3(0.76, 0.56, 0.58), dawn * 0.42);
+          vec3 sea = mix(baseWater, skyRefl, clamp(fresnel * 0.68, 0.04, 0.62));
+
+          // 8. miHoYo Stylized Crisp Cel Specular + Jewel Sun-Path Sparkles (Blinn-Phong)
+          vec3 H = normalize(sunDir + V);
+          float NdotH = max(dot(N, H), 0.0);
+          float broadSpec = pow(NdotH, 42.0) * 0.34;
+          // Stylized quantized cel highlight bands (clean anime ocean glints, zero horizontal stripe artifacts!)
+          float crispGlint = smoothstep(0.915, 0.965, pow(NdotH, 16.0)) * (0.45 + 0.55 * detailFade);
+          float starSparkle = smoothstep(0.975, 0.992, pow(NdotH, 46.0)) * (0.5 + 0.5 * sin(worldXZ.x * 3.1 + worldXZ.y * 2.7 + t * 2.4));
+          vec3 sunTint = mix(vec3(1.0, 0.96, 0.86), vec3(1.0, 0.68, 0.34), dusk * 0.85);
+          sunTint = mix(sunTint, vec3(1.0, 0.84, 0.78), dawn * 0.55);
+          sea += sunTint * (broadSpec + crispGlint * 0.42 + starSparkle * 0.65);
+
+          // 9. Stylized Cel-Stepped Shoreline & Boat Contact Foam (animated cellular lapping)
+          if (shoreContact > 0.03) {
+            float cell = voronoi(worldXZ * 0.65 + vec2(t * 0.22, -t * 0.16), t * 1.4);
+            float lap = 0.5 + 0.5 * sin(dist * 0.55 - t * 2.1 + cell * 3.0);
+            float foamMask = smoothstep(0.42, 0.58, shoreContact * (0.62 + 0.52 * lap) - cell * 0.26);
+            vec3 foamCol = mix(vec3(0.84, 0.92, 0.94), vec3(0.92, 0.78, 0.64), dusk * 0.65);
+            sea = mix(sea, foamCol, foamMask * 0.72);
+          }
+
+          // 10. Atmospheric Aerial Perspective toward the far horizon
+          float horizonFog = smoothstep(85.0, 225.0, dist);
+          vec3 fogCol = mix(vec3(0.46, 0.64, 0.74), vec3(0.76, 0.52, 0.36), dusk * 0.65);
+          fogCol = mix(fogCol, vec3(0.68, 0.60, 0.64), dawn * 0.45);
+          sea = mix(sea, fogCol, horizonFog * 0.42);
+
+          color = mix(stillPlate, sea, edgeSoft);
+
+          // Night Stylized Moonlight Water
+          if (night > 0.001) {
+            vec3 nightPlate = texture2D(evening, uv).rgb;
+            vec3 nightRefract = texture2D(water, refractUV).b > 0.96 ? texture2D(evening, refractUV).rgb : nightPlate;
+            vec3 nightBody = mix(vec3(0.012, 0.042, 0.095), vec3(0.008, 0.024, 0.062), depthT);
+            vec3 moonDir = normalize(vec3(-0.62, 0.34, -0.71));
+            vec3 moonH = normalize(moonDir + V);
+            float mSpec = max(dot(N, moonH), 0.0);
+            float moonPath = pow(mSpec, 36.0) * 0.22 + smoothstep(0.93, 0.975, pow(mSpec, 18.0)) * 0.32;
+            vec3 nightSea = mix(nightBody, nightRefract, 0.48) + vec3(0.18, 0.32, 0.52) * moonPath;
+            if (shoreContact > 0.02) {
+              float nFoam = smoothstep(0.45, 0.62, shoreContact);
+              nightSea = mix(nightSea, vec3(0.14, 0.24, 0.36), nFoam * 0.55);
+            }
+            moon = mix(nightPlate, nightSea, edgeSoft);
+          }
         }
-        if(a > .001){
-          float wave = sin(uv.y * 315. + uv.x * 48. - time * 2.5 + .8 * sin(uv.x * 28. - time * .4));
-          vec2 flowUv = (currentMap.rg * 255. - 128.) / 2048.;
-          float strength = smoothstep(.0002, .012, length(flowUv));
-          vec2 ripple = vec2(.0014 * wave, .0007 * sin(uv.x * 124. + uv.y * 137. - time * 1.9)) * strength;
-          float phase = fract(time * .16 + uv.y * 1.2);
-          vec2 drift = .64 * flowUv * a;
-          vec3 first = texture2D(plate, uv + ripple * a - drift * (phase - .5)).rgb;
-          vec3 second = texture2D(plate, uv + ripple * a - drift * (fract(phase + .5) - .5)).rgb;
-          vec3 current = mix(first, second, abs(phase * 2. - 1.));
-          color = mix(color, current * (1. + wave * .028 * strength), a * .96);
-        }
-        gl_FragColor = vec4(color, 1.);
+
+        gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>
-      }`
+        // Match the DOM night plate's opacity in display space.
+        if (night > 0.001) {
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(moon, 1.0)).rgb, night);
+        }
+      }
+    `
   });
-  const mesh = new T.Mesh(new T.PlaneGeometry(2, 2), material);
-  mesh.frustumCulled = false;
-  mesh.renderOrder = -6;
-  let phaseTime = 0, lastNow = 0;
+
+  const surface = new T.Mesh(new T.PlaneGeometry(2, 2), material);
+  surface.frustumCulled = false;
+  surface.renderOrder = -6;
 
   return {
-    mesh,
+    mesh: surface,
     update(seat, w, h, left, top, width, height) {
-      u.plate.value = sets[seat].image;
-      u.water.value = sets[seat].mask;
-      u.gustPlate.value = sets[seat].wind;
-      u.field.value = sets[seat].flow;
+      u.evening.value = sets[seat].evening;
+      u.plate.value = sets[seat].plate;
+      u.water.value = sets[seat].water;
+      const mat4 = new T.Matrix4().fromArray(seats[seat].cameraWorld);
+      u.orientation.value.setFromMatrix4(mat4);
+      u.camPos.value.setFromMatrixPosition(mat4);
+      const proj = seats[seat].projection;
+      u.lens.value.set(proj[0], proj[5]);
       u.crop.value.set(width / w, height / h, -left / w, 1 + (top - height) / h);
     },
-    tick(now, motion, windLevel = 0.25) {
-      mesh.visible = motion;
-      const dt = lastNow ? Math.min((now - lastNow) * 0.001, 0.1) : 0;
-      lastNow = now;
-      const boost = 0.72 + T.MathUtils.clamp(windLevel, 0, 1) * 0.85;
-      u.windBoost.value = boost;
-      phaseTime += dt * (0.9 + T.MathUtils.clamp(windLevel, 0, 1) * 0.45);
-      u.time.value = phaseTime;
+    tick(time, night, dusk = 0, dawn = 0) {
+      u.time.value = time;
+      u.night.value = night;
+      u.dusk.value = dusk;
+      u.dawn.value = dawn;
     },
     dispose() {
-      mesh.geometry.dispose();
+      surface.geometry.dispose();
       material.dispose();
-      for (const set of Object.values(sets)) Object.values(set).forEach(texture => texture.dispose());
+      sky.dispose();
+      for (const set of Object.values(sets)) {
+        set.water.dispose();
+        set.plate.dispose();
+        set.evening.dispose();
+      }
     }
   };
 }

@@ -35,6 +35,8 @@ export function createPartnerPanel({getScene, getPref, setPref, director, respon
     $('lighting-mode').value = pref.lighting ?? 'day';
     $('motion').checked = pref.motion;
     $('auto-break').checked = pref.autoBreak;
+    if ($('hide-clock-focus')) $('hide-clock-focus').checked = !!pref.hideClockDuringFocus;
+    if ($('chime-enabled')) $('chime-enabled').checked = pref.chimeEnabled !== false;
     $('desktop-notify').checked = !!pref.desktopNotify;
     for (const [id, key] of [['proactive-enabled', 'proactiveEnabled'], ['quiet-hours', 'quietHours'], ['celebration', 'celebration']]) {
       $(id).checked = pref[key];
@@ -112,7 +114,7 @@ export function createPartnerPanel({getScene, getPref, setPref, director, respon
   $('cancel-interaction').onclick = () => director.cancel();
 
   const preferenceIds = [
-    'focus-min', 'break-min', 'mode', 'lighting-mode', 'motion', 'auto-break', 'desktop-notify',
+    'focus-min', 'break-min', 'mode', 'lighting-mode', 'motion', 'auto-break', 'hide-clock-focus', 'chime-enabled', 'desktop-notify',
     'proactive-enabled', 'proactive-minutes', 'proactive-limit',
     'quiet-hours', 'quiet-start', 'quiet-end', 'celebration'
   ];
@@ -153,6 +155,8 @@ export function createPartnerPanel({getScene, getPref, setPref, director, respon
         lighting: $('lighting-mode').value,
         motion: $('motion').checked,
         autoBreak: $('auto-break').checked,
+        hideClockDuringFocus: Boolean($('hide-clock-focus')?.checked),
+        chimeEnabled: $('chime-enabled') ? $('chime-enabled').checked : true,
         desktopNotify,
         proactiveEnabled: $('proactive-enabled').checked,
         proactiveMinutes: +$('proactive-minutes').value,

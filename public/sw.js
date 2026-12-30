@@ -1,5 +1,7 @@
-const CACHE_NAME = 'interlude-shell-v15';
-const PRECACHE = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/scene/room-pack.json', '/scene/sofa.webp'];
+const CACHE_NAME = 'interlude-seabreeze-v1';
+const PRECACHE = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg', '/scene/room-pack.json', '/scene/sofa.webp',
+  '/scene/hydrangeas.bin', '/scene/bay-sky.webp', '/scene/sofa-current.png', '/scene/computer-current.png',
+  '/scene/sofa-empty.webp', '/scene/computer-empty.webp', '/scene/sofa-night.webp', '/scene/computer-night.webp'];
 
 self.addEventListener('install', event => {
   event.waitUntil(

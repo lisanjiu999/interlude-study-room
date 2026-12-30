@@ -18,6 +18,8 @@ export function drinkPhase(t,seat='sofa'){
     carry:ramp(t,3.25,4.55)*(1-ramp(t,7.55,9.25)),
     sip:desk?ramp(t,5.12,5.72)*(1-ramp(t,6.37,6.98)):ramp(t,4.55,5.35)*(1-ramp(t,6.65,7.55)),
     lean:ramp(t,.75,2.8)*(1-ramp(t,3.35,4.7))+ramp(t,7.45,9.1)*(1-ramp(t,9.5,10.7)),
+    // Eyes glance toward the cup before the reach starts, and check the coaster before setting it down.
+    gaze:ramp(t,.52,1.15)*(1-ramp(t,3.55,4.65))+ramp(t,7.15,8.05)*(1-ramp(t,9.45,10.55)),
     support:desk?ramp(t,3.88,4.94)*(1-ramp(t,7.38,8.25)):ramp(t,3.4,4.45)*(1-ramp(t,7.35,8.1)),
     label:t<1.05?(desk?'停下打字':'放下书本'):t<2.85?'伸手':t<3.25?'握住杯把':t<(desk?5.12:4.55)?'拿起':t<(desk?6.98:6.65)?'喝水':t<7.55?'放下杯口':t<9.25?'放回桌面':t<10.7?'松开杯把':'继续学习'
   };

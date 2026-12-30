@@ -1,7 +1,15 @@
 import './style.css';
 import {loadIcons} from './icons.js';
-import {$, all, createToast, labelButton} from './core/dom.js';
-import {computeAtmosphere, formatContextCaption} from './core/atmosphere-state.js';
+import {$, all, createToast, labelButton, node} from './core/dom.js';
+import {
+  MOOD_PRESETS,
+  TIME_SLOTS,
+  WEATHER_MODES,
+  computeAtmosphere,
+  formatContextCaption,
+  normalizeLightingMode,
+  normalizeWeatherMode
+} from './core/atmosphere-state.js';
 import {
   buildVoiceDelivery,
   createSpeechLipSync,
@@ -29,6 +37,14 @@ import {createPartnerPanel} from './ui/partner-panel.js';
 import {createAIChatPanel} from './ui/ai-chat.js';
 import {createJournalPanel} from './ui/journal-panel.js';
 import {createTimerPanel} from './ui/timer-panel.js';
+import {createLighthouseBookPanel} from './ui/lighthouse-book-panel.js';
+import {
+  DEFAULT_BOOKMARK,
+  DEFAULT_OBSERVATION_PREF,
+  mergeHistoryWithPending,
+  normalizeBookmark,
+  normalizeObservationPref
+} from './core/lighthouse-book.js';
 
 loadIcons();
 
@@ -41,23 +57,39 @@ let activePage = 'study';
 let cupViewer = null;
 let cupLoading = null;
 
+function createDefaultPref() {
+  return {
+    focus: 25,
+    break: 5,
+    // M11: New users default to quiet study mode; existing users keep their saved preference.
+    companion: 'quiet',
+    lighting: 'afternoon',
+    weather: 'clear',
+    soundSync: true,
+    chimeEnabled: true,
+    reduceFlash: false,
+    motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    autoBreak: false,
+    hideClockDuringFocus: false,
+    desktopNotify: false,
+    proactiveEnabled: false,
+    proactiveMinutes: 12,
+    proactiveLimit: 4,
+    quietHours: false,
+    quietStart: '22:00',
+    quietEnd: '08:00',
+    celebration: true,
+    lighthouseBookmark: {...DEFAULT_BOOKMARK},
+    observationBook: {...DEFAULT_OBSERVATION_PREF}
+  };
+}
+
 let pref = {
-  focus: 25,
-  break: 5,
-  companion: 'gentle',
-  lighting: 'day',
-  motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
-  autoBreak: false,
-  desktopNotify: false,
-  proactiveEnabled: true,
-  proactiveMinutes: 12,
-  proactiveLimit: 4,
-  quietHours: false,
-  quietStart: '22:00',
-  quietEnd: '08:00',
-  celebration: true,
+  ...createDefaultPref(),
   ...read('preferences', {})
 };
+pref.lighthouseBookmark = normalizeBookmark(pref.lighthouseBookmark);
+pref.observationBook = normalizeObservationPref(pref.observationBook);
 
 function showCup(active) {
   if (cupViewer) {
@@ -78,22 +110,120 @@ function showCup(active) {
 }
 
 let soundPanel;
+let currentAtmosphere = computeAtmosphere();
+
+function renderAtmospherePopover() {
+  const presetsEl = $('atmo-presets');
+  const slotsEl = $('atmo-slots');
+  const weathersEl = $('atmo-weathers');
+  const flashEl = $('atmo-reduce-flash');
+  const curLight = normalizeLightingMode(pref.lighting ?? 'afternoon');
+  const curWeather = normalizeWeatherMode(pref.weather ?? 'clear');
+
+  if (presetsEl) {
+    presetsEl.replaceChildren(...MOOD_PRESETS.map(p => {
+      const btn = node('button', p.label, 'atmo-chip');
+      btn.type = 'button';
+      btn.title = p.note;
+      const active = curLight === p.lighting && curWeather === p.weather;
+      btn.setAttribute('aria-pressed', String(active));
+      btn.onclick = () => {
+        applyAtmospherePref({lighting: p.lighting, weather: p.weather}, `已切换到「${p.label}」`);
+        if (pref.soundSync !== false && p.audioMix) {
+          sound.applyMix(p.audioMix);
+        }
+      };
+      return btn;
+    }));
+  }
+
+  if (slotsEl) {
+    const slotChoices = [...TIME_SLOTS.map(s => ({id: s.id, label: s.label})), {id: 'auto', label: '跟随本地'}];
+    slotsEl.replaceChildren(...slotChoices.map(s => {
+      const btn = node('button', s.label, 'atmo-chip');
+      btn.type = 'button';
+      const active = curLight === s.id || (s.id === 'afternoon' && curLight === 'day') || (s.id === 'evening' && curLight === 'night');
+      btn.setAttribute('aria-pressed', String(active));
+      btn.onclick = () => applyAtmospherePref({lighting: s.id});
+      return btn;
+    }));
+  }
+
+  if (weathersEl) {
+    const weatherChoices = [...WEATHER_MODES.map(w => ({id: w.id, label: w.label})), {id: 'audio', label: '随雨声'}];
+    weathersEl.replaceChildren(...weatherChoices.map(w => {
+      const btn = node('button', w.label, 'atmo-chip');
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', String(curWeather === w.id));
+      btn.onclick = () => applyAtmospherePref({weather: w.id});
+      return btn;
+    }));
+  }
+
+  if (flashEl) {
+    flashEl.checked = Boolean(pref.reduceFlash);
+  }
+  const syncEl = $('atmo-sound-sync');
+  if (syncEl) syncEl.checked = pref.soundSync !== false;
+  const playBtn = $('atmo-play-sound');
+  if (playBtn) {
+    playBtn.textContent = sound.playing ? '暂停当前氛围声景' : '播放当前氛围声景';
+    playBtn.setAttribute('aria-pressed', String(sound.playing));
+  }
+}
+
+function applyAtmospherePref(patch, message = '') {
+  pref = {
+    ...pref,
+    ...patch,
+    lighting: normalizeLightingMode(patch.lighting ?? pref.lighting),
+    weather: normalizeWeatherMode(patch.weather ?? pref.weather),
+    reduceFlash: Boolean(patch.reduceFlash ?? pref.reduceFlash)
+  };
+  if (!write('preferences', pref)) toast('氛围偏好仅在当前页生效。');
+  partnerPanel?.syncPreferenceInputs();
+  syncAtmosphere();
+  aiChatPanel?.renderBookmark();
+  scheduleWorkspaceCloudSync();
+  if (message) toast(message);
+}
+
+function setAtmospherePopoverOpen(open) {
+  const pop = $('atmosphere-popover');
+  const btn = $('lighting-toggle');
+  if (!pop || !btn) return;
+  pop.hidden = !open;
+  btn.setAttribute('aria-expanded', String(open));
+  if (open) renderAtmospherePopover();
+}
+
 function syncAtmosphere() {
   const atmo = computeAtmosphere({
-    lightingMode: pref.lighting ?? 'day',
+    lightingMode: pref.lighting ?? 'afternoon',
+    weatherMode: pref.weather ?? 'clear',
+    reduceFlash: Boolean(pref.reduceFlash),
     soundPlaying: sound.playing,
     levels: sound.levels
   });
+  currentAtmosphere = atmo;
   scene?.setAtmosphere?.(atmo);
   const toggle = $('lighting-toggle');
   if (toggle) {
     const isNight = atmo.night >= 0.5;
-    const label = pref.lighting === 'auto' ? (isNight ? '自动 · 雨夜' : '自动 · 午后') : (isNight ? '雨夜' : '午后');
-    labelButton(toggle, label, isNight ? 'moon-star' : 'sun', true);
+    const isRain = atmo.rain >= 0.25;
+    const iconName = isRain ? 'cloud-rain' : isNight ? 'moon-star' : 'sun';
+    const prefix = pref.lighting === 'auto' ? `自动·${atmo.slotLabel}` : atmo.slotLabel;
+    const label = `${prefix} · ${atmo.weatherLabel}`;
+    labelButton(toggle, label, iconName, true);
     toggle.dataset.night = String(isNight);
-    toggle.title = isNight ? '当前：雨夜暖灯，点击切换晴空午后' : '当前：晴空午后，点击切换雨夜暖灯';
+    toggle.dataset.slot = atmo.slotId;
+    toggle.title = `当前氛围：${label}（点击切换时段与天气）`;
   }
   $('stage').dataset.lighting = atmo.night >= 0.5 ? 'night' : 'day';
+  $('stage').dataset.slot = atmo.slotId;
+  $('stage').dataset.weather = atmo.weatherId;
+  if (!$('atmosphere-popover')?.hidden) renderAtmospherePopover();
+  lighthouseBookPanel?.render();
 }
 
 const sound = new SoundDesk(() => {
@@ -137,6 +267,7 @@ function respond(event, source = 'user') {
 
 let timerPanel;
 let journalPanel;
+let lighthouseBookPanel;
 let checkinPanel;
 let supervisorPanel;
 let authPanel;
@@ -271,6 +402,7 @@ function adopt() {
   $('save-state').lastChild.textContent = store.dirty ? '未保存' : '存储受限';
   timerPanel?.refresh();
   aiChatPanel?.renderBookmark();
+  lighthouseBookPanel?.render();
   syncFocusPresence();
   if (activePage === 'journal') journalPanel?.render();
 }
@@ -310,8 +442,11 @@ const ui = roomUI(
   },
   id => {
     activePage = id ?? 'study';
+    if (id) setAtmospherePopoverOpen(false);
     if (id === 'journal') {
       if (store.error) $('toast').hidden = true;
+      lighthouseBookPanel?.markBookViewed();
+      lighthouseBookPanel?.render();
       journalPanel.render();
     }
     if (id === 'checkin') checkinPanel?.render();
@@ -352,6 +487,11 @@ const ui = roomUI(
         scheduleWorkspaceCloudSync();
       }
       director.setSeatChanging(false);
+    },
+    onToggleTimer() {
+      if (authPanel?.isAuthenticated && state.active) {
+        timerPanel?.toggle();
+      }
     }
   }
 );
@@ -430,7 +570,7 @@ journalPanel = createJournalPanel({
     if (!authPanel?.isAuthenticated) return;
     try {
       await api.post('/api/v1/sync/import', {records});
-      await hydrateFromCloud();
+      await hydrateFromCloud(authPanel?.user?.id ?? null);
     } catch {
       authPanel.setSyncState('error', '导入待同步');
     }
@@ -454,6 +594,9 @@ timerPanel = createTimerPanel({
     const body = note ? `《${note}》已完成，回到雨后书房歇一会儿吧。` : '回到雨后书房歇一会儿吧。';
     notifier.notify(title, body);
   },
+  onChime: kind => {
+    if (pref.chimeEnabled !== false) sound.playChime(kind);
+  },
   onRecordTasksUpdated: async updatedRecord => {
     if (!authPanel?.isAuthenticated) return;
     const srvId = updatedRecord.serverId || serverIdByUid.get(updatedRecord.id);
@@ -466,6 +609,42 @@ timerPanel = createTimerPanel({
     }
   },
   getAIConfig: () => aiChatPanel?.config ?? null,
+  toast
+});
+
+lighthouseBookPanel = createLighthouseBookPanel({
+  getState: () => state,
+  getPref: () => pref,
+  getIsAuthenticated: () => Boolean(authPanel?.isAuthenticated),
+  getIsNight: () => $('stage').dataset.lighting === 'night',
+  getSeat: () => ui.seat,
+  getAtmosphereInfo: () => currentAtmosphere,
+  onChime: kind => {
+    if (pref.chimeEnabled !== false) sound.playChime(kind);
+  },
+  onUpdatePref(patch) {
+    pref = {
+      ...pref,
+      ...patch,
+      lighthouseBookmark: normalizeBookmark(patch.lighthouseBookmark ?? pref.lighthouseBookmark),
+      observationBook: normalizeObservationPref(patch.observationBook ?? pref.observationBook)
+    };
+    write('preferences', pref);
+    partnerPanel?.syncPreferenceInputs();
+    timerPanel?.refresh();
+    scheduleWorkspaceCloudSync();
+  },
+  onQuickStart: opts => timerPanel.quickStart(opts),
+  onResumeLast: (merged, resume) => {
+    if (merged.addedCount > 0) {
+      toast(`已带入 ${merged.addedCount} 项未完成任务，接着上次继续。`);
+    } else if (resume.privacyHideTitle) {
+      toast('已从上次的书签继续。');
+    }
+    return timerPanel.resumeStudy(merged);
+  },
+  onStartBreak: () => timerPanel.startBreak(),
+  openSheet: (id, trigger) => ui.open(id, trigger),
   toast
 });
 let ttsController = null;
@@ -614,20 +793,51 @@ partnerPanel = createPartnerPanel({
   toast
 });
 
-$('lighting-toggle').onclick = () => {
-  const current = computeAtmosphere({lightingMode: pref.lighting ?? 'day'}).night >= 0.5;
-  pref = {...pref, lighting: current ? 'day' : 'night'};
-  if (!write('preferences', pref)) toast('光影偏好仅在当前页生效。');
-  partnerPanel.syncPreferenceInputs();
-  syncAtmosphere();
-  aiChatPanel?.renderBookmark();
-  scheduleWorkspaceCloudSync();
+$('lighting-toggle').onclick = e => {
+  e.stopPropagation();
+  const pop = $('atmosphere-popover');
+  if (!pop) return;
+  setAtmospherePopoverOpen(pop.hidden);
 };
 
-async function hydrateFromCloud() {
+$('atmo-close')?.addEventListener('click', () => setAtmospherePopoverOpen(false));
+$('atmo-sound-sync')?.addEventListener('change', e => {
+  applyAtmospherePref({soundSync: e.currentTarget.checked});
+});
+$('atmo-reduce-flash')?.addEventListener('change', e => {
+  applyAtmospherePref({reduceFlash: e.currentTarget.checked});
+});
+$('atmo-play-sound')?.addEventListener('click', () => {
+  if (sound.playing) {
+    sound.pause();
+  } else {
+    const curLight = normalizeLightingMode(pref.lighting ?? 'afternoon');
+    const curWeather = normalizeWeatherMode(pref.weather ?? 'clear');
+    const match = MOOD_PRESETS.find(p => p.lighting === curLight && p.weather === curWeather);
+    if (pref.soundSync !== false && match?.audioMix) {
+      sound.applyMix(match.audioMix);
+    }
+    sound.start();
+  }
+  renderAtmospherePopover();
+});
+document.addEventListener('pointerdown', e => {
+  const pop = $('atmosphere-popover');
+  if (!pop || pop.hidden) return;
+  if (pop.contains(e.target) || $('lighting-toggle')?.contains(e.target)) return;
+  setAtmospherePopoverOpen(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('atmosphere-popover')?.hidden) {
+    setAtmospherePopoverOpen(false);
+  }
+});
+
+async function hydrateFromCloud(userId = null) {
   const res = await api.get('/api/v1/sync/bootstrap');
   const {state: cloudState, history: cloudRecords} = res.data;
 
+  const previousSynced = new Set(syncedRecordUids);
   syncedRecordUids.clear();
   serverIdByUid.clear();
   const mappedHistory = (cloudRecords || []).map(r => {
@@ -649,12 +859,22 @@ async function hydrateFromCloud() {
     };
   });
 
-  if (cloudState?.preferences && Object.keys(cloudState.preferences).length) {
-    pref = {...pref, ...cloudState.preferences};
-    write('preferences', pref);
-    partnerPanel?.syncPreferenceInputs();
-    syncAtmosphere();
-  }
+  // Reset to clean per-account defaults before applying this account's cloud preferences so accounts never leak.
+  const basePref = createDefaultPref();
+  const cloudPref = cloudState?.preferences && Object.keys(cloudState.preferences).length
+    ? cloudState.preferences
+    : {};
+  pref = {
+    ...basePref,
+    ...cloudPref,
+    lighthouseBookmark: normalizeBookmark(cloudPref.lighthouseBookmark),
+    observationBook: normalizeObservationPref(cloudPref.observationBook)
+  };
+  write('preferences', pref);
+  partnerPanel?.syncPreferenceInputs();
+  partnerPanel?.renderPartnerOptions();
+  syncAtmosphere();
+
   if (cloudState?.decorSlots) {
     decorPanel.setSlots(cloudState.decorSlots);
   }
@@ -662,13 +882,25 @@ async function hydrateFromCloud() {
     ui.setSeat(cloudState.seat);
   }
 
+  // Preserve offline pending records only when local state belongs to the exact same account.
+  const sameOwner = userId != null && state.ownerUserId === userId;
+  const {merged, pendingUpload} = mergeHistoryWithPending(
+    sameOwner ? state.history : [],
+    mappedHistory,
+    sameOwner ? previousSynced : new Set()
+  );
+
   await store.update(() => ({
+    ownerUserId: userId ?? state.ownerUserId ?? null,
     active: cloudState?.activeSession ?? null,
     draftTasks: cloudState?.draftTasks ?? [],
-    history: mappedHistory,
+    history: merged,
     weeklyReviews: {}
   }));
   adopt();
+  if (pendingUpload.length > 0) {
+    await syncNewRecordsToCloud();
+  }
   authPanel?.setSyncState('synced');
 }
 
@@ -677,7 +909,7 @@ authPanel = createAuthPanel({
   toast,
   async onAuthenticated(user, {redirectPath} = {}) {
     try {
-      await hydrateFromCloud();
+      await hydrateFromCloud(user?.id ?? null);
     } catch (err) {
       toast(err.message || '云端数据加载遇到问题');
     }
@@ -702,8 +934,15 @@ authPanel = createAuthPanel({
     syncedRecordUids.clear();
     serverIdByUid.clear();
     journalPanel?.resetCloudSearch?.();
+    lighthouseBookPanel?.resetForLogout?.();
+    setAtmospherePopoverOpen(false);
+    pref = createDefaultPref();
+    write('preferences', pref);
+    partnerPanel?.syncPreferenceInputs();
+    partnerPanel?.renderPartnerOptions();
+    syncAtmosphere();
     ui.close();
-    await store.update(() => initial());
+    await store.update(() => ({...initial(), ownerUserId: null}));
     adopt();
   }
 });

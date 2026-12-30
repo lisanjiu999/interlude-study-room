@@ -1,0 +1,1055 @@
+/* ============================================================================
+ * 鲸歌花房 · 手工博物手账 UI 2.0（奶油宣纸 × 浅橡木底座 × 拉丝黄铜 × 和纸胶带）
+ * 白天 / 黄昏 / 夜晚三态自适应，告别单调扁平网页圆角框。
+ * ============================================================================ */
+
+#stage {
+  color-scheme: light;
+  --ivory: #1c3847;
+  --dim: #546d78;
+  --text-soft: #2d4e5e;
+  --text-placeholder: #7a9099;
+  --accent: #a24e35;
+  --accent-bright: #195968;
+  --accent-hover: #873b25;
+  --focus-ring: #c6863c;
+  --accent-danger: #b54534;
+  --accent-night: #2c6680;
+  --bg-option: #faf5ea;
+
+  --line-subtle: rgba(154, 134, 102, 0.22);
+  --line-muted: rgba(154, 134, 102, 0.36);
+  --line-input: rgba(138, 120, 92, 0.48);
+
+  /* Multi-Material Tokens: Cotton Paper + Honey Oak + Brushed Brass + Wax Seal */
+  --paper-glass: rgba(252, 248, 239, 0.90);
+  --paper-glass-strong: rgba(253, 249, 240, 0.96);
+  --paper-kraft: rgba(235, 220, 192, 0.92);
+  --paper-card: rgba(247, 241, 229, 0.84);
+  --paper-chip: rgba(255, 253, 248, 0.82);
+  --paper-chip-active: rgba(25, 89, 104, 0.13);
+  --paper-border: rgba(186, 162, 124, 0.62);
+  --brass-line: rgba(196, 156, 94, 0.52);
+  --brass-strong: #c49550;
+  --paper-highlight: rgba(255, 255, 255, 0.86);
+  --paper-shadow: 0 12px 30px rgba(42, 56, 66, 0.15), 0 2px 6px rgba(42, 56, 66, 0.08);
+
+  /* Warm Honey-Oak Tray for Bottom Dock & Audio Plaque */
+  --oak-tray: linear-gradient(180deg, rgba(245, 234, 212, 0.92) 0%, rgba(231, 213, 182, 0.91) 100%);
+  --oak-border: rgba(176, 142, 96, 0.68);
+  --oak-lip: rgba(154, 122, 80, 0.38);
+  --enamel-badge: rgba(253, 249, 241, 0.88);
+  --enamel-hover: rgba(255, 252, 245, 1);
+
+  /* Wax-Seal / Stamp Tactile CTA */
+  --paper-primary-bg: linear-gradient(180deg, #256878 0%, #194d5b 100%);
+  --paper-primary-hover: linear-gradient(180deg, #2d7788 0%, #1e5969 100%);
+  --paper-primary-lip: #103540;
+  --paper-primary-ink: #fffcf4;
+  --paper-pill-bg: rgba(236, 228, 212, 0.72);
+  --paper-input-bg: rgba(255, 253, 248, 0.85);
+  --paper-ring-track: rgba(28, 56, 71, 0.14);
+  --paper-ring-focus: #b96d38;
+  --paper-ring-break: #2d7a78;
+  --washi-tape: rgba(156, 198, 196, 0.64);
+  --washi-tape-alt: rgba(234, 194, 138, 0.58);
+  --spine-bg: linear-gradient(180deg, #b8664c 0%, #9b4d35 100%);
+  --paper-shade: linear-gradient(
+    to left,
+    rgba(244, 238, 225, 0.58) 0,
+    rgba(244, 238, 225, 0.36) 270px,
+    rgba(244, 238, 225, 0.14) 450px,
+    transparent 74%
+  );
+  --surface-toast: rgba(253, 249, 240, 0.96);
+
+  /* Subtle Cotton Paper Texture & Botanical Watermark (lightweight inline SVGs) */
+  --paper-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+  --botanical-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110' viewBox='0 0 110 110' fill='none' stroke='%23285668' stroke-width='1.1' stroke-linecap='round' opacity='0.11'%3E%3Cpath d='M18 96C34 78 52 60 76 34'/%3E%3Ccircle cx='78' cy='32' r='8'/%3E%3Ccircle cx='88' cy='42' r='7'/%3E%3Ccircle cx='68' cy='42' r='7'/%3E%3Ccircle cx='78' cy='50' r='7'/%3E%3Cpath d='M48 66C36 62 28 52 26 42C38 46 46 54 48 66Z'/%3E%3Cpath d='M58 58C70 60 80 68 84 78C72 76 62 68 58 58Z'/%3E%3Cpath d='M12 88Q24 84 36 88T60 88T84 88'/%3E%3C/svg%3E");
+  --corner-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18' fill='none' stroke='%23b88d4c' stroke-width='1.3'%3E%3Cpath d='M1 14V2.5A1.5 1.5 0 0 1 2.5 1H14M4 11V4H11'/%3E%3C/svg%3E");
+  --corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18' fill='none' stroke='%23b88d4c' stroke-width='1.3'%3E%3Cpath d='M17 14V2.5A1.5 1.5 0 0 0 15.5 1H4M14 11V4H7'/%3E%3C/svg%3E");
+  --corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18' fill='none' stroke='%23b88d4c' stroke-width='1.3'%3E%3Cpath d='M1 4V15.5A1.5 1.5 0 0 0 2.5 17H14M4 7V14H11'/%3E%3C/svg%3E");
+  --corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18' fill='none' stroke='%23b88d4c' stroke-width='1.3'%3E%3Cpath d='M17 4V15.5A1.5 1.5 0 0 1 15.5 17H4M14 7V14H7'/%3E%3C/svg%3E");
+
+  --cal-0: #ebe4d4;
+  --cal-1: #c5dedd;
+  --cal-2: #8ec0c5;
+  --cal-3: #4c90a0;
+  --cal-4: #1d5a6d;
+}
+
+/* Golden Dusk — Warm Honey Parchment & Terracotta Wax Seal */
+#stage[data-slot="dusk"] {
+  --paper-glass: rgba(253, 245, 232, 0.90);
+  --paper-glass-strong: rgba(253, 246, 235, 0.96);
+  --paper-kraft: rgba(235, 211, 178, 0.92);
+  --paper-border: rgba(202, 158, 108, 0.66);
+  --oak-tray: linear-gradient(180deg, rgba(246, 230, 204, 0.92) 0%, rgba(232, 206, 172, 0.91) 100%);
+  --paper-primary-bg: linear-gradient(180deg, #b25a3e 0%, #8e422b 100%);
+  --paper-primary-hover: linear-gradient(180deg, #c26547 0%, #9f4b32 100%);
+  --paper-primary-lip: #652b1a;
+  --paper-ring-focus: #c46d34;
+}
+
+/* Evening & Midnight — Warm Walnut Candlelight & Brushed Brass */
+#stage[data-lighting="night"] {
+  color-scheme: dark;
+  --ivory: #fbf4e4;
+  --dim: #cfc3b2;
+  --text-soft: #eae0cf;
+  --text-placeholder: #b2a694;
+  --accent: #f0c67d;
+  --accent-bright: #ffe1a4;
+  --accent-hover: #f8d493;
+  --focus-ring: #f2cb84;
+  --accent-danger: #f4a487;
+  --accent-night: #a9cce0;
+  --bg-option: #2a2420;
+
+  --line-subtle: rgba(235, 214, 178, 0.14);
+  --line-muted: rgba(235, 214, 178, 0.26);
+  --line-input: rgba(235, 214, 178, 0.36);
+
+  --paper-glass: rgba(36, 30, 26, 0.86);
+  --paper-glass-strong: rgba(34, 28, 24, 0.95);
+  --paper-kraft: rgba(58, 47, 38, 0.92);
+  --paper-card: rgba(48, 40, 34, 0.82);
+  --paper-chip: rgba(255, 244, 224, 0.07);
+  --paper-chip-active: rgba(240, 198, 125, 0.20);
+  --paper-border: rgba(226, 190, 134, 0.34);
+  --brass-line: rgba(232, 196, 136, 0.32);
+  --brass-strong: #e3b974;
+  --paper-highlight: rgba(255, 244, 220, 0.09);
+  --paper-shadow: 0 14px 36px rgba(8, 6, 4, 0.52);
+
+  --oak-tray: linear-gradient(180deg, rgba(50, 40, 33, 0.92) 0%, rgba(36, 29, 24, 0.94) 100%);
+  --oak-border: rgba(224, 186, 128, 0.32);
+  --oak-lip: rgba(12, 9, 7, 0.65);
+  --enamel-badge: rgba(255, 244, 224, 0.08);
+  --enamel-hover: rgba(240, 198, 125, 0.18);
+
+  --paper-primary-bg: linear-gradient(180deg, #b57c44 0%, #8c5a2c 100%);
+  --paper-primary-hover: linear-gradient(180deg, #c78b4f 0%, #9f6734 100%);
+  --paper-primary-lip: #5a3719;
+  --paper-primary-ink: #fff9ec;
+  --paper-pill-bg: rgba(56, 47, 40, 0.72);
+  --paper-input-bg: rgba(22, 18, 15, 0.62);
+  --paper-ring-track: rgba(255, 244, 220, 0.16);
+  --paper-ring-focus: #f0c67d;
+  --paper-ring-break: #9fc4c1;
+  --washi-tape: rgba(132, 174, 174, 0.34);
+  --washi-tape-alt: rgba(226, 184, 118, 0.30);
+  --spine-bg: linear-gradient(180deg, #7f4935 0%, #5e3324 100%);
+  --paper-shade: linear-gradient(
+    to left,
+    rgba(20, 16, 14, 0.72) 0,
+    rgba(22, 18, 16, 0.50) 270px,
+    rgba(22, 18, 16, 0.18) 480px,
+    transparent 76%
+  );
+  --surface-toast: rgba(38, 32, 27, 0.96);
+  --botanical-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110' viewBox='0 0 110 110' fill='none' stroke='%23f0c67d' stroke-width='1.1' stroke-linecap='round' opacity='0.11'%3E%3Cpath d='M18 96C34 78 52 60 76 34'/%3E%3Ccircle cx='78' cy='32' r='8'/%3E%3Ccircle cx='88' cy='42' r='7'/%3E%3Ccircle cx='68' cy='42' r='7'/%3E%3Ccircle cx='78' cy='50' r='7'/%3E%3Cpath d='M48 66C36 62 28 52 26 42C38 46 46 54 48 66Z'/%3E%3Cpath d='M58 58C70 60 80 68 84 78C72 76 62 68 58 58Z'/%3E%3Cpath d='M12 88Q24 84 36 88T60 88T84 88'/%3E%3C/svg%3E");
+
+  --cal-0: #3a332d;
+  --cal-1: #5a4c3e;
+  --cal-2: #876b4c;
+  --cal-3: #b98f5c;
+  --cal-4: #ecc381;
+}
+
+/* ============================================================================
+ * Base HUD Typography Reset (No Muddy Black Shadows on Paper)
+ * ============================================================================ */
+#stage .quiet-ui,
+#stage .clock-hud,
+#stage #wake {
+  color: var(--ivory);
+  text-shadow: none;
+}
+
+#stage .quiet-ui svg,
+#stage .clock-hud svg {
+  filter: none;
+}
+
+/* ============================================================================
+ * 1. Top-Left Coastal Nameplate & Compact Passport Avatar Badge
+ * ============================================================================ */
+#stage .place {
+  position: absolute;
+  border-radius: 14px;
+  padding: 6px 10px 6px 14px;
+  gap: 10px;
+  border: 1px solid var(--paper-border);
+  background-color: var(--paper-glass);
+  background-image: var(--paper-texture);
+  backdrop-filter: blur(14px) saturate(1.1);
+  box-shadow: var(--paper-shadow), 0 3px 0 var(--oak-lip), inset 0 1px 0 var(--paper-highlight);
+  transition: background 0.35s ease, border-color 0.35s ease, opacity 0.65s ease;
+}
+
+#stage .place::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid var(--brass-line);
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+#stage .brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 22px;
+  letter-spacing: 0.14em;
+}
+
+#stage .brand-star {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--brass-strong);
+  transform: translateY(-1px);
+}
+
+#stage .lighting-toggle {
+  position: relative;
+  border: 1px solid var(--brass-line);
+  background: var(--paper-chip);
+  color: var(--ivory);
+  border-radius: 999px;
+  padding: 4px 11px;
+  box-shadow: 0 1.5px 0 var(--oak-lip);
+  transition: transform 0.16s ease, border-color 0.2s, background 0.2s;
+}
+
+#stage .lighting-toggle:hover {
+  transform: translateY(-1px);
+  color: var(--accent-bright);
+  border-color: var(--accent-bright);
+  background: var(--enamel-hover);
+}
+
+/* Compact Circular Passport Avatar & Dropdown Card */
+#stage .account-bar {
+  position: relative;
+  margin-left: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+}
+
+#stage .account-trigger {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  border: 1.5px solid var(--brass-strong);
+  background: var(--paper-primary-bg);
+  color: var(--paper-primary-ink);
+  font: 500 13px/1 var(--serif);
+  box-shadow: 0 2px 5px rgba(24, 52, 64, 0.24);
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+#stage .account-trigger:hover {
+  transform: scale(1.07);
+}
+
+#stage .account-sync-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #3aa07c;
+  border: 1.5px solid var(--paper-glass-strong);
+}
+
+#stage .account-sync-dot[data-state="error"] {
+  background: #d05842;
+}
+
+#stage .account-sync-dot[data-state="syncing"] {
+  background: #e0a74a;
+}
+
+#stage .account-popover {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 226px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--paper-border);
+  background-color: var(--paper-glass-strong);
+  background-image: var(--paper-texture);
+  box-shadow: var(--paper-shadow), 0 3px 0 var(--oak-lip);
+  color: var(--ivory);
+  display: grid;
+  gap: 8px;
+  z-index: 9;
+  font: 12px/1.4 var(--sans);
+  letter-spacing: 0.02em;
+}
+
+#stage .account-popover[hidden] {
+  display: none;
+}
+
+#stage .account-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+#stage .account-pop-head strong {
+  font: 600 14px/1.3 var(--serif);
+  color: var(--ivory);
+}
+
+#stage .account-pop-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--line-muted);
+}
+
+#stage .account-role-tag {
+  background: var(--paper-chip-active);
+  color: var(--accent-bright);
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+#stage .cloud-sync-badge {
+  color: #2c7a6b;
+  font-size: 11px;
+}
+
+#stage[data-lighting="night"] .cloud-sync-badge {
+  color: #b7d7c8;
+}
+
+#stage .account-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--line-muted);
+  background: var(--paper-chip);
+  color: var(--text-soft);
+  padding: 4px 10px;
+}
+
+#stage .account-logout-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ============================================================================
+ * 2. Top-Right Arched Watchmaker Clock Plaque (.clock-hud)
+ * ============================================================================ */
+#stage .clock-hud {
+  border-radius: 26px 26px 13px 13px;
+  padding: 11px 16px 8px;
+  border: 1px solid var(--paper-border);
+  background-color: var(--paper-glass);
+  background-image: var(--paper-texture);
+  backdrop-filter: blur(14px) saturate(1.1);
+  box-shadow: var(--paper-shadow), 0 3px 0 var(--oak-lip), inset 0 1px 0 var(--paper-highlight);
+  transition: background 0.35s ease, border-color 0.35s ease, opacity 0.65s ease;
+}
+
+#stage .clock-hud::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 22px 22px 9px 9px;
+  border: 1px solid var(--brass-line);
+  pointer-events: none;
+}
+
+#stage .clock-crest {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--brass-strong);
+  background: var(--paper-glass-strong);
+  border-radius: 999px;
+}
+
+#stage .clock-progress-ring .ring-track {
+  stroke: var(--paper-ring-track);
+}
+
+#stage .clock-progress-ring .ring-arc {
+  stroke: var(--paper-ring-focus);
+}
+
+#stage .clock-progress-ring[data-kind="break"] .ring-arc {
+  stroke: var(--paper-ring-break);
+}
+
+/* ============================================================================
+ * 3. Double-Layered Offset Stationery Bookmark Card (#quick-start-dock)
+ *    Tilted kraft backing + brass filigree corners + botanical watermark + wax-seal CTA
+ * ============================================================================ */
+#stage .quick-start-dock {
+  top: calc(max(16px, env(safe-area-inset-top)) + 98px);
+  overflow: visible;
+  border-radius: 10px;
+  padding: 15px 17px 14px;
+  border: 1px solid var(--paper-border);
+  background-color: var(--paper-glass);
+  background-image: var(--botanical-mark), var(--paper-texture);
+  background-position: right -6px bottom -8px, 0 0;
+  background-repeat: no-repeat, repeat;
+  backdrop-filter: blur(14px) saturate(1.1);
+  box-shadow: var(--paper-shadow), inset 0 1px 0 var(--paper-highlight);
+}
+
+/* Tilted kraft backing card peeking behind the stationery sheet */
+#stage .quick-start-dock::before {
+  content: "";
+  position: absolute;
+  inset: 1px -3px -3px 2px;
+  z-index: -1;
+  border-radius: 10px;
+  background: var(--paper-kraft);
+  border: 1px dashed var(--brass-line);
+  transform: rotate(-1.7deg);
+  box-shadow: 0 6px 18px rgba(34, 46, 54, 0.14);
+  pointer-events: none;
+}
+
+/* 4 Fine Brushed-Brass Filigree Corners */
+#stage .card-corners {
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  background-image: var(--corner-tl), var(--corner-tr), var(--corner-bl), var(--corner-br);
+  background-position: left top, right top, left bottom, right bottom;
+  background-repeat: no-repeat;
+}
+
+/* Woven Terracotta Whale-Tail Silk Ribbon with Golden Center Stitch */
+#stage .bookmark-ribbon {
+  top: -3px;
+  right: 18px;
+  width: 17px;
+  height: 36px;
+  background: linear-gradient(180deg, #bf5e43 0%, #9b442d 100%);
+  box-shadow: 0 3px 6px rgba(90, 32, 18, 0.28);
+  opacity: 1;
+}
+
+#stage .bookmark-ribbon::after {
+  content: "";
+  position: absolute;
+  inset: 3px 7px 9px;
+  border-left: 1px dashed rgba(255, 224, 168, 0.72);
+}
+
+#stage .quick-start-dock small {
+  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+#stage .quick-start-dock strong {
+  color: var(--ivory);
+  font-size: 18px;
+}
+
+#stage .quick-start-dock p {
+  color: var(--dim);
+  margin-bottom: 11px;
+  padding-bottom: 9px;
+  border-bottom: 1px dashed var(--line-muted);
+}
+
+/* Tactile Wax-Seal / Stamp Primary CTA Button */
+#stage .quick-primary-btn {
+  position: relative;
+  min-height: 40px;
+  border: 1px solid rgba(255, 240, 206, 0.25);
+  border-radius: 10px;
+  background: var(--paper-primary-bg);
+  color: var(--paper-primary-ink);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  box-shadow: 0 3px 0 var(--paper-primary-lip), 0 7px 14px rgba(24, 52, 66, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.2s;
+}
+
+#stage .quick-primary-btn:hover {
+  transform: translateY(-1px);
+  background: var(--paper-primary-hover);
+  box-shadow: 0 4px 0 var(--paper-primary-lip), 0 9px 18px rgba(24, 52, 66, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+#stage .quick-primary-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--paper-primary-lip), 0 2px 6px rgba(24, 52, 66, 0.2);
+}
+
+/* Postage-Ticket Duration & Action Chips */
+#stage .quick-start-pills button,
+#stage .quick-wrapup-actions button:not(.quick-primary-btn),
+#stage .atmo-chip {
+  border-radius: 8px;
+  border: 1px solid var(--line-muted);
+  background: var(--paper-chip);
+  color: var(--text-soft);
+  box-shadow: 0 1.5px 0 var(--oak-lip);
+  transition: transform 0.14s ease, border-color 0.18s, background 0.18s, color 0.18s;
+}
+
+#stage .quick-start-pills button:hover,
+#stage .quick-start-pills button[aria-pressed="true"],
+#stage .quick-wrapup-actions button:not(.quick-primary-btn):hover,
+#stage .atmo-chip:hover,
+#stage .atmo-chip[aria-pressed="true"] {
+  transform: translateY(-1px);
+  border-color: var(--accent-bright);
+  background: var(--paper-chip-active);
+  color: var(--accent-bright);
+  font-weight: 600;
+}
+
+#stage .quick-stamp-row button,
+#stage .atmo-sound-btn {
+  border-radius: 8px;
+  border: 1px dashed rgba(162, 78, 53, 0.48);
+  background: rgba(162, 78, 53, 0.09);
+  color: var(--accent);
+  box-shadow: 0 1.5px 0 var(--oak-lip);
+}
+
+#stage[data-lighting="night"] .quick-stamp-row button,
+#stage[data-lighting="night"] .atmo-sound-btn {
+  border-color: rgba(240, 198, 125, 0.45);
+  background: rgba(240, 198, 125, 0.12);
+  color: var(--accent-bright);
+}
+
+#stage .quick-stamp-row button:hover,
+#stage .atmo-sound-btn:hover,
+#stage .atmo-sound-btn[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--accent-bright);
+  background: var(--paper-chip-active);
+  color: var(--accent-bright);
+}
+
+#stage .quick-inline-bookmark input {
+  border: 1px solid var(--line-input);
+  background: var(--paper-input-bg);
+  color: var(--ivory);
+}
+
+#stage .quick-obs-tip {
+  border-color: rgba(162, 78, 53, 0.45);
+  background: rgba(162, 78, 53, 0.08);
+  color: var(--accent);
+}
+
+/* ============================================================================
+ * 4. Multi-Material Warm Honey-Oak Bottom Trays + Circular Enamel Icon Badges
+ * ============================================================================ */
+#stage .bottom-left,
+#stage .room-tools {
+  border-radius: 16px;
+  border: 1px solid var(--oak-border);
+  background: var(--oak-tray);
+  backdrop-filter: blur(14px) saturate(1.08);
+  box-shadow: var(--paper-shadow), 0 4px 0 var(--oak-lip), inset 0 1px 0 var(--paper-highlight);
+  color: var(--ivory);
+  transition: background 0.35s ease, border-color 0.35s ease, opacity 0.65s ease;
+}
+
+#stage .bottom-left {
+  padding: 6px 14px 6px 8px;
+}
+
+#stage .listen {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border: 1.5px solid var(--brass-strong);
+  background: var(--enamel-badge);
+  color: var(--ivory);
+  box-shadow: 0 2px 6px rgba(42, 34, 22, 0.16), inset 0 0 0 3px var(--paper-pill-bg);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s, color 0.2s;
+}
+
+#stage .listen:hover {
+  transform: scale(1.08);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+#stage .room-tools {
+  padding: 6px 12px 5px;
+  gap: clamp(6px, 1.15vw, 18px);
+}
+
+#stage .room-tools button {
+  gap: 3px;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.18s;
+}
+
+#stage .room-tools button svg {
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--brass-line);
+  background: var(--enamel-badge);
+  box-shadow: 0 1.5px 0 var(--oak-lip);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.18s, border-color 0.18s;
+}
+
+#stage .room-tools button:hover {
+  color: var(--accent);
+}
+
+#stage .room-tools button:hover svg {
+  transform: translateY(-4px) scale(1.07);
+  background: var(--enamel-hover);
+  border-color: var(--accent);
+}
+
+#stage .room-tools button:active svg {
+  transform: translateY(0) scale(0.96);
+}
+
+/* Atmosphere Popover */
+#stage .atmosphere-popover {
+  border-radius: 14px;
+  border: 1px solid var(--paper-border);
+  background-color: var(--paper-glass-strong);
+  background-image: var(--paper-texture);
+  box-shadow: var(--paper-shadow), 0 4px 0 var(--oak-lip), inset 0 1px 0 var(--paper-highlight);
+  color: var(--ivory);
+}
+
+#stage .atmo-close {
+  border-color: var(--line-muted);
+  color: var(--dim);
+}
+
+#stage .atmo-close:hover {
+  color: var(--ivory);
+  border-color: var(--accent);
+}
+
+/* World Hotspots & Toast */
+#stage .world span {
+  background: var(--paper-glass-strong);
+  color: var(--ivory);
+  border: 1px solid var(--brass-strong);
+  box-shadow: var(--paper-shadow);
+  text-shadow: none;
+  border-radius: 999px;
+  padding: 3px 11px;
+}
+
+#stage #toast,
+#stage #scene-msg {
+  background: var(--surface-toast);
+  color: var(--ivory);
+  border: 1px solid var(--paper-border);
+  box-shadow: var(--paper-shadow), 0 2px 0 var(--oak-lip);
+  text-shadow: none;
+  border-radius: 999px;
+  padding: 7px 16px;
+}
+
+#stage #partner-state {
+  color: #fffdf7;
+  text-shadow: 0 2px 8px rgba(18, 28, 36, 0.85);
+}
+
+#stage #wake {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--oak-border);
+  background: var(--oak-tray);
+  box-shadow: var(--paper-shadow);
+}
+
+#stage #wave-camera-stop {
+  background: var(--paper-glass-strong);
+  color: var(--ivory);
+  border: 1px solid var(--paper-border);
+  border-radius: 999px;
+}
+
+/* ============================================================================
+ * 5. Handbound Field-Notebook Drawer (#sheet) + Stitched Spine + Washi Tape
+ * ============================================================================ */
+#stage #sheet-shade {
+  background: var(--paper-shade);
+}
+
+#stage .sheet {
+  border: 1px solid var(--paper-border);
+  border-left: 11px solid transparent;
+  border-radius: 6px 18px 18px 6px;
+  padding: 18px 20px 22px 22px;
+  background:
+    var(--paper-texture) padding-box,
+    linear-gradient(var(--paper-glass-strong), var(--paper-glass-strong)) padding-box,
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 240, 214, 0.35) 0 3px,
+      transparent 3px 14px
+    ) border-box,
+    var(--spine-bg) border-box;
+  backdrop-filter: blur(18px) saturate(1.08);
+  box-shadow: -6px 14px 40px rgba(32, 44, 52, 0.24), inset 1px 0 0 rgba(255, 255, 255, 0.55);
+  color: var(--ivory);
+}
+
+#stage .sheet header {
+  padding-bottom: 10px;
+  margin-bottom: 16px;
+  border-bottom: 1px dashed var(--line-muted);
+}
+
+#stage .sheet summary {
+  color: var(--text-soft);
+}
+
+#stage .sheet input:not([type="checkbox"]):not([type="range"]):not([type="file"]),
+#stage .sheet select,
+#stage .sheet textarea {
+  color: var(--ivory);
+  border-color: var(--line-input);
+}
+
+#stage .sheet option {
+  color: var(--ivory);
+  background: var(--bg-option);
+}
+
+#stage .sheet .check input,
+#stage .atmo-check input {
+  accent-color: var(--accent-bright);
+}
+
+/* Observation Book Field Page Card with Angled Washi Tape & Pinned Note */
+#stage .obs-book-card {
+  position: relative;
+  border: 1px solid var(--paper-border);
+  border-left: 4px double var(--brass-strong);
+  border-radius: 10px;
+  background-color: var(--paper-card);
+  background-image: var(--botanical-mark), var(--paper-texture);
+  background-position: right -6px bottom -6px, 0 0;
+  background-repeat: no-repeat, repeat;
+  color: var(--ivory);
+  box-shadow: 0 4px 14px rgba(42, 54, 62, 0.08);
+}
+
+#stage .obs-book-head h2 {
+  color: var(--ivory);
+}
+
+#stage .obs-ch-tab {
+  border-radius: 8px;
+  border-color: var(--line-muted);
+  background: var(--paper-chip);
+  color: var(--dim);
+  box-shadow: 0 1.5px 0 var(--oak-lip);
+}
+
+#stage .obs-ch-tab[aria-selected="true"] {
+  border-color: var(--accent-bright);
+  background: var(--paper-chip-active);
+  color: var(--accent-bright);
+  font-weight: 600;
+}
+
+#stage .obs-growth-strip {
+  border-color: var(--line-subtle);
+  background: var(--paper-chip);
+}
+
+#stage .obs-growth-metrics b {
+  color: var(--accent);
+}
+
+#stage .obs-growth-bar {
+  background: var(--line-subtle);
+}
+
+#stage .obs-growth-bar i {
+  background: linear-gradient(90deg, #5d9fa3, #c47a3f);
+}
+
+#stage .obs-growth-strip small {
+  color: var(--text-soft);
+}
+
+/* Tilted Cream Sticky-Note Slip for Xiaoshen's Windowsill Note */
+#stage .obs-window-note {
+  position: relative;
+  margin: 4px 0 14px;
+  padding: 9px 12px 9px 14px;
+  border: 1px solid var(--brass-line);
+  border-left: 3px solid var(--accent);
+  border-radius: 4px 8px 8px 4px;
+  background: var(--paper-glass-strong);
+  color: var(--ivory);
+  transform: rotate(-0.45deg);
+  box-shadow: 0 3px 9px rgba(42, 54, 62, 0.09);
+}
+
+/* Hand-Drawn Illustration Taped with Two Translucent Washi-Tape Strips */
+#stage .obs-svg-stage {
+  position: relative;
+  overflow: visible;
+  margin: 14px 0 12px;
+  padding: 5px;
+  border: 1px solid var(--paper-border);
+  border-radius: 6px;
+  background: #fdf9ee;
+  box-shadow: 0 4px 12px rgba(34, 48, 56, 0.12);
+}
+
+#stage .obs-svg-stage svg {
+  border-radius: 3px;
+}
+
+#stage .obs-svg-stage::before,
+#stage .obs-svg-stage::after {
+  content: "";
+  position: absolute;
+  top: -8px;
+  width: 44px;
+  height: 15px;
+  border-radius: 2px;
+  pointer-events: none;
+  box-shadow: 0 1px 3px rgba(30, 42, 48, 0.12);
+}
+
+#stage .obs-svg-stage::before {
+  left: 16px;
+  background: var(--washi-tape);
+  transform: rotate(-5deg);
+}
+
+#stage .obs-svg-stage::after {
+  right: 16px;
+  background: var(--washi-tape-alt);
+  transform: rotate(4deg);
+}
+
+#stage .obs-desc,
+#stage .obs-step strong,
+#stage .obs-note-text {
+  color: var(--ivory);
+}
+
+#stage .obs-step {
+  border-style: dashed;
+  border-color: var(--line-muted);
+  background: var(--paper-chip);
+}
+
+#stage .obs-step.done {
+  border-style: solid;
+  border-color: var(--accent);
+  background: rgba(162, 78, 53, 0.09);
+}
+
+#stage[data-lighting="night"] .obs-step.done {
+  background: rgba(240, 198, 125, 0.12);
+}
+
+#stage .obs-keepsake {
+  border-color: var(--line-subtle);
+  color: var(--dim);
+}
+
+#stage .obs-keepsake.unlocked {
+  border-color: rgba(25, 89, 104, 0.34);
+  background: rgba(25, 89, 104, 0.09);
+  color: var(--accent-bright);
+}
+
+#stage[data-lighting="night"] .obs-keepsake.unlocked {
+  border-color: rgba(159, 196, 193, 0.42);
+  background: rgba(159, 196, 193, 0.12);
+  color: #d9f1ef;
+}
+
+#stage .obs-stamp-badge {
+  background: rgba(162, 78, 53, 0.12);
+  border-color: rgba(162, 78, 53, 0.38);
+  color: var(--accent);
+}
+
+#stage[data-lighting="night"] .obs-stamp-badge {
+  background: rgba(240, 198, 125, 0.18);
+  border-color: rgba(240, 198, 125, 0.42);
+  color: var(--accent-bright);
+}
+
+#stage .bookmark-form input {
+  background: var(--paper-input-bg);
+  border: 1px solid var(--line-input);
+  border-radius: 7px;
+  padding: 6px 10px;
+  color: var(--ivory);
+}
+
+#stage .record-timeline {
+  color: var(--text-soft);
+}
+
+/* Auth Gate & Fullstack Cards */
+#stage .auth-gate {
+  background: radial-gradient(circle at 50% 45%, rgba(248, 243, 232, 0.44), rgba(28, 44, 54, 0.56));
+}
+
+#stage .auth-card,
+#stage .confirm-card {
+  border: 1px solid var(--paper-border);
+  border-radius: 16px;
+  background-color: var(--paper-glass-strong);
+  background-image: var(--paper-texture);
+  box-shadow: var(--paper-shadow), 0 4px 0 var(--oak-lip);
+  color: var(--ivory);
+}
+
+#stage .auth-field input,
+#stage .biz-form textarea,
+#stage .biz-form input,
+#stage .cloud-search-bar input,
+#stage .cloud-search-bar select {
+  background: var(--paper-input-bg);
+  border: 1px solid var(--line-input);
+  border-radius: 7px;
+  color: var(--ivory);
+}
+
+#stage .auth-submit-btn {
+  border: 0;
+  border-radius: 10px;
+  background: var(--paper-primary-bg);
+  color: var(--paper-primary-ink);
+  box-shadow: 0 3px 0 var(--paper-primary-lip);
+}
+
+#stage .auth-submit-btn:hover:not(:disabled) {
+  background: var(--paper-primary-hover);
+}
+
+#stage .biz-card,
+#stage .system-rule-banner,
+#stage .margin-note {
+  border-color: var(--line-muted);
+  background: var(--paper-card);
+  color: var(--ivory);
+}
+
+/* Responsive wall-sketch adjustment: now top bar is compact, wall sketch fits nicely at >= 900px! */
+@media (max-width: 1240px) and (min-width: 900px) {
+  #stage .wall-sketch-frame {
+    top: max(18px, env(safe-area-inset-top));
+    bottom: auto;
+    right: calc(var(--edge) + 148px);
+    width: 128px;
+  }
+}
+
+/* Collapsible Quick-Start Bookmark Card Toggle & Folded Tab */
+#stage .quick-dock-toggle {
+  position: absolute;
+  top: 9px;
+  right: 42px;
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--brass-line);
+  background: var(--paper-chip);
+  color: var(--dim);
+  font: 600 14px/1 var(--sans);
+  box-shadow: 0 1px 0 var(--oak-lip);
+  transition: transform 0.16s ease, border-color 0.18s, color 0.18s, background 0.18s;
+}
+
+#stage .quick-dock-toggle:hover {
+  transform: scale(1.08);
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--enamel-hover);
+}
+
+#stage .quick-start-dock.collapsed {
+  width: auto;
+  min-width: 132px;
+  max-width: 220px;
+  padding: 6px 38px 6px 13px;
+  border-radius: 999px 10px 10px 999px;
+  background-image: var(--paper-texture);
+}
+
+#stage .quick-start-dock.collapsed::before {
+  inset: 1px -2px -2px 2px;
+  border-radius: 999px 10px 10px 999px;
+  transform: rotate(-1deg);
+}
+
+#stage .quick-start-dock.collapsed .card-corners {
+  display: none;
+}
+
+#stage .quick-start-dock.collapsed .bookmark-ribbon {
+  top: -2px;
+  right: 12px;
+  width: 14px;
+  height: 27px;
+}
+
+#stage .quick-collapsed-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  color: var(--ivory);
+  font: 500 13px/1.2 var(--serif);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+#stage .quick-collapsed-tab[hidden] {
+  display: none;
+}
+
+#stage .quick-collapsed-arrow {
+  font-size: 11px;
+  color: var(--accent);
+}

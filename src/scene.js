@@ -1,6 +1,8 @@
+import {readingLightStudy} from './reading-study.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {buildCompanion} from './companion.js';
+import {hydrangeas} from './hydrangeas.js';
 import {riverSurface} from './river.js';
 import {createAtmosphere} from './atmosphere.js';
 import {roomCup, seatReflections} from './room-cup.js';
@@ -69,6 +71,7 @@ export async function startScene(stage, callbacks = {}) {
   };
   const companion = buildCompanion(asset.scene, seats.keyboard, placements, room.geometry, pack.id);
   scene.add(companion.group);
+  const study = sunroom ? readingLightStudy(companion.model) : null;
 
   const lamps = sunroom ? {
     sofa: seats.readingLamp.origin,
@@ -137,7 +140,7 @@ export async function startScene(stage, callbacks = {}) {
   deskLamp.target.position.fromArray(deskCfg.target);
   scene.add(deskLamp, deskLamp.target);
 
-  let river = null;
+  let river = null, flowers = null, seaTime = 0, breeze = 0;
   let view = 'sofa', width = 1, height = 1, lastFrame = 0, previous = 0;
 
   // Curated tabletop props (replaces freeform 3D placement editor).
@@ -171,11 +174,13 @@ export async function startScene(stage, callbacks = {}) {
     height = stage.clientHeight;
     if (!width || !height) return;
     renderer.setSize(width, height, false);
-    const w = Math.max(width, height * 1.6);
+    // Zoom the complete projected scene, including the depth pass and all hit targets.
+    const close = study && view === 'sofa' && width >= height;
+    const w = Math.max(width, height * 1.6) * (close ? 1.24 : 1);
     const h = w / 1.6;
-    const center = seats[view].center;
+    const center = study && view === 'sofa' && width < height ? .47 : seats[view].center;
     const left = T.MathUtils.clamp(width / 2 - center * w, width - w, 0);
-    const top = (height - h) / 2;
+    const top = (height - h) * (close ? .44 : .5);
     river?.update(view, w, h, left, top, width, height);
     atmosphere.updateCrop(w, h, left, top, width, height);
     const crop = {width: w + 'px', height: h + 'px', left: left + 'px', top: top + 'px'};
@@ -270,7 +275,17 @@ export async function startScene(stage, callbacks = {}) {
   setDecor(initialDecor);
   setView('sofa');
 
-  riverSurface().then(effect => {
+  // The moving plants remain available even if a panorama fails to load.
+  if (sunroom) hydrangeas().then(effect => {
+    if (disposed) return effect.dispose();
+    flowers = effect;
+    scene.add(flowers.mesh);
+    stage.dataset.hydrangeas = 'ready';
+  }).catch(error => {
+    stage.dataset.hydrangeas = 'unavailable';
+    console.warn('Window flowers', error);
+  });
+  if (sunroom) riverSurface(seats).then(effect => {
     if (disposed) {
       effect.dispose();
       return;
@@ -342,16 +357,27 @@ export async function startScene(stage, callbacks = {}) {
       nightOpacity = opacity;
       if (evening) evening.style.opacity = opacity;
     }
+    if (study) {
+      study.day.value = view === 'sofa' ? 1 - atmo.night : 0;
+      study.night.value = atmo.night;
+    }
     daylight.setAtmosphere(atmo.night, atmo.lightning);
     reflections.setNight(atmo.night >= .5);
-    readingLight.color.copy(dayLampColor).lerp(nightLampColor, atmo.night);
-    readingLight.intensity = T.MathUtils.lerp(readingCfg.dayIntensity, readingCfg.nightIntensity, atmo.night);
-    deskLamp.intensity = T.MathUtils.lerp(deskCfg.dayIntensity, deskCfg.nightIntensity, atmo.night);
+    const lampWarmFactor = Math.min(1, atmo.night + (atmo.dusk ?? 0) * 0.65);
+    readingLight.color.copy(dayLampColor).lerp(nightLampColor, lampWarmFactor);
+    readingLight.intensity = T.MathUtils.lerp(readingCfg.dayIntensity, readingCfg.nightIntensity, lampWarmFactor);
+    deskLamp.intensity = T.MathUtils.lerp(deskCfg.dayIntensity, deskCfg.nightIntensity, lampWarmFactor);
     companion.update(manual ? 0 : dt, mouth());
     cup?.update();
     stage.classList.toggle('drinking', companion.drink.active);
     daylight.update(now, interacting, state.motion);
-    river?.tick(now, state.motion, atmo.wind);
+    // Freeze the current pose on pause, including the cloud position.
+    if (state.motion && !manual) {
+      seaTime += dt * (.88 + .45 * atmo.wind);
+      breeze += (.78 + .65 * atmo.wind - breeze) * (1 - Math.exp(-dt * 2.3));
+    }
+    river?.tick(seaTime, atmo.night, atmo.dusk, atmo.dawn);
+    flowers?.update(seaTime, breeze, atmo.night);
     renderer.render(scene, camera);
   });
 
@@ -369,7 +395,7 @@ export async function startScene(stage, callbacks = {}) {
     setDecor,
     get bookDown() { return companion.bookDown; },
     debug: {
-      ...(import.meta.env.DEV ? {companion, renderer} : {}),
+      ...(import.meta.env.DEV ? {companion, renderer, camera, cup} : {}),
       inspect: () => companion.inspect(),
       seekDrink(time) {
         manual = true;
@@ -404,6 +430,7 @@ export async function startScene(stage, callbacks = {}) {
       contactGeometry.dispose();
       contactMaterial.dispose();
       river?.dispose();
+      flowers?.dispose();
       atmosphere.dispose();
       reflections.dispose();
       cup?.dispose();

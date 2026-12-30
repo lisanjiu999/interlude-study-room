@@ -132,15 +132,17 @@ export function roomLight(renderer,scene,depth,companion,coefficients,seatCentre
   let baseFillIntensity=1.25;
   const sunDirection=lamps ? new T.Vector3(-8,6.1,-2.2).normalize() : new T.Vector3(-2.54,2.18,2.18).normalize();
   const daySunColor=new T.Color(0xffeed7),nightSunColor=new T.Color(lamps?0xffce96:0x6d8fc4);
+  const readingSun=new T.Vector3(-8,4.8,-3.45).normalize();
+  const readingColor=new T.Color(0xffecd2);
   let seatName, lampShadow=false;
   function aimShadow(){
     const centre=centres[seatName];
     const direction=lampShadow
       ? new T.Vector3().fromArray(lamps[seatName]).sub(centre).normalize()
-      : sunDirection;
+      : lamps && seatName==='sofa' ? readingSun : sunDirection;
     windowLight.target.position.copy(centre);
     windowLight.position.copy(centre).addScaledVector(direction,4);
-    shadow.radius=lampShadow?15:7;
+    shadow.radius=lampShadow?15:(lamps && seatName==='sofa'?10:7);
     bakeStaticShadow(seatName);
     shadow.needsUpdate=true;
   }
@@ -177,11 +179,12 @@ export function roomLight(renderer,scene,depth,companion,coefficients,seatCentre
         lampShadow=night >= .5;
         aimShadow();
       }
+      const reading=lamps && seatName==='sofa';
       const visibility=lamps?T.MathUtils.smoothstep(Math.abs(night-.5),0,.28):1;
-      catchers[seatName].material.opacity=visibility*(lampShadow ? .27 : .19);
-      contactStrength.value=lamps && companion.group.visible ? .37 : 0;
-      windowLight.color.copy(daySunColor).lerp(nightSunColor,night);
-      const direct=T.MathUtils.lerp(.88,.32,night);
+      catchers[seatName].material.opacity=visibility*(lampShadow ? .27 : reading ? .135 : .19);
+      contactStrength.value=lamps && companion.group.visible ? (reading ? .44 : .37) : 0;
+      windowLight.color.copy(reading ? readingColor : daySunColor).lerp(nightSunColor,night);
+      const direct=T.MathUtils.lerp(reading?1.08:.88,.32,night);
       windowLight.intensity=direct*visibility+lightning*.55;
       windowSky.color.copy(daySkyColor).lerp(nightSkyColor,night).lerp(flashSkyColor,lightning*.65);
       windowSky.intensity=T.MathUtils.lerp(1.17,.36,night)+lightning*2.2;

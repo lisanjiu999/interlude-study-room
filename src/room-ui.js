@@ -22,7 +22,7 @@ const SHEET_ROUTES = {
   timer: '/timer'
 };
 
-export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () => {}, canOpen = () => true} = {}) {
+export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () => {}, canOpen = () => true, onToggleTimer = () => {}} = {}) {
   const stage = $('stage'), sheet = $('sheet');
   let seat = readSeat() === 'computer' ? 'computer' : 'sofa';
   let pack = DEFAULT_ROOM_PACK;
@@ -55,7 +55,7 @@ export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () =
     $('sheet-shade').hidden = !id;
     stage.classList.toggle('show-sheet', !!id);
     for (const el of document.querySelectorAll('.leaf')) el.hidden = el.id !== id;
-    for (const el of stage.querySelectorAll('.quiet-ui,.world,.clock-hud')) el.inert = !!id;
+    for (const el of stage.querySelectorAll('.quiet-ui,.world,.clock-hud,.wall-sketch-frame')) el.inert = !!id;
     $('wave-camera-stop').inert = !!id;
     if (id) {
       $('sheet-title').textContent = SHEET_TITLES[id] ?? '';
@@ -144,8 +144,16 @@ export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () =
       }
     }
     if (open || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = e.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === ' ' && tag !== 'BUTTON') {
+      e.preventDefault();
+      onToggleTimer();
+      return;
+    }
     if (e.key.toLowerCase() === 'h') hide(!stage.classList.contains('hidden-hud'));
     if (e.key.toLowerCase() === 'c') swap();
+    if (e.key.toLowerCase() === 'b') show('journal');
   });
 
   place();

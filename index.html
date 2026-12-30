@@ -41,26 +41,118 @@ if(location.protocol==='file:'){
   <div class="turning"></div>
 
   <div class="place quiet-ui">
-    <span>间奏</span><i></i><span id="seat-name">花房共读</span>
-    <button id="lighting-toggle" class="lighting-toggle" type="button" title="切换晴空午后与雨夜暖灯" aria-label="切换光影氛围">
-      <i data-icon="sun"></i><span>午后</span>
+    <span class="brand-mark"><em class="brand-star" aria-hidden="true">✦</em>间奏</span><i></i><span id="seat-name">花房共读</span>
+    <button id="lighting-toggle" class="lighting-toggle" type="button" aria-expanded="false" aria-controls="atmosphere-popover" title="切换六时段光影与五种分层天气" aria-label="切换花房氛围">
+      <i data-icon="sun"></i><span>午后 · 晴空</span>
     </button>
     <div id="account-bar" class="account-bar" hidden>
-      <span id="account-name"></span>
-      <span id="account-role" class="account-role-tag"></span>
-      <span id="account-phone" class="account-phone"></span>
-      <span id="cloud-sync-badge" class="cloud-sync-badge">云端已同步</span>
-      <button id="account-logout" class="account-logout-btn" type="button" title="安全注销会话">
-        <i data-icon="log-out"></i><span>退出</span>
+      <button id="account-trigger" class="account-trigger" type="button" aria-expanded="false" aria-controls="account-popover" title="查看书房通行证与退出">
+        <span id="account-avatar" class="account-avatar">林</span>
+        <span id="account-sync-dot" class="account-sync-dot" aria-hidden="true"></span>
       </button>
+      <div id="account-popover" class="account-popover" hidden>
+        <div class="account-pop-head">
+          <strong id="account-name"></strong>
+          <span id="account-role" class="account-role-tag"></span>
+        </div>
+        <div class="account-pop-meta">
+          <span id="account-phone" class="account-phone"></span>
+          <span id="cloud-sync-badge" class="cloud-sync-badge">云端已同步</span>
+        </div>
+        <button id="account-logout" class="account-logout-btn" type="button" title="安全注销会话">
+          <i data-icon="log-out"></i><span>退出登录</span>
+        </button>
+      </div>
     </div>
   </div>
+
+  <section id="atmosphere-popover" class="atmosphere-popover" aria-label="花房时段与天气氛围" hidden>
+    <div class="atmo-pop-head">
+      <strong>海湾时光与天气</strong>
+      <button id="atmo-close" type="button" class="atmo-close" aria-label="收起氛围面板">×</button>
+    </div>
+    <div class="atmo-group">
+      <small>一键精选氛围</small>
+      <div id="atmo-presets" class="atmo-chips"></div>
+    </div>
+    <div class="atmo-group">
+      <small>六个时段</small>
+      <div id="atmo-slots" class="atmo-chips"></div>
+    </div>
+    <div class="atmo-group">
+      <small>分层天气（静音不强制放晴）</small>
+      <div id="atmo-weathers" class="atmo-chips"></div>
+    </div>
+    <label class="atmo-check"><input type="checkbox" id="atmo-sound-sync" checked>切换氛围预设时联动环境声景</label>
+    <label class="atmo-check"><input type="checkbox" id="atmo-reduce-flash">暴雨时关闭远处闪光</label>
+    <button id="atmo-play-sound" type="button" class="atmo-sound-btn">播放当前氛围声景</button>
+  </section>
   <div class="clock-hud">
+    <span class="clock-crest" aria-hidden="true">✦</span>
     <button id="clock-open" data-open="timer" aria-label="打开专注计时">
-      <span id="clock">25:00</span>
-      <span id="timer-state" aria-live="polite">准备就绪</span>
+      <svg id="clock-progress-ring" class="clock-progress-ring" viewBox="0 0 36 36" aria-hidden="true" hidden>
+        <circle class="ring-track" cx="18" cy="18" r="15"></circle>
+        <circle id="clock-progress-arc" class="ring-arc" cx="18" cy="18" r="15"></circle>
+      </svg>
+      <span class="clock-text-col">
+        <span id="clock">25:00</span>
+        <span id="timer-state" aria-live="polite">准备就绪</span>
+      </span>
     </button>
   </div>
+
+  <button id="wall-sketch-frame" class="wall-sketch-frame" type="button" title="打开灯塔观察簿" aria-label="已钉上墙的窗外灯塔速写，点击打开灯塔观察簿" hidden>
+    <span class="wall-pin" aria-hidden="true"></span>
+    <span id="wall-sketch-svg" class="wall-sketch-svg"></span>
+    <small id="wall-sketch-caption">窗外灯塔</small>
+  </button>
+
+  <aside id="quick-start-dock" class="quick-start-dock quiet-ui" aria-label="快速开工与书签" hidden>
+    <span class="card-corners" aria-hidden="true"></span>
+    <span class="bookmark-ribbon" aria-hidden="true"></span>
+    <button id="quick-dock-toggle" class="quick-dock-toggle" type="button" aria-expanded="true" aria-label="收起书签卡片" title="收起书签卡片">−</button>
+    <button id="quick-collapsed-tab" class="quick-collapsed-tab" type="button" aria-label="展开鲸尾书签卡片" hidden>
+      <span id="quick-collapsed-label">鲸尾书签</span>
+      <span class="quick-collapsed-arrow" aria-hidden="true">▾</span>
+    </button>
+    <div id="quick-dock-body">
+    <div id="quick-ready-box">
+      <small id="quick-start-kicker">灯塔观察簿 · 0 / 3</small>
+      <strong id="quick-start-title">今天，从哪一页开始？</strong>
+      <p id="quick-start-detail">留白桌面，按自己的节奏开工。</p>
+      <div class="quick-start-main">
+        <button id="quick-start-primary" type="button" class="quick-primary-btn">开始 25 分钟</button>
+      </div>
+      <div class="quick-start-pills" role="group" aria-label="快速时长与观察簿">
+        <button type="button" data-quick-minutes="25" aria-pressed="true">25分</button>
+        <button type="button" data-quick-minutes="45" aria-pressed="false">45分</button>
+        <button id="quick-start-free" type="button">自由计时</button>
+        <button id="quick-open-obs" type="button">观察簿</button>
+      </div>
+    </div>
+    <div id="quick-wrapup-box" hidden>
+      <small>本轮收尾 · 随时可跳过</small>
+      <strong id="quick-wrapup-title">这一轮专注完成啦</strong>
+      <p id="quick-wrapup-sub"></p>
+      <div id="quick-stamp-row" class="quick-stamp-row" role="group" aria-label="轻点留下一枚手账印章">
+        <button type="button" data-stamp="smooth">顺畅</button>
+        <button type="button" data-stamp="breakthrough">攻克难点</button>
+        <button type="button" data-stamp="steady">慢慢来</button>
+      </div>
+      <div class="quick-inline-bookmark">
+        <input id="quick-wrapup-page" maxlength="40" placeholder="顺手夹个页码（选填，如 第 52 页）" autocomplete="off">
+      </div>
+      <button id="quick-wrapup-obs" type="button" class="quick-obs-tip" hidden></button>
+      <div class="quick-wrapup-actions">
+        <button id="quick-start-break" type="button" class="quick-primary-btn">休息 5 分钟</button>
+        <button id="quick-open-bookmark" type="button">夹书签</button>
+        <button id="quick-again-focus" type="button">再来一轮</button>
+        <button id="quick-skip-wrapup" type="button">跳过</button>
+      </div>
+    </div>
+    </div>
+  </aside>
+
   <button id="save-state" class="save-state" data-open="journal" hidden><i data-icon="book-marked"></i>未保存</button>
 
   <button id="world-seat" class="world" hidden><b></b><span>去书桌</span></button>
@@ -142,6 +234,8 @@ if(location.protocol==='file:'){
         <label class="option-row">专注时长（分钟）<input type="number" min="1" max="240" id="focus-min"></label>
         <label class="option-row">短休时长（分钟）<input type="number" min="1" max="60" id="break-min"></label>
         <label class="check"><input type="checkbox" id="auto-break">完成后自动短休</label>
+        <label class="check"><input type="checkbox" id="hide-clock-focus">专注时隐藏主画面倒计时数字（保留光弧进度）</label>
+        <label class="check"><input type="checkbox" id="chime-enabled" checked>专注开始与结束时轻响黄铜风铃</label>
         <label class="check"><input type="checkbox" id="desktop-notify">后台计时完成时桌面提醒</label>
       </details>
     </div>
@@ -156,7 +250,10 @@ if(location.protocol==='file:'){
     <div id="furnish" class="leaf" hidden>
       <p class="preference-note">为房间里的三个桌面位置挑一件摆件，即时生效并自动保存。</p>
       <div id="decor-slots" class="decor-slots"></div>
-      <button id="furnish-reset" class="ink-action" type="button"><i data-icon="refresh-cw"></i>全部清空</button>
+      <div class="row furnish-actions">
+        <button id="furnish-recommended" class="ink-action" type="button"><i data-icon="sparkles"></i>一键推荐布置</button>
+        <button id="furnish-reset" class="ink-action" type="button"><i data-icon="refresh-cw"></i>全部清空</button>
+      </div>
     </div>
 
     <div id="partner" class="leaf" hidden>
@@ -207,9 +304,15 @@ if(location.protocol==='file:'){
       </label>
       <label class="option-row">光影氛围
         <select id="lighting-mode">
-          <option value="day">雨后午后</option>
-          <option value="night">雨夜暖灯</option>
-          <option value="auto">跟随时间自动</option>
+          <option value="dawn">清晨微光</option>
+          <option value="morning">上午晴海</option>
+          <option value="afternoon">晴空午后</option>
+          <option value="dusk">金色黄昏</option>
+          <option value="evening">海湾夜晚</option>
+          <option value="midnight">静谧深夜</option>
+          <option value="day">经典白天</option>
+          <option value="night">经典雨夜</option>
+          <option value="auto">跟随本地时间</option>
         </select>
       </label>
       <label class="check"><input type="checkbox" id="motion">自然微动</label>
@@ -347,6 +450,57 @@ if(location.protocol==='file:'){
         <p id="storage-detail"></p>
         <button id="retry-save" class="ink-action"><i data-icon="refresh-cw"></i>重试保存</button>
       </div>
+
+      <section id="lighthouse-observation-card" class="obs-book-card" aria-labelledby="obs-stage-title">
+        <div class="obs-book-head">
+          <div>
+            <small id="obs-chapter-kicker" class="obs-kicker">灯塔观察簿 · 第一章</small>
+            <h2 id="obs-stage-title">窗外的灯塔 · 空白画纸</h2>
+          </div>
+          <button id="obs-pin-wall" type="button" class="ink-action obs-pin-btn" aria-pressed="false" disabled>再完成 3 个学习日可钉上墙</button>
+        </div>
+        <div id="obs-chapter-tabs" class="obs-chapter-tabs" role="tablist" aria-label="观察簿章节"></div>
+        <div id="obs-growth-strip" class="obs-growth-strip">
+          <div class="obs-growth-metrics">
+            <span>有效学习日 <b id="obs-stat-days">0</b> 天</span>
+            <span>累计专注 <b id="obs-stat-time">0 分钟</b></span>
+          </div>
+          <div class="obs-growth-bar" aria-hidden="true"><i id="obs-growth-fill"></i></div>
+          <small id="obs-next-goal"></small>
+        </div>
+        <p id="obs-window-note" class="obs-window-note"></p>
+        <p id="obs-stage-subtitle" class="obs-subtitle"></p>
+        <div id="obs-svg-stage" class="obs-svg-stage"></div>
+        <p id="obs-stage-desc" class="obs-desc"></p>
+        <p id="obs-pin-hint" class="preference-note" hidden></p>
+        <ul id="obs-milestone-dates" class="obs-milestones" aria-label="三个累积学习日阶段"></ul>
+        <div id="obs-keepsakes" class="obs-keepsakes" aria-label="房间物件串联"></div>
+        <div id="obs-field-notes-wrap" class="obs-field-notes-wrap" hidden>
+          <small class="obs-notes-label">最近的共读手账签</small>
+          <ul id="obs-field-notes" class="obs-field-notes"></ul>
+        </div>
+
+        <div class="whale-bookmark-box">
+          <div class="whale-bookmark-head">
+            <h3><i data-icon="book-marked"></i>鲸尾书签</h3>
+            <button id="bookmark-resume-btn" type="button" class="ink-action">继续上次任务</button>
+          </div>
+          <p id="bookmark-resume-summary" class="preference-note"></p>
+          <form id="bookmark-form" class="bookmark-form">
+            <input id="bookmark-page-input" maxlength="40" placeholder="读到的页码（选填，仅记录你输入的页码）" autocomplete="off">
+            <input id="bookmark-plan-input" maxlength="140" placeholder="下次回来想接着做的事（留空也可结束）" autocomplete="off">
+            <div class="bookmark-form-actions">
+              <button type="submit" class="ink-action"><i data-icon="save"></i>夹上书签</button>
+              <button id="bookmark-clear-btn" type="button" class="ink-action" hidden>清空书签</button>
+            </div>
+          </form>
+          <label class="check bookmark-privacy-row">
+            <input type="checkbox" id="bookmark-privacy-toggle">
+            在主画面隐藏任务与计划标题（仅显示「上次的书签」）
+          </label>
+        </div>
+      </section>
+
       <p class="journal-total">今日专注 <b id="today-min">0</b> 分钟，共 <b id="today-count">0</b> 次</p>
       <section class="journal-review" aria-labelledby="review-title">
         <h2 id="review-title">学习日历</h2>

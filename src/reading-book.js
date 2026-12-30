@@ -10,7 +10,7 @@ const smooth = T.MathUtils.smoothstep;
 const lerp = T.MathUtils.lerp;
 const cornerU = .98;
 const cornerV = .63;
-export const pageTurn = {lift:.52, release:1.20, land:1.68, end:2.12};
+export const pageTurn = {glance:0, lift:.56, release:1.22, land:1.70, settle:1.98, end:2.20};
 export const readingDuration = spread => 9.2+(spread%3)*1.6;
 const ease=(t,start,end)=>easeContact((t-start)/(end-start));
 
@@ -49,18 +49,25 @@ export function readingPose(time, turnTime, duration) {
     return new T.Vector3(centre-across,.025,.057-.019*(Math.floor(row)+lineReturn));
   };
   const gaze=scan(time,switchPage,.066).lerp(scan(time-switchPage,duration-switchPage,-.066),onRight);
-  if(turnTime===null)return {progress:0,gripProgress:0,hand:0,pinch:0,gaze};
+  if(turnTime===null)return {progress:0,gripProgress:0,hand:0,pinch:0,withdraw:0,gazeLead:0,settle:0,gaze};
 
   const progress=ease(turnTime,pageTurn.lift,pageTurn.land);
   const gripProgress=ease(Math.min(turnTime,pageTurn.release),pageTurn.lift,pageTurn.land);
-  const hand=ease(turnTime,.05,.47)*(1-ease(turnTime,pageTurn.release,pageTurn.end-.06));
-  const pinch=ease(turnTime,.34,pageTurn.lift)*(1-ease(turnTime,pageTurn.release-.07,pageTurn.release+.17));
+  // Eyes lead the hand: gaze reaches the page corner before the right hand begins lifting.
+  const gazeLead=smooth(turnTime,pageTurn.glance,.20)*(1-ease(turnTime,1.42,1.84));
+  const hand=ease(turnTime,.18,pageTurn.lift-.04)*(1-ease(turnTime,pageTurn.release,pageTurn.end-.12));
+  const pinch=ease(turnTime,.36,pageTurn.lift)*(1-ease(turnTime,pageTurn.release-.07,pageTurn.release+.16));
   const withdraw=ease(turnTime,pageTurn.release,pageTurn.release+.24);
+  // Paper settles gently onto the left stack slightly after the hand withdraws.
+  const afterLand=turnTime>pageTurn.land && turnTime<pageTurn.end
+    ? Math.sin(Math.PI*T.MathUtils.clamp((turnTime-pageTurn.land)/(pageTurn.settle-pageTurn.land),0,1))
+      * Math.exp(-3.4*Math.max(0,turnTime-pageTurn.land))
+    : 0;
   const turnGaze=new T.Vector3();
-  sample(lerp(cornerU,.68,smooth(turnTime,pageTurn.lift,1)),cornerV,progress,turnGaze);
-  gaze.lerp(turnGaze,smooth(turnTime,0,.27));
-  gaze.lerp(turnGaze.set(.088,.025,.057),ease(turnTime,1.36,1.76));
-  return {progress,gripProgress,hand,pinch,withdraw,gaze};
+  sample(lerp(cornerU,.68,smooth(turnTime,pageTurn.lift,1.02)),cornerV,progress,turnGaze);
+  gaze.lerp(turnGaze,gazeLead);
+  gaze.lerp(turnGaze.set(.088,.025,.057),ease(turnTime,1.42,1.86));
+  return {progress,gripProgress,hand,pinch,withdraw,gazeLead,settle:afterLand,gaze};
 }
 
 export function readingBook() {

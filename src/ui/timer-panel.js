@@ -42,6 +42,7 @@ export function createTimerPanel({
   openJournalRecord,
   checkJournalRollover,
   onTimerCompleted = () => {},
+  onChime = () => {},
   onRecordTasksUpdated = () => {},
   getAIConfig = () => null,
   toast
@@ -275,7 +276,12 @@ export function createTimerPanel({
     }
     if (!result.changed) return;
     if (!ended || Date.now() - ended < 8000) respond(reply, 'timer');
-    if (ended) onTimerCompleted({kind: expected?.kind ?? 'focus', note: expected?.note ?? ''});
+    if (ended) {
+      onChime('complete');
+      onTimerCompleted({kind: expected?.kind ?? 'focus', note: expected?.note ?? ''});
+    } else if (action === 'toggle' && !expected && getState().active?.since != null) {
+      onChime('start');
+    }
     if (!result.error && (ended || action === 'stop')) {
       toast(ended ? '计时完成，已写入学习手记。' : '本段计时已保存。');
     }
@@ -300,8 +306,22 @@ export function createTimerPanel({
     const display = formatTime(mode === 'free' ? Math.floor(ms / 1000) : Math.ceil(ms / 1000));
     if ($('detail-clock').textContent !== display) $('detail-clock').textContent = display;
     const completed = !s && focusHandoff(state);
-    const roomDisplay = completed ? formatTime(completed.ms / 1000) : display;
+    const hideDigits = Boolean(pref.hideClockDuringFocus && s && s.kind !== 'break' && s.since !== null);
+    const roomDisplay = completed ? formatTime(completed.ms / 1000) : hideDigits ? '··:··' : display;
     if ($('clock').textContent !== roomDisplay) $('clock').textContent = roomDisplay;
+    const ring = $('clock-progress-ring');
+    const arc = $('clock-progress-arc');
+    if (ring && arc) {
+      const showRing = Boolean(s && s.limit > 0);
+      ring.toggleAttribute('hidden', !showRing);
+      if (showRing) {
+        const ratio = Math.max(0, Math.min(1, elapsed(s, now) / s.limit));
+        const circ = 94.25;
+        arc.style.strokeDasharray = String(circ);
+        arc.style.strokeDashoffset = (circ * (1 - ratio)).toFixed(2);
+        ring.dataset.kind = s.kind;
+      }
+    }
     director.tick(s, s ? elapsed(s, now) : 0);
     checkJournalRollover(now);
   }
@@ -428,10 +448,48 @@ export function createTimerPanel({
   $('toggle-session').onclick = () => changeTimer('toggle');
   $('stop-session').onclick = () => changeTimer('stop');
 
+  async function quickStart({mode: nextMode = 'focus', minutes, note: nextNote} = {}) {
+    if (getState().active) return;
+    mode = nextMode === 'free' ? 'free' : nextMode === 'break' ? 'break' : 'focus';
+    if (typeof nextNote === 'string' && nextNote && !$('note').value.trim()) {
+      $('note').value = nextNote;
+    }
+    if (minutes && mode === 'focus') {
+      $('focus-min').value = String(minutes);
+    }
+    refresh();
+    await changeTimer('toggle');
+  }
+
+  async function resumeStudy({draftTasks = [], note: nextNote = ''} = {}) {
+    if (getState().active) return;
+    await commit(s => {
+      if (s.active) return s;
+      return {...s, draftTasks};
+    });
+    if (nextNote && !$('note').value.trim()) {
+      $('note').value = nextNote;
+    }
+    mode = 'focus';
+    refresh();
+    await changeTimer('toggle');
+    if (getActivePage() !== 'study') closeSheet();
+  }
+
+  async function startBreak() {
+    if (getState().active) return;
+    mode = 'break';
+    refresh();
+    await changeTimer('toggle');
+  }
+
   return {
     refresh,
     clock,
     toggle: () => changeTimer('toggle'),
+    quickStart,
+    resumeStudy,
+    startBreak,
     renderSessionReview,
     renderTaskReview
   };

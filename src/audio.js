@@ -186,6 +186,60 @@ export class SoundDesk {
     if(id!=='master' && id!=='voice' && this.playing)Promise.resolve(this.sync(id)).catch(e=>{if(e.name!=='AbortError')this.error('音轨暂时无法播放。')});
     this.change();
   }
+  applyMix(mix) {
+    if (!mix || typeof mix !== 'object') return;
+    for (const [id, value] of Object.entries(mix)) {
+      if (!(id in defaults) || id === 'master' || id === 'voice') continue;
+      this.levels[id] = clamp(value);
+      const gainNode = this.gains?.get(id);
+      if (gainNode && this.ctx) {
+        gainNode.gain.setTargetAtTime(this.levels[id] / 100, this.ctx.currentTime, 0.12);
+      }
+      if (this.playing) {
+        Promise.resolve(this.sync(id)).catch(() => {});
+      }
+    }
+    write('levels', this.levels);
+    this.change();
+  }
+  playChime(kind = 'complete') {
+    if (this.levels.master <= 0) return;
+    try {
+      this.init();
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      const now = this.ctx.currentTime + 0.02;
+      // Soft brass whale wind-chime harmonics (D-major pentatonic), calm & non-startling.
+      const patterns = {
+        start: [[587.33, 0, 0.75, 0.055], [739.99, 0.14, 0.9, 0.045]],
+        stamp: [[659.25, 0, 0.7, 0.05]],
+        complete: [[587.33, 0, 1.3, 0.075], [739.99, 0.18, 1.4, 0.065], [880.0, 0.38, 1.8, 0.08]]
+      };
+      const notes = patterns[kind] ?? patterns.complete;
+      for (const [freq, offset, dur, peak] of notes) {
+        const osc = this.ctx.createOscillator();
+        const overtone = this.ctx.createOscillator();
+        const env = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + offset);
+        overtone.type = 'triangle';
+        overtone.frequency.setValueAtTime(freq * 2, now + offset);
+        const overtoneGain = this.ctx.createGain();
+        overtoneGain.gain.value = 0.14;
+        env.gain.setValueAtTime(0.0001, now + offset);
+        env.gain.exponentialRampToValueAtTime(peak, now + offset + 0.025);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+        osc.connect(env);
+        overtone.connect(overtoneGain).connect(env);
+        env.connect(this.master);
+        osc.start(now + offset);
+        overtone.start(now + offset);
+        osc.stop(now + offset + dur + 0.04);
+        overtone.stop(now + offset + dur + 0.04);
+      }
+    } catch {
+      // AudioContext unavailable in headless/restricted environments; silently ignore.
+    }
+  }
   choose(id) {
     if(!this.tracks.some(t=>t.id===id))return;
     this.selected=id;write('track',id); this.setSource();

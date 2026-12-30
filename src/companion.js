@@ -322,8 +322,10 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
       const parent=h.parent.getWorldQuaternion(new T.Quaternion());
       h.quaternion.premultiply(parent.clone().invert().multiply(delta).multiply(parent));
     }else if(drink.active){
-      h.rotation.x+=.22*phase.lean-.095*phase.sip;
-      h.rotation.y+=-.48*phase.lean-.07*phase.sip;
+      // Eyes and head lead toward the cup on the side table before reaching and before setting it down.
+      const cupLook=Math.max(phase.lean,(phase.gaze??0)*.72);
+      h.rotation.x+=.22*cupLook-.095*phase.sip;
+      h.rotation.y+=-.48*cupLook-.07*phase.sip;
     }
     const eyeState=eyeCtrl.update(now,dt,running.motion);
     const blink=eyeState.blink;
@@ -348,10 +350,11 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
     const lapHandRest=bookMove?.relax??(bookDown?1:0);
     prop.position.copy(holding);
     prop.position.y+=.006*breath*quiet*(1-bookRest)-.207*bookRest;
-    const turnLift=turnTime===null?0:envelope(turnTime,.07,.57,1.44,pageTurn.end);
-    prop.position.z+=.016*turnLift-.027*bookRest;
-    prop.rotation.x=T.MathUtils.lerp(-.71+.014*breath*quiet+.19*turnLift,.32,bookRest);
-    prop.rotation.z=.015*driftA*quiet*(1-bookRest);
+    const turnLift=turnTime===null?0:envelope(turnTime,.12,.60,1.46,pageTurn.end);
+    const pageSettle=pagePose.settle??0;
+    prop.position.z+=.016*turnLift+.0035*pageSettle-.027*bookRest;
+    prop.rotation.x=T.MathUtils.lerp(-.71+.014*breath*quiet+.19*turnLift-.024*pageSettle,.32,bookRest);
+    prop.rotation.z=.015*driftA*quiet*(1-bookRest)+.014*pageSettle;
     if(bookMove){
       prop.position.z+=.018*bookMove.arc;
       prop.rotation.z+=.042*bookMove.arc;
@@ -436,13 +439,16 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
       mesh.morphTargetInfluences[index]=smooth(eyeClosure,.18,.86);
       if(gaze.scan!==undefined){
         const scan=Math.tanh(3*Math.sin(now*(desk?1.42:.71)))*(1-running.gaze)*quiet;
-        const down=Math.max(1-running.gaze,phase.lean,.64*phase.sip)-.28*deskRhythm.thinking;
-        // Eyes lead the head when glancing out the window, peeking at the user, or noticing pointer movement.
+        const cupEyeLead=drink.active?(phase.gaze??0):0;
+        const down=Math.max(1-running.gaze,phase.lean,cupEyeLead*.85,.64*phase.sip)-.28*deskRhythm.thinking;
+        // Eyes lead the head when glancing out the window, peeking at the user, reaching for the cup, or re-reading at desk.
         const windowEyeLead=action==='lookOutside'&&live?envelope(t,.03,.20,dur-.55,dur-.18):0;
+        const deskRereadX=desk?-.26*deskRhythm.thinking:0;
+        const cupEyeX=drink.active?(desk?.28:-.36)*cupEyeLead*(1-phase.sip):0;
         const saccadeScale=1-.22*focusState.focusDepth*(1-focusState.peek);
         const peekEyeX=(desk?-.34:.30)*focusState.eyeLead*(1-focusState.peek*.55);
         const peekEyeY=-.42*focusState.eyeLead;
-        let horizontal=scan+eyeState.saccadeX*saccadeScale+(desk?-1:1)*windowEyeLead*.55+(desk?-pYaw:pYaw)*.32+peekEyeX;
+        let horizontal=scan+eyeState.saccadeX*saccadeScale+(desk?-1:1)*windowEyeLead*.55+(desk?-pYaw:pYaw)*.32+peekEyeX+deskRereadX+cupEyeX;
         let vertical=down+eyeState.saccadeY*saccadeScale-windowEyeLead*.38+pPitch*.22+peekEyeY;
         if(right){
           const eye=bones[mesh.name.endsWith('_L')?'LeftEye':'RightEye'];
@@ -460,7 +466,8 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
     const gentleSmile=.23*w+.14*breatheState.exhale*energy+.10*winHead+focusState.smile+.10*speakMotion.presence;
     expression('QC_mix_smile_l',gentleSmile);expression('QC_mix_smile_r',gentleSmile*1.06);
     const thought=Math.min(1,Math.max(quiet*(1-running.gaze)*smooth(Math.sin(now*.36+.9),.35,.99),deskRhythm.thinking*.85)+focusState.focusDepth*.35*(1-focusState.peek)*(1-speakMotion.presence));
-    const warmth=(action==='cheer'?.68:action==='wave'?.58:action==='lookOutside'?.34:.25)*w+.22*breatheState.exhale*energy+focusState.smile+speakMotion.browLift*.65;
+    const readingSmile=.15*bookAttention*(1-phase.sip)*(1-speakMotion.presence);
+    const warmth=readingSmile+(action==='cheer'?.68:action==='wave'?.58:action==='lookOutside'?.34:.25)*w+.22*breatheState.exhale*energy+focusState.smile+speakMotion.browLift*.65;
     expression('QC_serious',thought*(desk?.19:.11));
     expression('QC_brow_down',thought*.16);
     expression('QC_brow_smile',Math.min(1,warmth*.82+.07*(1-thought)+speakMotion.browLift*.45));

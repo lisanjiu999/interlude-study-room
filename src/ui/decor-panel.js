@@ -50,6 +50,17 @@ export function createDecorPanel({getScene, toast, onChange = () => {}}) {
     }));
   }
 
+  const recommendedBtn = $('furnish-recommended');
+  if (recommendedBtn) {
+    recommendedBtn.onclick = () => {
+      slots = validateDecor({'sofa-table': 'book', 'shelf-top': 'plant', 'desk-corner': 'clock'});
+      write(STORAGE_KEY, slots);
+      apply();
+      onChange(slots);
+      toast('已布置推荐花房组合：边桌手账本、书柜绿植、书桌时钟。');
+    };
+  }
+
   $('furnish-reset').onclick = () => {
     slots = defaultDecor();
     if (!write(STORAGE_KEY, slots)) {

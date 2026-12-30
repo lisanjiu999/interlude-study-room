@@ -151,11 +151,7 @@ export function readingBook() {
     mesh.position.set(...position);
     parent.add(mesh);
   }
-  // Central rounded cloth spine
-  const spineMesh = new T.Mesh(new T.CylinderGeometry(.0075, .0075, .174, 12), spineMat);
-  spineMesh.rotation.x = Math.PI / 2;
-  spineMesh.position.set(0, -.0025, 0);
-  binding.add(spineMesh);
+  const halves = {};
   for (const side of [-1, 1]) {
     const half = new T.Group();
     half.rotation.z = side * tilt;
@@ -163,8 +159,14 @@ export function readingBook() {
     panel(half, [width,.012,depth], paper, [side*.063,.0095,0]);
     panel(half, [.105,.0016,.004], foil, [side*.064,-.0052,-.057]);
     panel(half, [.105,.0016,.004], foil, [side*.064,-.0052,.057]);
+    halves[side] = half;
     binding.add(half);
   }
+  // Central rounded cloth spine (added after halves so binding.children[0/1] indices stay intact)
+  const spineMesh = new T.Mesh(new T.CylinderGeometry(.0075, .0075, .174, 12), spineMat);
+  spineMesh.rotation.x = Math.PI / 2;
+  spineMesh.position.set(0, -.0025, 0);
+  binding.add(spineMesh);
 
   // The left and right leaves have mirrored UVs. Page numbers and line lengths
   // change on landing, including the back of the sheet as it turns.
@@ -208,7 +210,7 @@ export function readingBook() {
       uv.setY(i,1-uv.getY(i));
     }
     mesh.position.set(side*(spine+width/2),paperY,0);
-    binding.children[side<0?0:1].add(mesh);
+    halves[side].add(mesh);
   }
   const geometry = new T.PlaneGeometry(width,depth,20,10);
   const sheet = new T.Group();

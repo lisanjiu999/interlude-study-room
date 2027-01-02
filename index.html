@@ -109,6 +109,14 @@ if(location.protocol==='file:'){
     <small id="wall-sketch-caption">窗外灯塔</small>
   </button>
 
+  <div id="focus-ritual-banner" class="focus-ritual-banner" role="status" aria-live="polite" hidden>
+    <span class="ritual-seal" aria-hidden="true">✦</span>
+    <div class="ritual-copy">
+      <strong id="focus-ritual-title">这一段已落印</strong>
+      <small id="focus-ritual-sub">窗外海风记住你的专注啦</small>
+    </div>
+  </div>
+
   <aside id="onboarding-dialogue" class="onboarding-dialogue" role="dialog" aria-modal="false" aria-labelledby="onboard-step-badge" hidden>
     <div class="onboard-head">
       <div class="onboard-speaker">
@@ -313,6 +321,7 @@ if(location.protocol==='file:'){
     <button data-open="sound" title="窗边声景"><i data-icon="headphones"></i><span>声音</span></button>
     <button data-open="journal" title="花房手账 (B)"><i data-icon="book-open"></i><span>手账</span></button>
     <span class="tools-divider" aria-hidden="true"></span>
+    <button class="tool-icon-only" id="mini-pip-btn" type="button" title="迷你桌宠挂件 / 画中画 (P)" aria-label="迷你桌宠挂件" aria-pressed="false"><i data-icon="picture-in-picture-2"></i></button>
     <button class="tool-icon-only" data-open="settings" title="偏好与高级设置" aria-label="偏好与高级设置"><i data-icon="sliders-horizontal"></i></button>
     <button class="tool-icon-only" id="hide" title="隐藏界面 (H)" aria-label="隐藏界面"><i data-icon="scan-eye"></i></button>
   </nav>
@@ -654,9 +663,11 @@ if(location.protocol==='file:'){
         <section id="obs-bay-almanac-box" class="obs-bay-almanac-box" aria-labelledby="obs-almanac-title">
           <div class="obs-room-growth-head">
             <h3 id="obs-almanac-title"><i data-icon="waves"></i>海湾奇观图鉴</h3>
-            <span id="obs-almanac-count" class="obs-growth-live-tag">0 / 3 已收录</span>
+            <span id="obs-almanac-count" class="obs-growth-live-tag">0 / 12 已收录</span>
           </div>
-          <p class="preference-note obs-almanac-note">专注时窗外偶尔会飘过海鸥、雨后彩虹或远海跃鲸，遇见后会自动收入图鉴。</p>
+          <p class="preference-note obs-almanac-note">搭配「时段 × 天气 × 声景 × 桌面摆件」专注学习，窗外会出现 12 种海湾奇观并自动收入图鉴。</p>
+          <div id="obs-almanac-ready-bar" class="obs-almanac-ready-bar" aria-live="polite"></div>
+          <div id="obs-almanac-filters" class="obs-almanac-filters" role="group" aria-label="筛选海湾奇观"></div>
           <div id="obs-bay-almanac-grid" class="obs-bay-almanac-grid" aria-label="海湾奇观图鉴"></div>
         </section>
 

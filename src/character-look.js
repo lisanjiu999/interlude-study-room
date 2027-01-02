@@ -8,15 +8,17 @@ export function createCharacterAtmosphere() {
     uNight: {value: 0},
     uDusk: {value: 0},
     uDawn: {value: 0},
-    uLampPulse: {value: 0}
+    uLampPulse: {value: 0},
+    uSeatComputer: {value: 0}
   };
   return {
     uniforms,
-    update({night = 0, dusk = 0, dawn = 0, lampPulse = 0} = {}) {
+    update({night = 0, dusk = 0, dawn = 0, lampPulse = 0, seatComputer = 0} = {}) {
       uniforms.uNight.value = T.MathUtils.clamp(night, 0, 1);
       uniforms.uDusk.value = T.MathUtils.clamp(dusk, 0, 1);
       uniforms.uDawn.value = T.MathUtils.clamp(dawn, 0, 1);
       uniforms.uLampPulse.value = T.MathUtils.clamp(lampPulse, 0, 1);
+      uniforms.uSeatComputer.value = T.MathUtils.clamp(seatComputer, 0, 1);
     }
   };
 }
@@ -70,8 +72,13 @@ function attachRoomColorHarmony(mat, cacheTag, extraFragment = '', outfitPalette
       shader.uniforms.uDusk = charAtmo.uniforms.uDusk;
       shader.uniforms.uDawn = charAtmo.uniforms.uDawn;
       shader.uniforms.uLampPulse = charAtmo.uniforms.uLampPulse;
+      shader.uniforms.uSeatComputer = charAtmo.uniforms.uSeatComputer;
+      shader.vertexShader = 'varying float vSeatWorldY;\n' + shader.vertexShader.replace(
+        '#include <project_vertex>',
+        '#include <project_vertex>\nvSeatWorldY = (modelMatrix * vec4(transformed, 1.0)).y;'
+      );
       shader.fragmentShader =
-        'uniform float uNight;\nuniform float uDusk;\nuniform float uDawn;\nuniform float uLampPulse;\n' +
+        'uniform float uNight;\nuniform float uDusk;\nuniform float uDawn;\nuniform float uLampPulse;\nuniform float uSeatComputer;\nvarying float vSeatWorldY;\n' +
         shader.fragmentShader;
     }
     if (extraFragment) {
@@ -85,6 +92,13 @@ function attachRoomColorHarmony(mat, cacheTag, extraFragment = '', outfitPalette
         float shadowMix = 1. - smoothstep(.08, .55, clothLuma);
         totalDiffuse = mix(totalDiffuse, totalDiffuse * vec3(.90, .96, .93), .32 * shadowMix);
         ${charAtmo ? `
+        // Subtle seat-cushion contact AO so the skirt/torso settles physically into the sofa/chair.
+        float seatBand = mix(0.62, 0.72, uSeatComputer);
+        float seatContact = (1.0 - smoothstep(seatBand - 0.14, seatBand + 0.10, vSeatWorldY)) * smoothstep(seatBand - 0.34, seatBand - 0.12, vSeatWorldY);
+        float downFacing = smoothstep(0.35, -0.55, normalize(vNormal).y);
+        float contactAO = clamp(seatContact * (0.45 + 0.55 * downFacing), 0.0, 1.0);
+        totalDiffuse *= mix(vec3(1.0), vec3(0.66, 0.64, 0.68), contactAO * 0.44);
+
         // Dusk & Night cinematic fusion: suppress bright white cutout glare, cool shadows, add warm lamp rim.
         float baseLuma = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
         float whiteSuppress = mix(1.0, mix(0.84, 0.54, smoothstep(0.32, 0.85, baseLuma)), uNight);
@@ -100,6 +114,10 @@ function attachRoomColorHarmony(mat, cacheTag, extraFragment = '', outfitPalette
         // Warm golden rim from reading/desk lamp at dusk & night (plus gentle pulse on focus rituals)
         float warmRimStrength = (uNight * 0.24 + uDusk * 0.16 + uLampPulse * 0.22) * rim * (0.35 + 0.65 * lampSide);
         totalDiffuse += vec3(1.0, 0.74, 0.38) * warmRimStrength * (0.35 + 0.65 * diffuseColor.rgb);
+        // Soft laptop-screen bounce on upper outfit at the computer desk during dusk/night
+        float upperChest = smoothstep(0.86, 1.16, vSeatWorldY);
+        float screenBounce = uSeatComputer * upperChest * max(uNight * 0.95, uDusk * 0.48) * smoothstep(-0.2, 0.75, nrm.z * 0.6 + nrm.y * 0.25 + 0.35);
+        totalDiffuse += vec3(0.68, 0.82, 0.96) * screenBounce * 0.085;
         ` : ''}
       }`
     );
@@ -229,6 +247,7 @@ export function skinMaterial(source, charAtmo = null) {
         shader.uniforms.uNight = charAtmo.uniforms.uNight;
         shader.uniforms.uDusk = charAtmo.uniforms.uDusk;
         shader.uniforms.uLampPulse = charAtmo.uniforms.uLampPulse;
+        shader.uniforms.uSeatComputer = charAtmo.uniforms.uSeatComputer;
       }
       shader.vertexShader = 'varying float faceFillWeight;\n' + shader.vertexShader.replace(
         '#include <beginnormal_vertex>',
@@ -241,7 +260,7 @@ export function skinMaterial(source, charAtmo = null) {
       );
       // Warm-adaptive skin bounce: stays porcelain in daylight, shifts to cozy amber lamplight at dusk/night.
       shader.fragmentShader =
-        (charAtmo ? 'uniform float uNight;\nuniform float uDusk;\nuniform float uLampPulse;\n' : '') +
+        (charAtmo ? 'uniform float uNight;\nuniform float uDusk;\nuniform float uLampPulse;\nuniform float uSeatComputer;\n' : '') +
         'varying float faceFillWeight;\n' + shader.fragmentShader.replace(
         'vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;',
         `vec3 totalDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
@@ -256,10 +275,13 @@ export function skinMaterial(source, charAtmo = null) {
         totalDiffuse *= mix(vec3(1.0), vec3(0.84, 0.74, 0.66), uNight * 0.55);
         totalDiffuse *= mix(vec3(1.0), vec3(1.04, 0.90, 0.76), uDusk * 0.42);
         totalDiffuse += vec3(1.0, 0.76, 0.44) * cheekRim * (uNight * 0.16 + uDusk * 0.12 + uLampPulse * 0.14);
+        // Gentle cool-warm laptop screen glow on cheeks when studying at the desk in the evening
+        float deskScreenGlow = uSeatComputer * faceFillWeight * max(uNight * 0.9, uDusk * 0.45);
+        totalDiffuse += vec3(0.76, 0.86, 0.98) * deskScreenGlow * 0.075;
         ` : ''}`
       );
     };
-    material.customProgramCacheKey = () => `face-skin-harmonized${charAtmo ? '|char-atmo' : ''}`;
+    material.customProgramCacheKey = () => `face-skin-harmonized${charAtmo ? '|char-atmo-v2' : ''}`;
   } else if (charAtmo) {
     material.onBeforeCompile = shader => {
       shader.uniforms.uNight = charAtmo.uniforms.uNight;
@@ -332,10 +354,11 @@ export function hairFollowThrough(charAtmo = null) {
         float rim = pow(1.0 - abs(dot(nrm, vec3(0.0, 0.0, 1.0))), 2.4);
         float topLamp = smoothstep(-0.2, 0.85, nrm.y * 0.7 + nrm.x * 0.3);
         vec3 hairGray = vec3(dot(totalDiffuse, vec3(.2126, .7152, .0722)));
-        totalDiffuse = mix(totalDiffuse, hairGray * vec3(0.62, 0.72, 0.96), uNight * 0.34);
-        totalDiffuse *= mix(vec3(1.0), vec3(0.60, 0.62, 0.76), uNight * 0.78);
-        totalDiffuse *= mix(vec3(1.0), vec3(1.06, 0.88, 0.74), uDusk * 0.45);
-        totalDiffuse += vec3(1.0, 0.76, 0.42) * rim * (0.25 + 0.75 * topLamp) * (uNight * 0.28 + uDusk * 0.18 + uLampPulse * 0.22);
+        totalDiffuse = mix(totalDiffuse, hairGray * vec3(0.56, 0.66, 0.88), uNight * 0.48);
+        totalDiffuse = mix(totalDiffuse, hairGray * vec3(0.92, 0.84, 0.80), uDusk * 0.24);
+        totalDiffuse *= mix(vec3(1.0), vec3(0.46, 0.50, 0.64), uNight * 0.84);
+        totalDiffuse *= mix(vec3(1.0), vec3(1.04, 0.86, 0.72), uDusk * 0.48);
+        totalDiffuse += vec3(1.0, 0.76, 0.42) * rim * (0.28 + 0.72 * topLamp) * (uNight * 0.32 + uDusk * 0.20 + uLampPulse * 0.24);
         ` : ''}`
       );
     };

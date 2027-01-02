@@ -41,6 +41,7 @@ import {createDailyReturnPanel} from './ui/daily-return-panel.js';
 import {createBreakRitualPanel} from './ui/break-ritual-panel.js';
 import {createCompanionGrowthPanel} from './ui/companion-growth-panel.js';
 import {createMonthlyReportPanel} from './ui/monthly-report-panel.js';
+import {createMiniCompanionPanel} from './ui/mini-companion-panel.js';
 import {
   DEFAULT_BOOKMARK,
   DEFAULT_OBSERVATION_PREF,
@@ -55,7 +56,8 @@ import {
   normalizePreviewDays
 } from './core/room-growth.js';
 import {shouldAutoShowOnboarding} from './core/onboarding-dialogue.js';
-import {DEFAULT_BAY_ALMANAC, normalizeBayAlmanac} from './core/bay-almanac.js';
+import {DEFAULT_BAY_ALMANAC, getBayWonder, normalizeBayAlmanac, pickFocusBayWonder, summarizeBayAlmanac} from './core/bay-almanac.js';
+import {furnishingCatalog} from './room-furnishing.js';
 import {computeCompanionProgression, normalizeOutfitId} from './core/companion-progression.js';
 import {
   defaultSupervisionPref,
@@ -142,7 +144,68 @@ let dailyReturnPanel = null;
 let breakRitualPanel = null;
 let companionGrowthPanel = null;
 let monthlyReportPanel = null;
+let miniPanel = null;
 let onboardingAutoTriggered = false;
+let recentRoomEvent = {text: '', at: 0};
+let recentRoomWonder = {label: '', at: 0};
+
+function recordRoomEvent(text) {
+  if (!text) return;
+  recentRoomEvent = {text: String(text), at: Date.now()};
+}
+
+function recordRoomWonder(wonderIdOrObj) {
+  const def = typeof wonderIdOrObj === 'string' ? getBayWonder(wonderIdOrObj) : wonderIdOrObj;
+  if (!def?.label) return;
+  recentRoomWonder = {label: def.label, at: Date.now()};
+}
+
+function buildLiveRoomContext() {
+  const now = Date.now();
+  const s = state.active;
+  const running = Boolean(s && s.since !== null);
+  const mode = !running ? (s ? 'paused' : 'idle') : (s.kind === 'break' ? 'break' : 'focus');
+  const remainingMinutes = running && s.limit ? Math.max(0, (s.limit - elapsed(s, now)) / 60000) : null;
+  const activeTasks = Array.isArray(s?.tasks) ? s.tasks : (Array.isArray(state.draftTasks) ? state.draftTasks : []);
+  const tasksTotal = activeTasks.length;
+  const tasksDone = activeTasks.filter(t => t.done).length;
+  const nextTask = activeTasks.find(t => !t.done)?.text || '';
+
+  const todayStr = new Date(now).toDateString();
+  const todayRecords = (state.history || []).filter(r => r.kind !== 'break' && new Date(r.ended).toDateString() === todayStr);
+  const todayMinutes = Math.floor(todayRecords.reduce((sum, r) => sum + (r.ms || 0), 0) / 60000);
+
+  const labelByType = new Map(furnishingCatalog.map(item => [item.type, item.label]));
+  const decorLabels = [...new Set(Object.values(decorPanel?.slots ?? {}).filter(Boolean))]
+    .map(type => labelByType.get(type))
+    .filter(Boolean);
+
+  const almanacSummary = summarizeBayAlmanac(pref.bayAlmanac);
+  const freshWonder = (now - recentRoomWonder.at < 15 * 60000) ? recentRoomWonder.label : '';
+  const freshEvent = (now - recentRoomEvent.at < 3 * 60000) ? recentRoomEvent.text : '';
+
+  return {
+    seat: ui?.seat ?? 'sofa',
+    slotLabel: currentAtmosphere.slotLabel,
+    weatherLabel: currentAtmosphere.weatherLabel,
+    isNight: $('stage')?.dataset?.lighting === 'night',
+    mode,
+    remainingMinutes,
+    note: s?.note || $('note')?.value?.trim() || '',
+    tasksTotal,
+    tasksDone,
+    nextTask,
+    todaySessions: todayRecords.length,
+    todayMinutes,
+    decorLabels,
+    soundPlaying: Boolean(sound.playing),
+    trackTitle: sound.track?.title || '',
+    recentWonder: freshWonder,
+    almanacCount: almanacSummary.discoveredCount,
+    almanacTotal: almanacSummary.total,
+    recentEvent: freshEvent
+  };
+}
 
 function currentRoomGrowth() {
   const actualDays = effectiveStudyDays(state.history).length;
@@ -579,6 +642,9 @@ const ui = roomUI(
         timerPanel?.toggle();
       }
     },
+    onToggleMini() {
+      miniPanel?.toggle();
+    },
     onTabSwitch(drawer, tab) {
       sound.playFoley(drawer === 'journal' ? 'paper' : 'click');
       if (drawer === 'journal' && tab === 'report') monthlyReportPanel?.render();
@@ -611,20 +677,25 @@ function buildDesktopStatus() {
   };
 }
 
+function toggleMasterMute() {
+  if (sound.levels.master > 0) {
+    preMuteMaster = sound.levels.master;
+    sound.setLevel('master', 0);
+    toast('已全局静音（再按 Ctrl+Alt+M 恢复）。');
+  } else {
+    sound.setLevel('master', preMuteMaster || 70);
+    preMuteMaster = null;
+    toast('已恢复书房声音。');
+  }
+  soundPanel?.render();
+  miniPanel?.syncUI();
+}
+
 desktopBridge = createDesktopBridge({
   getStatus: buildDesktopStatus,
   onCommand(action) {
     if (action === 'toggle-mute') {
-      if (sound.levels.master > 0) {
-        preMuteMaster = sound.levels.master;
-        sound.setLevel('master', 0);
-        toast('已全局静音（再按 Ctrl+Alt+M 恢复）。');
-      } else {
-        sound.setLevel('master', preMuteMaster || 70);
-        preMuteMaster = null;
-        toast('已恢复书房声音。');
-      }
-      soundPanel?.render();
+      toggleMasterMute();
     } else if (action === 'toggle-timer') {
       timerPanel?.toggle();
     } else if (action === 'switch-seat') {
@@ -633,12 +704,57 @@ desktopBridge = createDesktopBridge({
   }
 });
 
+miniPanel = createMiniCompanionPanel({
+  getScene: () => scene,
+  getStatus: () => ({
+    ...buildDesktopStatus(),
+    slotLabel: currentAtmosphere.slotLabel,
+    weatherLabel: currentAtmosphere.weatherLabel
+  }),
+  getCaption: () => $('partner-state')?.textContent || '',
+  onToggleTimer: () => {
+    if (state.active) {
+      timerPanel?.toggle();
+    } else {
+      timerPanel?.quickStart({
+        mode: 'focus',
+        minutes: pref.focus ?? 25,
+        note: $('note')?.value?.trim() || ''
+      });
+    }
+  },
+  onToggleMute: () => toggleMasterMute(),
+  onPatCompanion: () => {
+    scene?.patHead?.();
+    handleCompanionTouch({part: 'head'});
+  },
+  onWaveCompanion: () => respond('wave'),
+  onDrinkCompanion: () => {
+    if (scene?.canDrink) respond('drink');
+    else respond('breathe');
+  },
+  onStateChange: active => {
+    const btn = $('mini-pip-btn');
+    if (btn) btn.setAttribute('aria-pressed', String(active));
+    $('stage')?.classList.toggle('mini-active', active);
+    if (!active && document.hidden) {
+      director.setHidden(true);
+    }
+  },
+  toast
+});
+
+$('mini-pip-btn')?.addEventListener('click', () => miniPanel?.toggle());
+
 const decorPanel = createDecorPanel({
   getScene: () => scene,
   getEffectiveDays: () => currentRoomGrowth().effectiveDays,
   onClickFoley: () => sound.playFoley('click'),
   toast,
-  onChange: () => scheduleWorkspaceCloudSync()
+  onChange: () => {
+    lighthouseBookPanel?.render();
+    scheduleWorkspaceCloudSync();
+  }
 });
 soundPanel = createSoundPanel({sound, voice, toast});
 checkinPanel = createCheckinPanel({
@@ -684,6 +800,7 @@ timerPanel = createTimerPanel({
   checkJournalRollover: now => journalPanel.checkRollover(now),
   onTimerCompleted: ({kind, note}) => {
     scene?.pulseRitual?.(1.0);
+    showFocusRitualBanner({kind, note});
     const title = kind === 'break' ? '短休时间到啦' : '这一段专注完成啦';
     const body = note ? `《${note}》已完成，回到鲸歌花房歇一会儿吧。` : '回到鲸歌花房歇一会儿吧。';
     notifier.notify(title, body);
@@ -714,6 +831,17 @@ timerPanel = createTimerPanel({
   toast
 });
 
+function currentAlmanacEnv() {
+  const growth = currentRoomGrowth();
+  return {
+    atmo: currentAtmosphere,
+    soundPlaying: Boolean(sound.playing),
+    soundLevels: sound.levels,
+    decorSlots: decorPanel?.slots ?? {},
+    whaleUnlocked: Boolean(growth.whaleUnlocked)
+  };
+}
+
 lighthouseBookPanel = createLighthouseBookPanel({
   getState: () => state,
   getPref: () => pref,
@@ -721,6 +849,7 @@ lighthouseBookPanel = createLighthouseBookPanel({
   getIsNight: () => $('stage').dataset.lighting === 'night',
   getSeat: () => ui.seat,
   getAtmosphereInfo: () => currentAtmosphere,
+  getAlmanacEnv: () => currentAlmanacEnv(),
   getRoomGrowth: () => currentRoomGrowth(),
   onSetPreviewDays(days) {
     growthPreviewDays = normalizePreviewDays(days);
@@ -846,6 +975,8 @@ dailyReturnPanel = createDailyReturnPanel({
   getState: () => state,
   getPref: () => pref,
   getAtmosphereInfo: () => currentAtmosphere,
+  getSoundState: () => ({playing: Boolean(sound.playing), levels: sound.levels}),
+  getDecorSlots: () => decorPanel?.slots ?? {},
   getMemory: () => aiChatPanel?.memory ?? [],
   getRoomGrowth: () => currentRoomGrowth(),
   isOnboardingOpen: () => Boolean(onboardingPanel?.isOpen),
@@ -861,7 +992,10 @@ dailyReturnPanel = createDailyReturnPanel({
     scheduleWorkspaceCloudSync();
   },
   onStartGentleFocus: minutes => timerPanel.quickStart({mode: 'focus', minutes}),
-  onTriggerBayWonder: wonderId => scene?.triggerBayWonder?.(wonderId),
+  onTriggerBayWonder: wonderId => {
+    recordRoomWonder(wonderId);
+    scene?.triggerBayWonder?.(wonderId);
+  },
   onChime: kind => {
     if (pref.chimeEnabled !== false) sound.playChime(kind);
   },
@@ -1060,6 +1194,7 @@ async function deliverCompanionSpeech(reply, {allowBrowserFallback = false, sile
 aiChatPanel = createAIChatPanel({
   getState: () => state,
   getIsNight: () => $('stage').dataset.lighting === 'night',
+  getRoomContext: () => buildLiveRoomContext(),
   onBeforeSend: () => {
     // Synchronously unlock AudioContext while still inside the user's click/submit gesture.
     sound.unlock();
@@ -1295,11 +1430,12 @@ function synchronize() {
 }
 
 document.addEventListener('visibilitychange', () => {
-  director.setHidden(document.hidden);
-  if (document.hidden) {
+  const keepAliveForMini = Boolean(miniPanel?.active);
+  director.setHidden(document.hidden && !keepAliveForMini);
+  if (document.hidden && !keepAliveForMini) {
     stopTTS();
     lipSync.stop();
-  } else {
+  } else if (!document.hidden) {
     synchronize();
   }
 });
@@ -1322,14 +1458,161 @@ setInterval(() => {
   syncFocusPresence();
   dailyReturnPanel?.tickFocusEncounter();
   breakRitualPanel?.tick();
+  miniPanel?.syncUI();
 }, 250);
 setInterval(() => { if (pref.lighting === 'auto') syncAtmosphere(); }, 30000);
+
+let ritualBannerTimer = 0;
+let headPatIndex = 0;
+const HEAD_PAT_LINES = [
+  '嗯？摸摸头的话，会更想陪你多看两页书的。',
+  '头发要被揉乱啦，不过谢谢你的充电。',
+  '嘿嘿，你也辛苦啦，记得偶尔放松一下肩膀。',
+  '我在呢，放心继续按自己的节奏往前走吧。'
+];
+
+function showFocusRitualBanner({kind, note} = {}) {
+  const banner = $('focus-ritual-banner');
+  if (!banner) return;
+  const isBreak = kind === 'break';
+  const titleEl = $('focus-ritual-title');
+  const subEl = $('focus-ritual-sub');
+  if (titleEl) titleEl.textContent = isBreak ? '短休收尾 · 欢迎回来' : '本段专注已落印';
+  if (subEl) {
+    subEl.textContent = isBreak
+      ? '肩膀放松好了，随时开始下一段'
+      : (note ? `《${note}》已记入花房手账` : '这一段安静时光已记入花房手账');
+  }
+  if (!isBreak) {
+    recordRoomEvent(note ? `用户刚刚完成了关于「${note}」的一段专注` : '用户刚刚稳稳完成了一段专注');
+    if (pref.chimeEnabled !== false) sound.playFoley('stamp');
+    const env = currentAlmanacEnv();
+    // Reward focus completion with a matching celebratory bay wonder for the current room combo
+    if (Math.random() < 0.72) {
+      const wonder = pickFocusBayWonder({
+        ...env,
+        almanac: pref.bayAlmanac
+      });
+      if (wonder) {
+        recordRoomWonder(wonder);
+        scene?.triggerBayWonder?.(wonder.id);
+      }
+    }
+  }
+  clearTimeout(ritualBannerTimer);
+  banner.hidden = false;
+  requestAnimationFrame(() => banner.classList.add('show'));
+  ritualBannerTimer = setTimeout(() => {
+    banner.classList.remove('show');
+    ritualBannerTimer = setTimeout(() => { banner.hidden = true; }, 480);
+  }, 3800);
+}
+
+function handleCompanionTouch(info = {}) {
+  const part = info?.part || 'body';
+  const voiceBusy = Boolean(ttsController || sound.speaking || director.status().active);
+  if (part === 'head') {
+    recordRoomEvent('用户刚刚轻轻摸了你的头');
+    sound.playFoley('click');
+    const line = HEAD_PAT_LINES[headPatIndex % HEAD_PAT_LINES.length];
+    headPatIndex += 1;
+    if (!voiceBusy) {
+      lipSync.speak(line);
+    }
+    return;
+  }
+  if (part === 'book') {
+    recordRoomEvent('用户点了一下你手里的书，帮你翻了一页');
+    sound.playFoley('paper');
+    if (!voiceBusy) {
+      lipSync.speak('这一页的批注很有意思，我先替你翻到下一页。');
+    }
+    return;
+  }
+  respond('wave');
+}
+
+function handleWorldInteract(info = {}) {
+  if (!info) return;
+  if (info.type === 'decor') {
+    if (info.decorType === 'clock') {
+      sound.playFoley('click');
+      ui.open('timer');
+      return;
+    }
+    if (info.decorType === 'book' || info.decorType === 'keepsake-hydrangea') {
+      sound.playFoley('paper');
+      ui.open('journal');
+      return;
+    }
+    if (info.decorType === 'keepsake-chime') {
+      sound.playFoley('chime');
+      toast('黄铜风铃轻轻晃了一下。');
+      return;
+    }
+    if (info.decorType === 'keepsake-lighthouse') {
+      sound.playFoley('foghorn');
+      scene?.pulseRitual?.(0.7);
+      toast('微缩灯塔仿佛回应了远海的微光。');
+      return;
+    }
+    if (info.decorType === 'keepsake-cup') {
+      sound.playFoley('cup');
+      ui.open('cup');
+      return;
+    }
+    sound.playFoley('leaves');
+    toast('轻轻抚过桌面摆件，房间安静又整洁。');
+    return;
+  }
+  if (info.type === 'hotspot') {
+    switch (info.id) {
+      case 'whale-chime':
+        recordRoomEvent('用户轻碰了一下天花板的金色鲸鱼风铃');
+        sound.playFoley('chime');
+        toast('金色鲸鱼风铃在海风里轻响了一声。');
+        break;
+      case 'hydrangeas':
+      case 'window-plant':
+        recordRoomEvent('用户轻轻拂过窗台的绿植与绣球花');
+        sound.playFoley('leaves');
+        toast(info.id === 'hydrangeas' ? '窗台的绣球轻轻摇曳，送来一点雨后青草气。' : '窗边绿植的叶片轻晃了一下。');
+        break;
+      case 'desk-lamp':
+        recordRoomEvent(info.lampBoost ? '用户把书桌暖灯调得更亮了些' : '用户把书桌暖灯调回了自然亮度');
+        sound.playFoley('lamp');
+        toast(info.lampBoost ? '已调亮书桌暖灯，光线更柔和了。' : '书桌暖灯已回到自然亮度。');
+        break;
+      case 'lighthouse':
+        recordRoomEvent('用户眺望了一下远处的灯塔');
+        sound.playFoley('foghorn');
+        toast(currentRoomGrowth().lighthouseLit ? '远海灯塔静静闪过一束暖光。' : '远海灯塔正在等待累计第 3 个学习日亮起。');
+        break;
+      case 'sailboat':
+        recordRoomEvent('用户看着海面帆船，引来几只海鸥掠过');
+        recordRoomWonder('gulls');
+        sound.playFoley('foghorn');
+        scene?.triggerBayWonder?.('gulls');
+        toast('远处白帆缓缓驶过海湾，几只海鸥掠过海面。');
+        break;
+      default:
+        sound.playFoley('click');
+        break;
+    }
+  }
+}
 
 Promise.all([loadRoomPack(), import('./scene.js')]).then(([pack, m]) => {
   ui.setRoomPack(pack);
   return m.startScene($('stage'), {
     pack,
-    onTouch: () => respond('wave'),
+    onTouch: info => handleCompanionTouch(info),
+    onWorldInteract: info => handleWorldInteract(info),
+    onRoomSignal: sig => {
+      if (sig?.type === 'thunder') {
+        recordRoomEvent('刚才窗外海湾上空刚闪过一道雷光');
+      }
+    },
     mouth: () => {
       const live = sound.voiceTelemetry();
       if (live.active || sound.speaking) return live;

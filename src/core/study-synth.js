@@ -373,6 +373,98 @@ export function triggerStudyFoley(ctx, destination, kind = 'click') {
     return;
   }
 
+  if (kind === 'chime') {
+    // Delicate brass whale mobile wind-chime triad (A5 -> B5 -> E6)
+    const tones = [[880, 0, 1.05, 0.045], [987.77, 0.09, 1.15, 0.036], [1318.5, 0.21, 1.35, 0.032]];
+    for (const [freq, offset, dur, peak] of tones) {
+      const osc = ctx.createOscillator();
+      const overtone = ctx.createOscillator();
+      const overGain = ctx.createGain();
+      const env = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + offset);
+      overtone.type = 'triangle';
+      overtone.frequency.setValueAtTime(freq * 2.01, now + offset);
+      overGain.gain.value = 0.18;
+      env.gain.setValueAtTime(0.0001, now + offset);
+      env.gain.linearRampToValueAtTime(peak, now + offset + 0.012);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+      osc.connect(env);
+      overtone.connect(overGain).connect(env);
+      env.connect(destination);
+      osc.start(now + offset);
+      overtone.start(now + offset);
+      osc.stop(now + offset + dur + 0.04);
+      overtone.stop(now + offset + dur + 0.04);
+    }
+    return;
+  }
+
+  if (kind === 'lamp') {
+    // Crisp vintage brass pull-chain / tactile desk lamp switch click
+    for (const [offset, startF, endF, peak] of [[0, 1480, 520, 0.048], [0.034, 980, 340, 0.038]]) {
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(startF, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(endF, now + offset + 0.022);
+      env.gain.setValueAtTime(0.0001, now + offset);
+      env.gain.linearRampToValueAtTime(peak, now + offset + 0.003);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.03);
+      osc.connect(env).connect(destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.04);
+    }
+    return;
+  }
+
+  if (kind === 'leaves') {
+    // Soft hydrangea petals & foliage rustle
+    const src = ctx.createBufferSource();
+    src.buffer = getNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1650, now);
+    filter.frequency.exponentialRampToValueAtTime(920, now + 0.24);
+    filter.Q.value = 1.1;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(0.048, now + 0.045);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+    src.connect(filter).connect(env).connect(destination);
+    src.start(now);
+    src.stop(now + 0.28);
+    return;
+  }
+
+  if (kind === 'foghorn') {
+    // Very soft distant harbor ferry / lighthouse horn resonance
+    const osc = ctx.createOscillator();
+    const harmonic = ctx.createOscillator();
+    const harmGain = ctx.createGain();
+    const filt = ctx.createBiquadFilter();
+    const env = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(146.83, now); // D3
+    harmonic.type = 'sine';
+    harmonic.frequency.setValueAtTime(220.0, now); // A3 fifth
+    harmGain.gain.value = 0.28;
+    filt.type = 'lowpass';
+    filt.frequency.setValueAtTime(340, now);
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(0.036, now + 0.22);
+    env.gain.linearRampToValueAtTime(0.028, now + 0.95);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + 1.55);
+    osc.connect(filt);
+    harmonic.connect(harmGain).connect(filt);
+    filt.connect(env).connect(destination);
+    osc.start(now);
+    harmonic.start(now);
+    osc.stop(now + 1.6);
+    harmonic.stop(now + 1.6);
+    return;
+  }
+
   // Default warm wood/brass micro-click
   const osc = ctx.createOscillator();
   const env = ctx.createGain();

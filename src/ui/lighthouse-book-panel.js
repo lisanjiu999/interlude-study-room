@@ -31,6 +31,7 @@ export function createLighthouseBookPanel({
   getIsNight,
   getSeat = () => 'sofa',
   getAtmosphereInfo = () => ({slotId: 'afternoon', slotLabel: '午后', weatherId: 'clear', weatherLabel: '晴空'}),
+  getAlmanacEnv = () => null,
   getRoomGrowth = null,
   onSetPreviewDays = () => {},
   onTriggerWhale = () => {},
@@ -50,6 +51,7 @@ export function createLighthouseBookPanel({
   let dismissedWrapupId = null;
   let viewingChapter = null;
   let viewingSeason = null;
+  let almanacFilter = 'all';
   let dockCollapsed = Boolean(read('dockCollapsed', true));
   let devPreviewEnabled = typeof location !== 'undefined' &&
     /^(1|true)$/i.test(new URLSearchParams(location.search).get('debug') || new URLSearchParams(location.search).get('preview') || '');
@@ -466,24 +468,106 @@ export function createLighthouseBookPanel({
 
   function renderBayAlmanac() {
     const countEl = $('obs-almanac-count');
+    const readyBarEl = $('obs-almanac-ready-bar');
+    const filtersEl = $('obs-almanac-filters');
     const gridEl = $('obs-bay-almanac-grid');
     if (!gridEl) return;
-    const summary = summarizeBayAlmanac(getPref().bayAlmanac);
+    const growth = getRoomGrowth ? getRoomGrowth() : {whaleUnlocked: false};
+    const env = getAlmanacEnv?.() ?? {
+      atmo: getAtmosphereInfo(),
+      whaleUnlocked: Boolean(growth.whaleUnlocked)
+    };
+    const summary = summarizeBayAlmanac(getPref().bayAlmanac, env);
     if (countEl) {
       countEl.textContent = `${summary.discoveredCount} / ${summary.total} 已收录`;
       countEl.dataset.preview = String(summary.completed);
     }
-    gridEl.replaceChildren(...summary.items.map(item => {
-      const card = node('article', undefined, item.discovered ? 'almanac-card discovered' : 'almanac-card');
+
+    if (readyBarEl) {
+      if (summary.readyUndiscoveredCount > 0) {
+        readyBarEl.dataset.state = 'hot';
+        readyBarEl.textContent = `✦ 当前环境已满足 ${summary.readyUndiscoveredCount} 个未收录奇观条件，开启专注将优先偶遇！`;
+      } else if (summary.readyCount > 0) {
+        readyBarEl.dataset.state = 'calm';
+        readyBarEl.textContent = `当前环境可偶遇 ${summary.readyCount} 种奇观，试试换个时段、声景或桌面摆件探索新图鉴。`;
+      } else {
+        readyBarEl.dataset.state = 'calm';
+        readyBarEl.textContent = '试试搭配不同时段、天气、声景与桌面摆件，解锁更多海湾秘境。';
+      }
+    }
+
+    if (filtersEl) {
+      const filterDefs = [
+        {id: 'all', label: `全部 ${summary.total}`},
+        {id: 'ready', label: `当前可偶遇 ${summary.readyCount}`},
+        {id: 'undiscovered', label: `未收录 ${summary.total - summary.discoveredCount}`},
+        {id: 'discovered', label: `已收录 ${summary.discoveredCount}`}
+      ];
+      filtersEl.replaceChildren(...filterDefs.map(f => {
+        const btn = node('button', f.label, 'almanac-filter-btn');
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', String(almanacFilter === f.id));
+        btn.onclick = () => {
+          almanacFilter = f.id;
+          renderBayAlmanac();
+        };
+        return btn;
+      }));
+    }
+
+    const filtered = summary.items.filter(item => {
+      if (almanacFilter === 'ready') return Boolean(item.evaluation?.matched);
+      if (almanacFilter === 'undiscovered') return !item.discovered;
+      if (almanacFilter === 'discovered') return item.discovered;
+      return true;
+    });
+
+    // Sort: ready undiscovered first, then ready discovered, then by rarity rank
+    filtered.sort((a, b) => {
+      const aHot = !a.discovered && a.evaluation?.matched ? 1 : 0;
+      const bHot = !b.discovered && b.evaluation?.matched ? 1 : 0;
+      if (aHot !== bHot) return bHot - aHot;
+      const aReady = a.evaluation?.matched ? 1 : 0;
+      const bReady = b.evaluation?.matched ? 1 : 0;
+      if (aReady !== bReady) return bReady - aReady;
+      return (a.rarityRank ?? 1) - (b.rarityRank ?? 1);
+    });
+
+    if (!filtered.length) {
+      gridEl.replaceChildren(node('p', '这个分类下暂时没有奇观，换个筛选看看吧。', 'preference-note'));
+      return;
+    }
+
+    gridEl.replaceChildren(...filtered.map(item => {
+      const ready = Boolean(item.evaluation?.matched);
+      const cls = [
+        'almanac-card',
+        item.discovered ? 'discovered' : '',
+        ready && !item.discovered ? 'ready-new' : ''
+      ].filter(Boolean).join(' ');
+      const card = node('article', undefined, cls);
       const art = node('div', undefined, 'almanac-art');
       art.innerHTML = renderBayWonderSvg(item.id, {discovered: item.discovered});
       const head = node('div', undefined, 'almanac-card-head');
+      const tag = node('span', item.discovered ? `${item.rarity} · ${item.count} 次` : item.rarity, 'almanac-tag');
+      tag.dataset.rarity = String(item.rarityRank ?? 1);
       head.append(
         node('strong', item.discovered ? item.label : `${item.shortLabel}（未偶遇）`),
-        node('span', item.discovered ? `${item.count} 次` : item.rarity, 'almanac-tag')
+        tag
       );
       const desc = node('small', item.discovered ? item.flavor : item.hint);
       card.append(art, head, desc);
+
+      // Live combo recipe badges showing which environment requirements are currently met
+      if (item.evaluation?.checks?.length) {
+        const condList = node('div', undefined, 'almanac-conds');
+        for (const chk of item.evaluation.checks) {
+          const pill = node('span', `${chk.met ? '✓' : '○'} ${chk.label}`, chk.met ? 'almanac-cond met' : 'almanac-cond');
+          condList.append(pill);
+        }
+        card.append(condList);
+      }
+
       if (item.discovered) {
         const metaText = [
           item.firstSeenDate ? `首遇 ${formatShortDate(item.firstSeenDate)}` : '',
@@ -497,6 +581,8 @@ export function createLighthouseBookPanel({
           onTriggerWonderDemo(item, {collectable: false});
         };
         card.append(replay);
+      } else if (ready) {
+        card.append(node('small', '✦ 当前环境已就绪，开始专注即有机会偶遇', 'almanac-ready-hint'));
       }
       return card;
     }));

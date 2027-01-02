@@ -16,8 +16,13 @@
 
 #plate,
 .night-plate {
+  inset: auto;
+  top: 0;
+  left: 0;
   object-fit: cover;
   pointer-events: none;
+  transform-origin: 0 0;
+  will-change: transform;
 }
 
 #stage > canvas {
@@ -305,19 +310,129 @@
 
 .idle .quiet-ui,
 .idle .world,
+.idle #quick-start-dock,
+.idle .wall-sketch-frame,
+.idle .desk-sticky-note,
 .hidden-hud .quiet-ui,
 .hidden-hud .world,
-.hidden-hud .clock-hud {
+.hidden-hud .clock-hud,
+.hidden-hud #quick-start-dock,
+.hidden-hud .wall-sketch-frame,
+.hidden-hud .desk-sticky-note {
   opacity: 0;
   pointer-events: none;
 }
 
+.quiet-ui,
+.world,
+#quick-start-dock,
+.wall-sketch-frame,
+.desk-sticky-note {
+  transition: opacity 0.65s ease, transform 0.65s ease;
+}
+
+.idle .room-tools,
+.idle .bottom-left {
+  transform: translateY(8px);
+}
+
+.idle .place {
+  transform: translateY(-6px);
+}
+
 .idle:not(.hidden-hud) .clock-hud {
-  opacity: 0.78;
+  opacity: 0.72;
 }
 
 .idle:not(.running, .hidden-hud) .clock-hud {
   opacity: 0.38;
+}
+
+/* Focus completion stamp ritual micro-celebration */
+.focus-ritual-banner {
+  position: absolute;
+  z-index: 6;
+  top: max(84px, calc(env(safe-area-inset-top) + 66px));
+  left: 50%;
+  transform: translate(-50%, -8px) scale(0.94);
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px 10px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(196, 149, 98, 0.52);
+  background: rgba(251, 246, 236, 0.94);
+  color: #362c22;
+  box-shadow: 0 12px 32px rgba(24, 30, 38, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.focus-ritual-banner.show {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.focus-ritual-banner .ritual-seal {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #b85c47;
+  color: #b85c47;
+  background: rgba(184, 92, 71, 0.08);
+  font-size: 16px;
+  transform: rotate(-12deg) scale(1.25);
+  transition: transform 0.42s cubic-bezier(0.18, 1.35, 0.4, 1);
+}
+
+.focus-ritual-banner.show .ritual-seal {
+  transform: rotate(-6deg) scale(1);
+}
+
+.focus-ritual-banner .ritual-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.focus-ritual-banner strong {
+  font: 600 15px/1.25 var(--serif);
+  letter-spacing: 0.08em;
+  color: #2f3b46;
+}
+
+.focus-ritual-banner small {
+  font: 12px/1.35 var(--sans);
+  color: #6b5f52;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-ritual-banner,
+  .focus-ritual-banner .ritual-seal {
+    transition: opacity 0.2s ease;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+#mini-pip-btn[aria-pressed="true"] {
+  color: #f4d898;
+  background: rgba(196, 152, 92, 0.22);
+  border-radius: 10px;
+}
+
+.mini-dock-overlay {
+  position: fixed;
+  right: 24px;
+  bottom: 88px;
+  width: 360px;
+  height: 234px;
+  z-index: 30;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 248, 232, 0.34);
+  box-shadow: 0 18px 46px rgba(12, 18, 28, 0.45);
 }
 
 .hidden-hud #wake {

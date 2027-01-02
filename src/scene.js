@@ -36,6 +36,8 @@ export async function startScene(stage, callbacks = {}) {
   const {
     pack = DEFAULT_ROOM_PACK,
     onTouch = () => {},
+    onWorldInteract = () => {},
+    onRoomSignal = () => {},
     mouth = () => 0,
     onCup = () => {},
     onAnchors = () => {},
@@ -145,8 +147,50 @@ export async function startScene(stage, callbacks = {}) {
   let view = 'sofa', width = 1, height = 1, lastFrame = 0, previous = 0, manual = false;
   // Subtle unified pixel-locked camera parallax (±1.3° visual glide), gentle breathing & focus ritual zoom
   let camTargetX = 0, camTargetY = 0, camX = 0, camY = 0;
-  let focusZoomTarget = 0, focusZoom = 0, lampPulse = 0;
+  let focusZoomTarget = 0, focusZoom = 0, lampPulse = 0, warmLampExtra = false;
+  let mirrorCallback = null;
+  let lastThunderSignalAt = 0;
   let lastCropSig = '';
+  let plateBaseW = 0, plateBaseH = 0;
+  let cropW = 1, cropH = 1, cropLeft = 0, cropTop = 0;
+  let canvasRect = null;
+  const _clipMatrix = new T.Matrix4();
+  const _pointerNdc = new T.Vector2();
+  const _projVec = new T.Vector3();
+
+  // Calibrated plate-space interactive hotspots (normalized 0..1 from top-left of the rendered plate).
+  const PLATE_HOTSPOTS = {
+    sofa: [
+      {id: 'whale-chime', label: '轻碰鲸鱼风铃', u0: 0.64, u1: 0.80, v0: 0.08, v1: 0.27},
+      {id: 'lighthouse', label: '眺望远海灯塔', u0: 0.24, u1: 0.32, v0: 0.14, v1: 0.32},
+      {id: 'sailboat', label: '海湾小帆船', u0: 0.12, u1: 0.20, v0: 0.30, v1: 0.41},
+      {id: 'hydrangeas', label: '轻触窗台绣球', u0: 0.12, u1: 0.35, v0: 0.50, v1: 0.78},
+      {id: 'desk-lamp', label: '轻点书桌台灯', u0: 0.78, u1: 0.90, v0: 0.29, v1: 0.46}
+    ],
+    computer: [
+      {id: 'desk-lamp', label: '开关书桌暖灯', u0: 0.62, u1: 0.76, v0: 0.39, v1: 0.63},
+      {id: 'window-plant', label: '轻抚窗边绿植', u0: 0.48, u1: 0.62, v0: 0.25, v1: 0.55},
+      {id: 'sailboat', label: '远眺海面帆影', u0: 0.54, u1: 0.62, v0: 0.26, v1: 0.38}
+    ]
+  };
+
+  function refreshCanvasRect() {
+    canvasRect = canvas.getBoundingClientRect();
+  }
+
+  function syncPlateBaseSize(baseW, baseH) {
+    if (Math.abs(baseW - plateBaseW) < 0.5 && Math.abs(baseH - plateBaseH) < 0.5) return;
+    plateBaseW = baseW;
+    plateBaseH = baseH;
+    const wPx = baseW.toFixed(1) + 'px';
+    const hPx = baseH.toFixed(1) + 'px';
+    plate.style.width = wPx;
+    plate.style.height = hPx;
+    for (const image of nightPlates.values()) {
+      image.style.width = wPx;
+      image.style.height = hPx;
+    }
+  }
 
   // Curated tabletop props (replaces freeform 3D placement editor).
   const decorGroups = new Map();
@@ -182,8 +226,10 @@ export async function startScene(stage, callbacks = {}) {
     // Small overscan (3.2%) provides headroom for unified 2D+3D parallax & gentle camera breathing
     const breathZoom = motionOn ? Math.sin(seaTime * 0.44) * 0.0024 : 0;
     const overscan = motionOn ? (1.032 + focusZoom * 0.018 + breathZoom) : 1;
-    const w = Math.max(width, height * 1.6) * (close ? 1.24 : 1) * overscan;
-    const h = w / 1.6;
+    const baseW = Math.max(width, height * 1.6) * (close ? 1.24 : 1);
+    const baseH = baseW / 1.6;
+    const w = baseW * overscan;
+    const h = baseH * overscan;
     const center = study && view === 'sofa' && width < height ? .47 : seats[view].center;
     const baseLeft = T.MathUtils.clamp(width / 2 - center * w, width - w, 0);
     const baseTop = (height - h) * (close ? .44 : .5);
@@ -198,32 +244,38 @@ export async function startScene(stage, callbacks = {}) {
     const sig = `${view}|${w.toFixed(1)}|${h.toFixed(1)}|${left.toFixed(1)}|${top.toFixed(1)}`;
     if (!forceAnchors && sig === lastCropSig) return;
     lastCropSig = sig;
+    cropW = w;
+    cropH = h;
+    cropLeft = left;
+    cropTop = top;
 
     river?.update(view, w, h, left, top, width, height);
     atmosphere.updateCrop(w, h, left, top, width, height);
-    const crop = {width: w + 'px', height: h + 'px', left: left + 'px', top: top + 'px'};
-    Object.assign(plate.style, crop);
+    // Keep plate base dimensions stable and animate parallax/zoom exclusively via GPU transform (zero reflow).
+    syncPlateBaseSize(baseW, baseH);
+    const transform = `translate3d(${left.toFixed(2)}px, ${top.toFixed(2)}px, 0) scale(${overscan.toFixed(6)})`;
+    plate.style.transform = transform;
     for (const [seat, image] of nightPlates) {
       image.hidden = seat !== view;
-      Object.assign(image.style, crop);
+      image.style.transform = transform;
       image.style.opacity = nightOpacity;
     }
-    const clip = new T.Matrix4().set(
+    _clipMatrix.set(
       w / width, 0, 0, 2 * (left + w / 2) / width - 1,
       0, h / height, 0, 1 - 2 * (top + h / 2) / height,
       0, 0, 1, 0,
       0, 0, 0, 1
     );
-    camera.projectionMatrix.multiplyMatrices(clip, reference);
+    camera.projectionMatrix.multiplyMatrices(_clipMatrix, reference);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 
     if (forceAnchors) {
       const projected = {};
       for (const [id, xyz] of Object.entries(anchors[view])) {
-        const pos = new T.Vector3(...xyz).project(camera);
-        const x = (pos.x + 1) * 50;
-        const y = (1 - pos.y) * 50;
-        projected[id] = {x, y, hidden: x < 7 || x > 93 || y < 14 || y > 83 || pos.z > 1};
+        _projVec.set(xyz[0], xyz[1], xyz[2]).project(camera);
+        const x = (_projVec.x + 1) * 50;
+        const y = (1 - _projVec.y) * 50;
+        projected[id] = {x, y, hidden: x < 7 || x > 93 || y < 14 || y > 83 || _projVec.z > 1};
       }
       onAnchors(projected);
     }
@@ -234,6 +286,7 @@ export async function startScene(stage, callbacks = {}) {
     height = stage.clientHeight;
     if (!width || !height) return;
     renderer.setSize(width, height, false);
+    refreshCanvasRect();
     applyProjection(true);
   }
 
@@ -333,51 +386,149 @@ export async function startScene(stage, callbacks = {}) {
   observer.observe(stage);
 
   const ray = new T.Raycaster();
+  let hoverCheckAt = 0;
+
+  function getCanvasRect() {
+    if (!canvasRect || !canvasRect.width || !canvasRect.height) refreshCanvasRect();
+    return canvasRect;
+  }
+
   function rayFor(e) {
-    const r = canvas.getBoundingClientRect();
-    ray.setFromCamera(
-      new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2),
-      camera
+    const r = getCanvasRect();
+    if (!r.width || !r.height) return false;
+    _pointerNdc.set(
+      ((e.clientX - r.left) / r.width) * 2 - 1,
+      1 - ((e.clientY - r.top) / r.height) * 2
     );
+    ray.setFromCamera(_pointerNdc, camera);
+    return true;
+  }
+
+  function hitPlateHotspot(e) {
+    const r = getCanvasRect();
+    if (!r.width || !r.height || !cropW || !cropH) return null;
+    const u = (e.clientX - r.left - cropLeft) / cropW;
+    const v = (e.clientY - r.top - cropTop) / cropH;
+    const list = PLATE_HOTSPOTS[view] ?? [];
+    for (const spot of list) {
+      if (u >= spot.u0 && u <= spot.u1 && v >= spot.v0 && v <= spot.v1) {
+        return spot;
+      }
+    }
+    return null;
+  }
+
+  function classifyCompanionPart(hit) {
+    const meshName = hit?.object?.name ?? '';
+    const matName = Array.isArray(hit?.object?.material)
+      ? hit.object.material.map(m => m?.name || '').join(' ')
+      : (hit?.object?.material?.name || '');
+    if (/Hair|Head|Eye|Iris|Brow|Mouth|Ear|Headband|Ribbon/i.test(meshName) || /Head_Skin|Iris|EyeWhite/i.test(matName)) {
+      return 'head';
+    }
+    const headBone = companion.bones?.Head;
+    if (headBone && hit?.point) {
+      headBone.getWorldPosition(_projVec);
+      if (hit.point.y >= _projVec.y - 0.04) return 'head';
+    }
+    return 'body';
+  }
+
+  function pickDecorHit() {
+    let closest = null;
+    for (const [slotId, entry] of decorGroups) {
+      if (!entry.group.children.length) continue;
+      const hit = ray.intersectObject(entry.group, true)[0];
+      if (hit && (!closest || hit.distance < closest.distance)) {
+        closest = {hit, slotId, decorType: entry.type, distance: hit.distance};
+      }
+    }
+    return closest;
   }
 
   function pick(e) {
     if (e.button !== 0) return;
-    rayFor(e);
-    const body = ray.intersectObject(companion.model, true).find(hit => hit.object.material?.visible !== false);
-    const vessel = cup && !companion.drink.active ? ray.intersectObject(cup.cup, true)[0] : null;
-    if (!vessel && !body) return;
+    if (!rayFor(e)) return;
     const wall = ray.intersectObject(room)[0]?.distance ?? Infinity;
-    if (vessel && vessel.distance <= Math.min(wall + .002, body?.distance ?? Infinity)) {
+    const vessel = cup && !companion.drink.active ? ray.intersectObject(cup.cup, true)[0] : null;
+    const bookHit = companion.bookProp?.visible ? ray.intersectObject(companion.bookProp, true)[0] : null;
+    const body = ray.intersectObject(companion.model, true).find(hit => hit.object.material?.visible !== false);
+    const decorHit = pickDecorHit();
+
+    if (vessel && vessel.distance <= Math.min(wall + .002, body?.distance ?? Infinity, bookHit?.distance ?? Infinity, decorHit?.distance ?? Infinity)) {
       onCup();
       return;
     }
-    if (body && wall >= body.distance - .02) onTouch();
+    if (decorHit && decorHit.distance <= Math.min(wall + .02, body?.distance ?? Infinity, bookHit?.distance ?? Infinity)) {
+      onWorldInteract({type: 'decor', decorType: decorHit.decorType, slotId: decorHit.slotId});
+      return;
+    }
+    if (bookHit && bookHit.distance <= Math.min(wall + .01, (body?.distance ?? Infinity) + .02)) {
+      companion.triggerPageTurn?.();
+      onTouch({part: 'book'});
+      return;
+    }
+    if (body && wall >= body.distance - .02) {
+      const part = classifyCompanionPart(body);
+      if (part === 'head') companion.triggerHeadPat?.();
+      onTouch({part});
+      return;
+    }
+    const spot = hitPlateHotspot(e);
+    if (spot) {
+      if (spot.id === 'hydrangeas') flowers?.triggerRustle?.(1.55);
+      else if (spot.id === 'desk-lamp') {
+        warmLampExtra = !warmLampExtra;
+        lampPulse = Math.max(lampPulse, 0.9);
+      } else if (spot.id === 'lighthouse') {
+        lampPulse = Math.max(lampPulse, 0.55);
+      }
+      onWorldInteract({type: 'hotspot', id: spot.id, label: spot.label, lampBoost: warmLampExtra});
+    }
   }
 
   function onPointerMove(e) {
     if (e.pointerType === 'touch') return;
-    const r = canvas.getBoundingClientRect();
+    const r = getCanvasRect();
     if (!r.width || !r.height) return;
     const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
     const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
     camTargetX = T.MathUtils.clamp(nx, -1, 1);
     camTargetY = T.MathUtils.clamp(ny, -1, 1);
     companion.setPointer(nx, ny);
+
+    // Lightweight throttled hover cursor feedback for interactive room objects
+    const now = performance.now();
+    if (now - hoverCheckAt > 90) {
+      hoverCheckAt = now;
+      let interactive = Boolean(hitPlateHotspot(e));
+      if (!interactive && rayFor(e)) {
+        interactive = Boolean(
+          (cup && !companion.drink.active && ray.intersectObject(cup.cup, true).length) ||
+          (companion.bookProp?.visible && ray.intersectObject(companion.bookProp, true).length) ||
+          pickDecorHit() ||
+          ray.intersectObject(companion.model, true).some(h => h.object.material?.visible !== false)
+        );
+      }
+      canvas.style.cursor = interactive ? 'pointer' : '';
+    }
   }
 
   canvas.addEventListener('pointerup', pick);
   window.addEventListener('pointermove', onPointerMove, {passive: true});
+  window.addEventListener('scroll', refreshCanvasRect, {passive: true});
 
-  renderer.setAnimationLoop(now => {
-    if (document.hidden || !width || !height) {
+  function renderStep(now, fromExternal = false) {
+    if ((document.hidden && !mirrorCallback) || !width || !height) {
       previous = 0;
       return;
     }
     const state = companion.state;
     const interacting = companion.drink.active || companion.lively || (state.type !== 'drink' && state.time - state.start < (actionDurations[state.type] ?? 0));
-    if (previous && !interacting && !companion.turningPage && !manual && shouldThrottle()) return;
-    const interval = interacting || companion.turningPage ? 1000 / 60 : state.motion ? 1000 / 30 : 1000 / 15;
+    if (!fromExternal && previous && !interacting && !companion.turningPage && !manual && shouldThrottle()) return;
+    const interval = fromExternal
+      ? (interacting ? 1000 / 30 : 1000 / 20)
+      : (interacting || companion.turningPage ? 1000 / 60 : state.motion ? 1000 / 30 : 1000 / 15);
     if (now - lastFrame < interval - .6) return;
     const dt = previous ? Math.min((now - previous) / 1000, .1) : 1 / 30;
     lastFrame = previous = now;
@@ -401,10 +552,16 @@ export async function startScene(stage, callbacks = {}) {
       night: atmo.night,
       dusk: atmo.dusk ?? 0,
       dawn: atmo.dawn ?? 0,
-      lampPulse
+      lightning: atmo.lightning ?? 0,
+      lampPulse: Math.min(1, lampPulse + (warmLampExtra ? 0.35 : 0)),
+      seatComputer: view === 'computer' ? 1 : 0
     });
+    if ((atmo.lightning ?? 0) > 0.24 && now - lastThunderSignalAt > 12000) {
+      lastThunderSignalAt = now;
+      onRoomSignal({type: 'thunder'});
+    }
     const lampWarmFactor = Math.min(1, atmo.night + (atmo.dusk ?? 0) * 0.65);
-    const pulseBoost = 1 + lampPulse * 0.34;
+    const pulseBoost = (1 + lampPulse * 0.34) * (warmLampExtra ? 1.24 : 1);
     readingLight.color.copy(dayLampColor).lerp(nightLampColor, lampWarmFactor);
     readingLight.intensity = T.MathUtils.lerp(readingCfg.dayIntensity, readingCfg.nightIntensity, lampWarmFactor) * pulseBoost;
     deskLamp.intensity = T.MathUtils.lerp(deskCfg.dayIntensity, deskCfg.nightIntensity, lampWarmFactor) * pulseBoost;
@@ -423,9 +580,28 @@ export async function startScene(stage, callbacks = {}) {
       applyProjection(false);
     }
     river?.tick(seaTime, atmo.night, atmo.dusk, atmo.dawn, state.motion && !manual ? dt : 0);
-    flowers?.update(seaTime, breeze, atmo.night, roomGrowth.hydrangeaBloom);
+    flowers?.update(seaTime, breeze, atmo.night, roomGrowth.hydrangeaBloom, manual ? 0 : dt);
     renderer.render(scene, camera);
-  });
+    if (mirrorCallback) {
+      try {
+        mirrorCallback({
+          canvas,
+          plate,
+          nightPlate: evening ?? null,
+          nightOpacity: atmo.night,
+          view,
+          width,
+          height,
+          cropLeft,
+          cropTop,
+          cropW,
+          cropH
+        });
+      } catch {}
+    }
+  }
+
+  renderer.setAnimationLoop(now => renderStep(now, false));
 
   return {
     act: (name, priority) => companion.act(name, priority),
@@ -445,9 +621,11 @@ export async function startScene(stage, callbacks = {}) {
     },
     triggerWhaleBreach() {
       river?.triggerWhaleBreach();
+      companion.notifyWonder?.();
     },
     triggerBayWonder(wonderId) {
       river?.triggerBayWonder?.(wonderId);
+      companion.notifyWonder?.();
     },
     setOutfit(spec) {
       companion.setOutfit(spec);
@@ -458,6 +636,22 @@ export async function startScene(stage, callbacks = {}) {
     },
     pulseRitual(strength = 1) {
       lampPulse = Math.max(lampPulse, T.MathUtils.clamp(strength, 0, 1));
+    },
+    rustleFlowers(strength = 1.45) {
+      flowers?.triggerRustle?.(strength);
+    },
+    patHead() {
+      companion.triggerHeadPat?.();
+    },
+    setFrameMirror(cb) {
+      mirrorCallback = typeof cb === 'function' ? cb : null;
+      if (mirrorCallback && width && height) {
+        renderStep(performance.now(), true);
+      }
+    },
+    renderMirrorFrame(now = performance.now()) {
+      if (!mirrorCallback) return;
+      renderStep(now, true);
     },
     setView,
     canDrink: !!cup,
@@ -492,6 +686,7 @@ export async function startScene(stage, callbacks = {}) {
       disposed = true;
       canvas.removeEventListener('pointerup', pick);
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('scroll', refreshCanvasRect);
       observer.disconnect();
       for (const image of nightPlates.values()) image.remove();
       setDecor({});

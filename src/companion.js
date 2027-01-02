@@ -7,6 +7,7 @@ import {buildDrinkMotion} from './drink-motion.js';
 import {bookGesture,pageTurn,readingBook,readingDuration,readingPose} from './reading-book.js';
 import {skinMaterial,hairFollowThrough,outfitMaterial,createOutfitPalette,createCharacterAtmosphere} from './character-look.js';
 import {SpringDamper,breatheCurve,createEyeController,createFocusPresence,createSpeakingMotion,nodCurve,organicBreath,organicNoise,stretchCurve,typingRhythm} from './motion-spring.js';
+import {createAmbientLifeController} from './core/ambient-life.js';
 
 const V = (x,y,z)=>new T.Vector3(x,y,z);
 const smooth = T.MathUtils.smoothstep;
@@ -121,12 +122,15 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
   const eyeCtrl=createEyeController();
   const speakingCtrl=createSpeakingMotion();
   const focusCtrl=createFocusPresence();
+  const ambientCtrl=createAmbientLifeController();
   const headSpring=new SpringDamper(0,{frequency:6.2,damping:.84});
   const windowHeadSpring=new SpringDamper(0,{frequency:4.8,damping:.86});
   const windowTorsoSpring=new SpringDamper(0,{frequency:3.4,damping:.92});
   const pointerYawSpring=new SpringDamper(0,{frequency:3.6,damping:.90});
   const pointerPitchSpring=new SpringDamper(0,{frequency:3.6,damping:.90});
   let pointerX=0,pointerY=0,pointerLastAt=-10;
+  let patEndAt=-10,patStartAt=-10;
+  let ambientNight=0,ambientActive=false;
   const focusContext={mode:'idle',sessionId:'',remainingSec:Infinity,totalSec:0,idleSec:0};
   let peeking=false,speakingLive=false;
   let seat, bookRest=0,bookDown=false,bookStart=0,actionEpoch=0;
@@ -151,7 +155,7 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
     readingBlend=0;trackingBook=false;running.head=running.gaze=0;
     headSpring.reset(0);windowHeadSpring.reset(0);windowTorsoSpring.reset(0);
     pointerYawSpring.reset(0);pointerPitchSpring.reset(0);eyeCtrl.reset(running.time);
-    speakingCtrl.reset();focusCtrl.reset();peeking=false;speakingLive=false;
+    speakingCtrl.reset();focusCtrl.reset();ambientCtrl.reset(running.time);peeking=false;speakingLive=false;ambientActive=false;
     typingTime=running.time;typingSpeed=1;
     group.rotation.y=atDesk?Math.PI:0;
     group.position.copy(atDesk?V(-.20,.668,-4.704).sub(V(-.53,.61,-1.74).applyAxisAngle(V(0,1,0),Math.PI)):V(.05,.045,.106));
@@ -237,13 +241,26 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
     peeking=focusState.peek>.02;
     running.focus=focusState.focusDepth>.5;
     running.gaze=damp(running.gaze,live||speakingLive||peeking?1:0,dt,15);
+    const patActive=running.time<patEndAt;
+    const hourNow=new Date().getHours();
+    const isLateNight=ambientNight>=0.96 || (hourNow>=0 && hourNow<5);
+    const ambient=ambientCtrl.update({
+      now,dt,enabled:running.motion,
+      busy:live||drink.active||movingBook||turnTime!==null||speakingLive||patActive,
+      mode:focusContext.mode,
+      isLateNight,
+      canSilentSip:drink.ready&&!bookDown&&!holdingForSeat
+    });
+    ambientActive=Boolean(ambient.activeKind);
+    if(ambient.shouldBlink)eyeCtrl.triggerBlink(now);
+    if(ambient.requestSilentSip)act('drink',1);
     const gestureHead=live && !drink.active && !movingBook && action!=='lookOutside' && t>.10 && t<dur-.38?1:0;
     const speechHead=!drink.active && !movingBook && action!=='lookOutside'?speakMotion.presence*.88:0;
     const wantHead=Math.max(gestureHead,speechHead);
     running.head=headSpring.step(wantHead,dt);
-    const wantWindow=action==='lookOutside'&&live&&t>.12&&t<dur-.48?1:0;
+    const wantWindow=Math.max(action==='lookOutside'&&live&&t>.12&&t<dur-.48?1:0,ambient.windowLook);
     const winHead=windowHeadSpring.step(wantWindow,dt);
-    const winTorso=windowTorsoSpring.step(action==='lookOutside'&&live&&t>.22&&t<dur-.38?1:0,dt);
+    const winTorso=windowTorsoSpring.step(Math.max(action==='lookOutside'&&live&&t>.22&&t<dur-.38?1:0,ambient.windowLook*.55),dt);
     const quiet=running.motion?1:0;
     const reading=!desk&&!live&&running.motion&&!bookDown&&!speakingLive;
     readingBlend=damp(readingBlend,Number(reading),dt,10);
@@ -294,14 +311,15 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
     for(const [side,sign] of [['Left',1],['Right',-1]]){
       const shoulder=bones[side+'Shoulder'];
       shoulder.quaternion.copy(base.get(shoulder));
-      shoulder.rotation.z+=sign*(.035+.016*resp.shoulder*quiet+.054*breatheState.inhale*energy-.038*breatheState.exhale*energy+.028*stretch.arch*energy-.010*focusState.breakCalm);
+      shoulder.rotation.z+=sign*(.035+.016*resp.shoulder*quiet+.054*breatheState.inhale*energy-.038*breatheState.exhale*energy+.028*stretch.arch*energy-.010*focusState.breakCalm-ambient.shoulderDrop);
     }
+    const patWeight=patActive?envelope(running.time-patStartAt,0,.28,1.55,2.35)*energy:0;
     const nodMotion=action==='nod'?nodCurve(t,dur)*energy:0;
-    h.rotation.x+=(desk?.08:.24)*(1-running.head)+.125*nodMotion+.042*deskRhythm.resumeNod-.055*deskRhythm.thinking;
-    h.rotation.x-=.075*stretch.arch*energy-.042*breatheState.exhale*energy+.035*breatheState.inhale*energy;
+    h.rotation.x+=(desk?.08:.24)*(1-running.head)+.125*nodMotion+.042*deskRhythm.resumeNod-.055*deskRhythm.thinking+ambient.headPitch*energy;
+    h.rotation.x-=.075*stretch.arch*energy-.042*breatheState.exhale*energy+.035*breatheState.inhale*energy+.048*patWeight;
     h.rotation.x+=pPitch*.055+speakMotion.nodPitch*energy-(desk?.08:.18)*focusState.peek;
     h.rotation.y+=-.09*(1-running.head)+(desk?-.58:.34)*running.head+driftB*.022*quiet+(desk?-pYaw*.095:pYaw*.085)+speakMotion.yawY*energy+(desk?-.46:.30)*focusState.peek;
-    h.rotation.z+=idleSway+(action==='cheer'?.034*w:0)-(action==='wave'?.068*w*energy:0)+.028*deskRhythm.thinking-.045*stretch.twist*energy+speakMotion.tiltZ*energy+(desk?-.025:.035)*focusState.peek;
+    h.rotation.z+=idleSway+(action==='cheer'?.034*w:0)-(action==='wave'?.068*w*energy:0)+.028*deskRhythm.thinking-.045*stretch.twist*energy+speakMotion.tiltZ*energy+(desk?-.025:.035)*focusState.peek+.105*patWeight*Math.cos((running.time-patStartAt)*3.1)+ambient.headTilt*energy;
     if(action==='cheer')h.rotation.x+=.038*envelope(t,.87,1.10,1.16,1.52)*energy;
     if(winHead>.001){
       h.rotation.y+=(desk?-.48:-.42)*winHead;
@@ -331,7 +349,7 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
     }
     const eyeState=eyeCtrl.update(now,dt,running.motion);
     const blink=eyeState.blink;
-    const restful=Math.max(breatheState.eyes*.72,stretch.arch*.42,action==='listen'?.25*w:0)+.37*phase.sip;
+    const restful=Math.max(breatheState.eyes*.72,stretch.arch*.42,action==='listen'?.25*w:0,patWeight*.62,ambient.eyelid)+.37*phase.sip;
     const eyeClosure=Math.min(1,Math.max(blink,restful));
     const gazeFreedom=1-smooth(eyeClosure,.05,.78);
     for(const eye of ['LeftEye','RightEye']){
@@ -450,8 +468,8 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
         const saccadeScale=1-.22*focusState.focusDepth*(1-focusState.peek);
         const peekEyeX=(desk?-.34:.30)*focusState.eyeLead*(1-focusState.peek*.55);
         const peekEyeY=-.42*focusState.eyeLead;
-        let horizontal=scan+eyeState.saccadeX*saccadeScale+(desk?-1:1)*windowEyeLead*.55+(desk?-pYaw:pYaw)*.32+peekEyeX+deskRereadX+cupEyeX;
-        let vertical=down+eyeState.saccadeY*saccadeScale-windowEyeLead*.38+pPitch*.22+peekEyeY;
+        let horizontal=scan+eyeState.saccadeX*saccadeScale+(desk?-1:1)*(windowEyeLead*.55+ambient.eyeX)+(desk?-pYaw:pYaw)*.32+peekEyeX+deskRereadX+cupEyeX;
+        let vertical=down+eyeState.saccadeY*saccadeScale-windowEyeLead*.38+ambient.eyeY+pPitch*.22+peekEyeY;
         if(right){
           const eye=bones[mesh.name.endsWith('_L')?'LeftEye':'RightEye'];
           const direction=eyeTarget.clone().sub(at(eye)).normalize();
@@ -465,14 +483,14 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
       }
     }
     expression('QC_mix_blink_l',eyeClosure);expression('QC_mix_blink_r',eyeClosure);
-    const gentleSmile=.28*w+.16*breatheState.exhale*energy+.12*winHead+focusState.smile+.12*speakMotion.presence+(action==='cheer'?.22*w:action==='wave'?.18*w:0);
+    const gentleSmile=.28*w+.16*breatheState.exhale*energy+.12*winHead+focusState.smile+.12*speakMotion.presence+.46*patWeight+ambient.smile+(action==='cheer'?.22*w:action==='wave'?.18*w:0);
     expression('QC_mix_smile_l',Math.min(1,gentleSmile));expression('QC_mix_smile_r',Math.min(1,gentleSmile*1.06));
     const thought=Math.min(1,Math.max(quiet*(1-running.gaze)*smooth(Math.sin(now*.36+.9),.35,.99),deskRhythm.thinking*.85)+focusState.focusDepth*.35*(1-focusState.peek)*(1-speakMotion.presence));
     const readingSmile=.15*bookAttention*(1-phase.sip)*(1-speakMotion.presence);
-    const warmth=readingSmile+(action==='cheer'?.82:action==='wave'?.68:action==='nod'?.48:action==='lookOutside'?.38:.28)*w+.24*breatheState.exhale*energy+focusState.smile+speakMotion.browLift*.65;
+    const warmth=readingSmile+(action==='cheer'?.82:action==='wave'?.68:action==='nod'?.48:action==='lookOutside'?.38:.28)*w+.24*breatheState.exhale*energy+focusState.smile+.52*patWeight+ambient.smile*1.2+(speakMotion.browLift+ambient.browLift)*.65;
     expression('QC_serious',thought*(desk?.19:.11));
     expression('QC_brow_down',thought*.16);
-    expression('QC_brow_smile',Math.min(1,warmth*.86+.07*(1-thought)+speakMotion.browLift*.45));
+    expression('QC_brow_smile',Math.min(1,warmth*.86+.07*(1-thought)+(speakMotion.browLift+ambient.browLift)*.45));
     expression('OD_corner_up',Math.min(1,warmth+.09*(1-thought)));
     expression('OD_smile',Math.min(1,warmth*.38));
     jaw=damp(jaw,voiceOpen,dt,voiceOpen>jaw?30:19);
@@ -481,20 +499,35 @@ export function buildCompanion(asset, keyboard, cupPlacements,roomGeometry,roomI
     expression('OD_ou',Math.max(.22*phase.sip,lipRound*(1-phase.sip)));
     if(!live){running.priority=0;completeAction()}
   }
-  return {group,model,bones,act,perform,cancelInteraction,whenSettled,update,setSeat,state:running,drink,
+  return {group,model,bones,bookProp:prop,act,perform,cancelInteraction,whenSettled,update,setSeat,state:running,drink,
     setOutfit(spec){outfitPalette.apply(spec)},
-    setAtmosphere(params){charAtmo.update(params)},
+    setAtmosphere(params){
+      charAtmo.update(params);
+      ambientNight=Number(params?.night)||0;
+      if((params?.lightning??0)>0.22)ambientCtrl.notifyThunder(running.time);
+    },
+    notifyWonder(){ambientCtrl.notifyWonder(running.time)},
     setPointer(nx,ny){pointerX=nx;pointerY=ny;pointerLastAt=running.time},
     setFocusState(next){if(next&&typeof next==='object')Object.assign(focusContext,next)},
+    triggerHeadPat(){
+      patStartAt=running.time;
+      patEndAt=running.time+2.35;
+      eyeCtrl.triggerBlink(running.time);
+    },
+    triggerPageTurn(){
+      if(seat!=='sofa'||bookDown||drink.active||turnTime!==null||holdingForSeat)return false;
+      turnTime=0;
+      return true;
+    },
     holdForSeat(value){holdingForSeat=value},
     get turningPage(){return turnTime!==null},
     get bookDown(){return bookDown},
-    get lively(){return speakingLive||peeking},
+    get lively(){return speakingLive||peeking||running.time<patEndAt||ambientActive},
     seekDrink(seconds){
       drink.reset();hair.reset();contacts.resetClearance();completeAction();
       headSpring.reset(0);windowHeadSpring.reset(0);windowTorsoSpring.reset(0);
       pointerYawSpring.reset(0);pointerPitchSpring.reset(0);eyeCtrl.reset(0);
-      speakingCtrl.reset();focusCtrl.reset();peeking=false;speakingLive=false;
+      speakingCtrl.reset();focusCtrl.reset();ambientCtrl.reset(0);peeking=false;speakingLive=false;ambientActive=false;
       pointerLastAt=-10;
       Object.assign(running,{start:-20,time:0,priority:0,head:0,gaze:0,nextBlink:Infinity,blinkAt:-1});
       jaw=0;lipRound=0;bookRest=0;bookDown=false;typingTime=0;typingSpeed=1;

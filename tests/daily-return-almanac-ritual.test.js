@@ -7,6 +7,7 @@ import {
 } from '../src/core/daily-return.js';
 import {
   BAY_WONDERS,
+  evaluateBayWonderConditions,
   normalizeBayAlmanac,
   pickFocusBayWonder,
   recordBayWonder,
@@ -89,8 +90,8 @@ test('Daily desk sticky note adapts to weather, memory, and cycles variants clea
   assert.notEqual(flipped.body, rainy.body);
 });
 
-test('Bay Almanac records wonders, tracks encounter counts, picks wonders, and renders SVGs', () => {
-  assert.equal(BAY_WONDERS.length, 3);
+test('Bay Almanac records wonders, tracks encounter counts, evaluates combo conditions, picks wonders, and renders SVGs', () => {
+  assert.equal(BAY_WONDERS.length, 12);
   const empty = normalizeBayAlmanac(null);
   assert.equal(summarizeBayAlmanac(empty).discoveredCount, 0);
 
@@ -115,10 +116,45 @@ test('Bay Almanac records wonders, tracks encounter counts, picks wonders, and r
 
   const summary = summarizeBayAlmanac(r2.almanac);
   assert.equal(summary.discoveredCount, 1);
-  assert.equal(summary.total, 3);
+  assert.equal(summary.total, 12);
 
-  const picked = pickFocusBayWonder({atmo: {night: 0, weatherId: 'drizzle'}, almanac: r2.almanac, rand: () => 0.4});
+  // Combo recipe check: Starlight Blue Tears (midnight + clear + stream audio playing)
+  const missBlue = evaluateBayWonderConditions('blue-tears', {
+    atmo: {slotId: 'midnight', weatherId: 'clear', night: 1},
+    soundPlaying: false,
+    soundLevels: {master: 70, stream: 45}
+  });
+  assert.equal(missBlue.matched, false);
+  assert.equal(missBlue.metCount, 2);
+
+  const hitBlue = evaluateBayWonderConditions('blue-tears', {
+    atmo: {slotId: 'midnight', weatherId: 'clear', night: 1},
+    soundPlaying: true,
+    soundLevels: {master: 70, stream: 45}
+  });
+  assert.equal(hitBlue.matched, true);
+
+  // Legendary combo check: Aurora Veil (midnight + clear + music/wind + keepsake-cup/lighthouse)
+  const auroraEnv = {
+    atmo: {slotId: 'midnight', weatherId: 'clear', night: 1},
+    soundPlaying: true,
+    soundLevels: {master: 70, music: 50, stream: 40},
+    decorSlots: {'sofa-table': 'keepsake-cup'}
+  };
+  const hitAurora = evaluateBayWonderConditions('aurora-veil', auroraEnv);
+  assert.equal(hitAurora.matched, true);
+  assert.equal(hitAurora.totalCount, 4);
+
+  const envSummary = summarizeBayAlmanac(r2.almanac, auroraEnv);
+  assert.ok(envSummary.readyCount >= 3);
+  assert.ok(envSummary.readyUndiscoveredCount >= 3);
+
+  const picked = pickFocusBayWonder({atmo: {slotId: 'afternoon', night: 0, weatherId: 'drizzle'}, almanac: r2.almanac, rand: () => 0.4});
   assert.ok(BAY_WONDERS.some(w => w.id === picked.id));
+
+  // Verify matched combo wonder can be picked when environment satisfies its recipe
+  const pickedNight = pickFocusBayWonder({...auroraEnv, almanac: empty, rand: () => 0.85});
+  assert.ok(['whale', 'blue-tears', 'aurora-veil'].includes(pickedNight.id));
 
   for (const w of BAY_WONDERS) {
     assert.match(renderBayWonderSvg(w.id), /<svg/);

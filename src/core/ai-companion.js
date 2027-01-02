@@ -183,22 +183,128 @@ export function parseMoodReply(rawText) {
   return {text: text || '嗯，我听着呢，慢慢来就好。', mood};
 }
 
-export function localCompanionReply(message, {note = '', isNight = false} = {}) {
+function sanitizeContextText(raw, max = 42) {
+  return String(raw ?? '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+/**
+ * Formats live 3D room telemetry into concise, natural scene context for the companion prompt.
+ */
+export function formatRoomContextPrompt(context = {}) {
+  if (!context || typeof context !== 'object') return '';
+  const lines = [];
+
+  const seatText = context.seat === 'computer' ? '书桌电脑位' : '花房沙发位';
+  const slot = sanitizeContextText(context.slotLabel, 12);
+  const weather = sanitizeContextText(context.weatherLabel, 12);
+  if (slot || weather) {
+    lines.push(`当前房间现场：${seatText} · ${slot || (context.isNight ? '夜晚' : '午后')}${weather ? ` · ${weather}` : ''}`);
+  } else {
+    lines.push(context.isNight ? '当前书房已进入雨夜暖灯时段。' : '当前书房是雨后午后时段。');
+  }
+
+  const note = sanitizeContextText(context.note, 40);
+  const mode = context.mode || 'idle';
+  const remMin = Number.isFinite(Number(context.remainingMinutes)) ? Math.max(1, Math.ceil(Number(context.remainingMinutes))) : null;
+  if (mode === 'focus') {
+    const remPart = remMin ? `（还剩约 ${remMin} 分钟）` : '';
+    lines.push(`用户状态：正在专注${note ? `「${note}」` : ''}${remPart}。`);
+  } else if (mode === 'break') {
+    lines.push('用户状态：正在短暂休息放松。');
+  } else if (note) {
+    lines.push(`用户当前关注目标：「${note}」。`);
+  }
+
+  const totalTasks = Math.max(0, Number(context.tasksTotal) || 0);
+  const doneTasks = Math.max(0, Number(context.tasksDone) || 0);
+  const nextTask = sanitizeContextText(context.nextTask, 32);
+  if (totalTasks > 0) {
+    const nextPart = nextTask ? `，下一项待办是「${nextTask}」` : '，清单已全部勾完';
+    lines.push(`学习清单进度：已完成 ${doneTasks}/${totalTasks}${nextPart}。`);
+  }
+
+  const todaySessions = Math.max(0, Number(context.todaySessions) || 0);
+  const todayMinutes = Math.max(0, Number(context.todayMinutes) || 0);
+  if (todaySessions > 0) {
+    lines.push(`今日累计：已完成 ${todaySessions} 段专注（共 ${todayMinutes} 分钟）。`);
+  }
+
+  const recentWonder = sanitizeContextText(context.recentWonder, 20);
+  const almanacCount = Number.isFinite(Number(context.almanacCount)) ? Number(context.almanacCount) : null;
+  const almanacTotal = Number.isFinite(Number(context.almanacTotal)) ? Number(context.almanacTotal) : null;
+  if (recentWonder) {
+    const prog = almanacCount !== null && almanacTotal ? `（海湾图鉴已收 ${almanacCount}/${almanacTotal}）` : '';
+    lines.push(`窗外奇观：刚刚一起遇见了「${recentWonder}」${prog}。`);
+  }
+
+  const decorLabels = Array.isArray(context.decorLabels)
+    ? context.decorLabels.map(x => sanitizeContextText(x, 16)).filter(Boolean).slice(0, 3)
+    : [];
+  const trackTitle = context.soundPlaying ? sanitizeContextText(context.trackTitle, 24) : '';
+  const ambienceParts = [];
+  if (decorLabels.length) ambienceParts.push(`桌上摆着${decorLabels.join('、')}`);
+  if (trackTitle) ambienceParts.push(`房间放着《${trackTitle}》`);
+  if (ambienceParts.length) {
+    lines.push(`身边细节：${ambienceParts.join('，')}。`);
+  }
+
+  const recentEvent = sanitizeContextText(context.recentEvent, 48);
+  if (recentEvent) {
+    lines.push(`刚刚发生的小事：${recentEvent}。`);
+  }
+
+  return lines.join('\n');
+}
+
+export function localCompanionReply(message, context = {}) {
+  const {
+    note = '',
+    isNight = false,
+    slotLabel = '',
+    weatherLabel = '',
+    nextTask = '',
+    todayMinutes = 0,
+    recentWonder = '',
+    recentEvent = '',
+    seat = 'sofa'
+  } = context || {};
   const text = String(message ?? '').trim();
   if (!text) return {text: '嗯，我就在旁边，想聊什么都可以。', mood: 'nod'};
 
+  if (/(奇观|蓝眼泪|极光|流星|彩虹|鲸|海鸥|萤火|月华|窗外|海面)/.test(text)) {
+    if (recentWonder) {
+      return {
+        text: `刚才窗外那阵「${recentWonder}」真好看，幸好我们两个都刚好抬头看见啦。`,
+        mood: 'lookOutside'
+      };
+    }
+    if (weatherLabel) {
+      return {
+        text: `现在外面是${slotLabel || ''}${weatherLabel}，多待一会儿说不定还能碰上新的海湾奇观呢。`,
+        mood: 'lookOutside'
+      };
+    }
+  }
+
   if (/(累|困|倦|疲|歇|休息|眼睛|头疼|不想学)/.test(text)) {
+    if (todayMinutes >= 50) {
+      return {
+        text: `你今天已经稳稳学了 ${todayMinutes} 分钟啦，先合上书远眺海面松松肩吧。`,
+        mood: 'breathe'
+      };
+    }
     return {
       text: isNight
         ? '辛苦啦，夜深了先合上书闭眼深呼吸一会儿，别勉强自己。'
-        : '累了就先停停笔吧，跟我一起慢慢呼气，看会儿窗外的雨。',
+        : '累了就先停停笔吧，跟我一起慢慢呼气，看会儿窗外海风。',
       mood: 'breathe'
     };
   }
   if (/(卡住|不会|好难|烦|焦虑|学不进|看不懂|崩溃|没思路)/.test(text)) {
+    const focusTarget = nextTask || note;
     return {
-      text: note
-        ? `「${note.slice(0, 16)}」卡住很正常呀，咱们先把最难的那一小步拆开，只看前两行好不好？`
+      text: focusTarget
+        ? `「${focusTarget.slice(0, 16)}」卡住很正常呀，咱们先把最难的那一小步拆开，只看前两行好不好？`
         : '卡住的时候最耗神了，别急，挑一个最小最容易下笔的点先试五分钟。',
       mood: 'nod'
     };
@@ -209,14 +315,31 @@ export function localCompanionReply(message, {note = '', isNight = false} = {}) 
       mood: 'cheer'
     };
   }
-  if (/(下雨|窗外|天气|晚安|早安|你好|嗨|哈喽|在吗)/.test(text)) {
-    return /(晚安|早安|你好|嗨|哈喽|在吗)/.test(text)
-      ? {text: isNight ? '我在呢，台灯还暖着，陪你把今晚这一段慢慢走完。' : '我在呢，刚刚也在看书，今天想从哪一件事开始？', mood: 'wave'}
-      : {text: '窗外雨声细细的，很适合把心静下来待一会儿。', mood: 'lookOutside'};
+  if (/(下雨|暴雨|雷|天气|海雾|风|晚安|早安|你好|嗨|哈喽|在吗|干嘛|摸头)/.test(text)) {
+    if (/(摸头)/.test(text) || /摸了你的头/.test(recentEvent)) {
+      return {text: '嘿嘿，被你摸头充完电啦，今天也稳稳陪你坐在花房里。', mood: 'wave'};
+    }
+    if (/(晚安|早安|你好|嗨|哈喽|在吗|干嘛)/.test(text)) {
+      const activity = seat === 'computer' ? '刚刚在书桌边陪你整理笔记' : '刚刚在沙发边翻着书听海风';
+      return {
+        text: isNight
+          ? `我在呢，${slotLabel || '夜里'}台灯还暖着，陪你把今晚这一段慢慢走完。`
+          : `我在呢，${activity}，今天想从哪一件事开始？`,
+        mood: 'wave'
+      };
+    }
+    if (weatherLabel === '暴雨' || /雷/.test(recentEvent)) {
+      return {text: '外面暴雨雷声隆隆的，不过花房里暖灯亮着，反而特别适合沉下心来。', mood: 'lookOutside'};
+    }
+    if (weatherLabel) {
+      return {text: `窗外这会儿是${slotLabel || ''}${weatherLabel}，很适合把心静下来待一会儿。`, mood: 'lookOutside'};
+    }
+    return {text: '窗外雨声细细的，很适合把心静下来待一会儿。', mood: 'lookOutside'};
   }
+  const activeFocus = nextTask || note;
   return {
-    text: note
-      ? `听你这么说，思路好像清楚了一点。咱们接着把「${note.slice(0, 14)}」往前推一小格吧。`
+    text: activeFocus
+      ? `听你这么说，思路好像清楚了一点。咱们接着把「${activeFocus.slice(0, 14)}」往前推一小格吧。`
       : '嗯嗯，我记下啦。先别给自己太大压力，一步一步来，我就在旁边陪你。',
     mood: 'nod'
   };
@@ -295,13 +418,14 @@ export async function chatWithCompanion({message, history = [], config, context 
     return {...localCompanionReply(message, context), mode: 'local'};
   }
   const memoryBlock = formatMemoryPrompt(memory);
+  const roomContextBlock = formatRoomContextPrompt(context);
   const systemPrompt = [
-    '你是「小深」，在一间雨后河畔书房里安静陪用户学习的同桌伙伴。',
+    '你是「小深」，在一间临海鲸歌花房里安静陪用户学习的同桌伙伴。',
     '用真人口语短句聊天，像身边熟人随口说话，不要书面语、不要说教、不要客服腔或刻意播音安慰腔。',
     '每次回复控制在 12 到 35 个汉字以内，自然简短、带一点生活感。',
     '在回复最末尾附带一个情绪动作标签，仅限：[mood:nod] [mood:wave] [mood:cheer] [mood:breathe] [mood:lookOutside] 之一。',
-    context.note ? `用户当前专注目标：${context.note}` : '',
-    context.isNight ? '当前书房已进入雨夜暖灯时段。' : '当前书房是雨后午后时段。',
+    '以下为你此刻感知到的花房现场状态（只在自然贴题时顺口带出，不要生硬罗列）：',
+    roomContextBlock,
     memoryBlock
   ].filter(Boolean).join('\n');
 

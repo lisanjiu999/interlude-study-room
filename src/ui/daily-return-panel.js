@@ -7,6 +7,8 @@ export function createDailyReturnPanel({
   getState,
   getPref,
   getAtmosphereInfo,
+  getSoundState = () => ({playing: false, levels: {}}),
+  getDecorSlots = () => ({}),
   getMemory = () => [],
   getRoomGrowth,
   isOnboardingOpen = () => false,
@@ -143,9 +145,10 @@ export function createDailyReturnPanel({
     wonderCollected = true;
     onUpdatePref({bayAlmanac: res.almanac});
     if (!silent) {
-      onChime('stamp');
+      onChime((activeWonder.rarityRank ?? 1) >= 3 ? 'complete' : 'stamp');
+      const prefix = (activeWonder.rarityRank ?? 1) >= 4 ? '传说奇观！' : (activeWonder.rarityRank ?? 1) >= 3 ? '珍稀奇观！' : '';
       toast(res.isFirstDiscovery
-        ? `首次遇见「${activeWonder.label}」，已收入海湾图鉴！`
+        ? `${prefix}首次遇见「${activeWonder.label}」，已收入海湾图鉴！`
         : `再次遇见「${activeWonder.label}」，已记入海湾图鉴（第 ${res.entry.count} 次）。`
       );
     }
@@ -168,7 +171,7 @@ export function createDailyReturnPanel({
     onTriggerBayWonder(wonder.id);
     renderWonderPill();
 
-    const durationMs = wonder.id === 'rainbow' ? 14000 : wonder.id === 'gulls' ? 10000 : 8500;
+    const durationMs = wonder.durationMs ?? (wonder.id === 'rainbow' ? 14000 : wonder.id === 'gulls' ? 10000 : 9000);
     wonderTimer = setTimeout(() => {
       if (autoCollectOnEnd && activeWonder && !wonderCollected) {
         collectActiveWonder({silent: true});
@@ -202,10 +205,14 @@ export function createDailyReturnPanel({
 
     if (focusAccumMs >= nextEncounterMs && !activeWonder) {
       const growth = getRoomGrowth();
+      const soundState = getSoundState() ?? {playing: false, levels: {}};
       const wonder = pickFocusBayWonder({
         atmo: getAtmosphereInfo(),
         almanac: currentAlmanac(),
-        whaleUnlocked: growth.whaleUnlocked
+        whaleUnlocked: growth.whaleUnlocked,
+        soundPlaying: Boolean(soundState.playing),
+        soundLevels: soundState.levels ?? {},
+        decorSlots: getDecorSlots() ?? {}
       });
       triggerWonderEncounter(wonder, {autoCollectOnEnd: true});
       // Subsequent wonders spaced quietly every 6-10 minutes

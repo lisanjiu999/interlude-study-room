@@ -79,15 +79,24 @@ export async function hydrangeas() {
   bushMesh.renderOrder = -1;
 
   let currentBloom = 0;
+  let rustleBoost = 0;
 
   return {
     mesh: bushMesh,
-    update(t, wind, night, targetBloom = 1) {
+    triggerRustle(strength = 1.45) {
+      rustleBoost = Math.max(rustleBoost, T.MathUtils.clamp(strength, 0.3, 2.2));
+    },
+    update(t, wind, night, targetBloom = 1, dt = 1 / 30) {
       const target = T.MathUtils.clamp(targetBloom, 0, 1);
       currentBloom += (target - currentBloom) * 0.12;
       if (Math.abs(target - currentBloom) < 0.002) currentBloom = target;
-      uniforms.clock.value = t;
-      uniforms.breeze.value = wind;
+      if (rustleBoost > 0.002) {
+        rustleBoost = Math.max(0, rustleBoost * Math.exp(-Math.max(0.001, dt) * 2.4) - 0.004);
+      } else {
+        rustleBoost = 0;
+      }
+      uniforms.clock.value = t + rustleBoost * 0.45;
+      uniforms.breeze.value = wind + rustleBoost;
       uniforms.dusk.value = night;
       uniforms.bloom.value = currentBloom;
     },

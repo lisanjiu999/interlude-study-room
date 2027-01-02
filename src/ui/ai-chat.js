@@ -25,6 +25,7 @@ const MAX_HISTORY = 12;
 export function createAIChatPanel({
   getState,
   getIsNight,
+  getRoomContext = () => ({}),
   onBeforeSend = () => {},
   onListeningChange = () => {},
   onCompanionReply,
@@ -427,14 +428,18 @@ export function createAIChatPanel({
     history = [...history, {role: 'user', text: message}].slice(-MAX_HISTORY);
     renderHistory();
 
+    const liveContext = {
+      ...(getRoomContext?.() ?? {}),
+      note: getState().active?.note || $('note')?.value?.trim() || '',
+      isNight: getIsNight()
+    };
+
     try {
-      const state = getState();
-      const note = state.active?.note || $('note')?.value?.trim() || '';
       const reply = await chatWithCompanion({
         message,
         history: history.slice(0, -1),
         config,
-        context: {note, isNight: getIsNight()},
+        context: liveContext,
         memory
       });
       history = [...history, {role: 'assistant', text: reply.text}].slice(-MAX_HISTORY);
@@ -445,7 +450,7 @@ export function createAIChatPanel({
       const fallback = await chatWithCompanion({
         message,
         config: defaultAIConfig(),
-        context: {note: getState().active?.note || '', isNight: getIsNight()},
+        context: liveContext,
         memory
       });
       history = [...history, {role: 'assistant', text: fallback.text}].slice(-MAX_HISTORY);

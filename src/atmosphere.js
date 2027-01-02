@@ -116,6 +116,20 @@ export function createAtmosphere(seatLampPools = null) {
         vec3 color = vec3(0.0);
         float alpha = 0.0;
 
+        // Subtle wind-swayed sea-light & foliage dappled caustics on sunlit floor/walls in clear daylight
+        if (motes > 0.02 && night < 0.35 && cloud < 0.55) {
+          float floorPatch = smoothstep(0.04, 0.34, 1.0 - uv.y) * smoothstep(0.12, 0.62, uv.x) * (1.0 - smoothstep(0.76, 0.98, uv.x));
+          float waveA = sin(uv.x * 16.0 - time * 0.42 + sin(uv.y * 9.0 + time * 0.25));
+          float waveB = cos(uv.y * 14.0 + uv.x * 7.0 + time * 0.31);
+          float caustic = smoothstep(0.28, 0.92, 0.5 + 0.5 * waveA * waveB) * floorPatch;
+          float caAlpha = caustic * motes * (1.0 - night * 2.2) * (1.0 - cloud) * 0.068;
+          if (caAlpha > 0.001) {
+            vec3 caCol = mix(vec3(1.0, 0.96, 0.86), vec3(1.0, 0.82, 0.56), dusk);
+            color += caCol * caAlpha;
+            alpha += caAlpha;
+          }
+        }
+
         // Night fallback grading (when no baked night plate is active)
         if (nightGrade > 0.002) {
           vec3 shadowTint = vec3(0.025, 0.042, 0.076);
@@ -204,15 +218,16 @@ export function createAtmosphere(seatLampPools = null) {
 
       float rainLayer(vec2 uv, float cols, float speed, float slant, float seed) {
         vec2 p = vec2(uv.x + uv.y * slant, uv.y);
-        vec2 grid = vec2(p.x * cols, p.y * cols * 0.18 + time * speed);
+        vec2 grid = vec2(p.x * cols, p.y * cols * 0.16 + time * speed);
         vec2 id = floor(grid);
         vec2 f = fract(grid);
         float rnd = hash21(id + seed);
-        if (rnd > 0.34) return 0.0;
+        if (rnd > 0.30) return 0.0;
         float xOffset = 0.22 + 0.56 * fract(rnd * 17.3);
         float dx = abs(f.x - xOffset);
-        float streak = (1.0 - smoothstep(0.0, 0.085, dx)) * smoothstep(0.0, 0.25, f.y) * (1.0 - smoothstep(0.28, 1.0, f.y));
-        return streak * (0.45 + 0.55 * fract(rnd * 9.1));
+        // Finer, softer rain filaments to avoid thick pasted streaks against night arches
+        float streak = (1.0 - smoothstep(0.0, 0.046, dx)) * smoothstep(0.0, 0.22, f.y) * (1.0 - smoothstep(0.24, 1.0, f.y));
+        return streak * (0.40 + 0.60 * fract(rnd * 9.1));
       }
 
       // Subtle slow-sliding droplets & wet trails clinging strictly to the exterior window glass panes.
@@ -331,26 +346,26 @@ export function createAtmosphere(seatLampPools = null) {
         float slant = 0.08 + wind * 0.14;
         float drops = 0.0;
         if (rain > 0.01 && glassPane > 0.01) {
-          drops += rainLayer(uv, 46.0, 1.85 + rain * 1.1, slant, 1.3) * 0.55;
-          drops += rainLayer(uv, 78.0, 2.55 + rain * 1.5, slant * 1.15, 7.9) * 0.42;
-          drops *= rain * (0.65 + 0.35 * skyGrad) * glassPane;
-          vec3 rainColor = mix(vec3(0.86, 0.92, 0.96), vec3(0.64, 0.78, 0.94), night);
-          rainColor = mix(rainColor, vec3(0.98, 0.84, 0.68), dusk * 0.45);
-          float rainAlpha = clamp(drops * (0.36 + night * 0.28), 0.0, 0.44);
+          drops += rainLayer(uv, 62.0, 1.95 + rain * 1.1, slant, 1.3) * 0.52;
+          drops += rainLayer(uv, 102.0, 2.75 + rain * 1.5, slant * 1.12, 7.9) * 0.38;
+          drops *= rain * (0.60 + 0.40 * skyGrad) * glassPane;
+          vec3 rainColor = mix(vec3(0.84, 0.90, 0.96), vec3(0.56, 0.72, 0.90), night);
+          rainColor = mix(rainColor, vec3(0.96, 0.82, 0.68), dusk * 0.45);
+          float rainAlpha = clamp(drops * (0.24 + night * 0.18), 0.0, 0.30);
           outColor += rainColor * rainAlpha;
           outAlpha += rainAlpha;
 
-          // Tactile sliding droplets on the conservatory window glass
-          float dropIntensity = smoothstep(0.12, 0.85, rain);
+          // Tactile sliding droplets on the conservatory window glass (crisper specular beads)
+          float dropIntensity = smoothstep(0.10, 0.82, rain);
           if (dropIntensity > 0.01) {
             vec2 d1 = glassDropletLayer(uv, vec2(26.0, 13.0), 0.16 + rain * 0.14, 2.7);
             vec2 d2 = glassDropletLayer(uv, vec2(44.0, 21.0), 0.11 + rain * 0.10, 9.4);
-            float beadMask = clamp((d1.x * 0.68 + d2.x * 0.48) * dropIntensity * glassPane, 0.0, 1.0);
-            float glintMask = clamp((d1.y * 0.9 + d2.y * 0.65) * dropIntensity * glassPane, 0.0, 1.0);
-            vec3 beadCol = mix(vec3(0.84, 0.92, 0.98), vec3(0.54, 0.68, 0.84), night);
-            vec3 glintCol = mix(vec3(0.98, 0.99, 1.0), vec3(1.0, 0.88, 0.66), max(night * 0.78, dusk * 0.72));
-            float beadAlpha = beadMask * (0.20 + night * 0.16);
-            float glintAlpha = glintMask * (0.32 + night * 0.34);
+            float beadMask = clamp((d1.x * 0.76 + d2.x * 0.54) * dropIntensity * glassPane, 0.0, 1.0);
+            float glintMask = clamp((d1.y * 1.05 + d2.y * 0.78) * dropIntensity * glassPane, 0.0, 1.0);
+            vec3 beadCol = mix(vec3(0.86, 0.93, 0.99), vec3(0.58, 0.72, 0.88), night);
+            vec3 glintCol = mix(vec3(0.99, 1.0, 1.0), vec3(1.0, 0.90, 0.68), max(night * 0.82, dusk * 0.75));
+            float beadAlpha = beadMask * (0.24 + night * 0.22);
+            float glintAlpha = glintMask * (0.40 + night * 0.42);
             outColor += beadCol * beadAlpha + glintCol * glintAlpha;
             outAlpha += beadAlpha + glintAlpha;
           }

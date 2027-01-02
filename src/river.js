@@ -41,6 +41,8 @@ export async function riverSurface(seats) {
     whaleCenter: {value: 0.905},
     rainbowPhase: {value: 0},
     gullFlockPhase: {value: 0},
+    specialType: {value: 0},
+    specialPhase: {value: 0},
     crop: {value: new T.Vector4()},
     orientation: {value: new T.Matrix3()},
     camPos: {value: new T.Vector3(1.3, 1.31, 0.64)},
@@ -59,7 +61,150 @@ export async function riverSurface(seats) {
       uniform mat3 orientation;
       uniform vec3 camPos;
       uniform vec2 lens;
-      uniform float time, night, dusk, dawn, whalePhase, whaleCenter, rainbowPhase, gullFlockPhase;
+      uniform float time, night, dusk, dawn, whalePhase, whaleCenter, rainbowPhase, gullFlockPhase, specialType, specialPhase;
+
+      // Sky-layer procedural wonders: 2=meteors, 3=aurora-veil, 4=fireflies, 5=sun-pillar, 6=moon-halo, 7=storm-petrel, 8=morning-mist-sail, 9=cloud-whale
+      vec4 baySpecialSky(float heading, float lat, float kind, float phase, float isNight, float isDusk) {
+        if (phase <= 0.001 || phase >= 0.999 || kind < 1.5) return vec4(0.0);
+        float env = smoothstep(0.0, 0.14, phase) * (1.0 - smoothstep(0.84, 1.0, phase));
+
+        // 2: Lighthouse Meteor Shower
+        if (kind < 2.5) {
+          vec3 col = vec3(0.0);
+          float alpha = 0.0;
+          for (int i = 0; i < 4; i++) {
+            float fi = float(i);
+            float t0 = 0.06 + fi * 0.20;
+            float lp = clamp((phase - t0) / 0.28, 0.0, 1.0);
+            if (lp <= 0.001 || lp >= 0.999) continue;
+            float startH = 0.56 + fi * 0.13 + sin(fi * 4.1) * 0.04;
+            float startL = 0.23 + mod(fi, 2.0) * 0.055;
+            vec2 dir = normalize(vec2(0.84, -0.54));
+            vec2 head = vec2(startH, startL) + dir * (lp * 0.34);
+            vec2 rel = vec2(heading, lat) - head;
+            float along = dot(rel, -dir);
+            float perp = abs(rel.x * (-dir.y) + rel.y * dir.x);
+            float tailLen = 0.10 + 0.04 * sin(fi * 2.3);
+            float trail = smoothstep(0.0, 0.008, along) * (1.0 - smoothstep(0.008, tailLen, along)) * exp(-pow(perp / 0.0032, 2.0));
+            float spark = exp(-pow(length(rel) / 0.0065, 2.0));
+            float mFade = sin(lp * 3.14159265);
+            float intensity = (trail * 0.85 + spark * 1.35) * mFade;
+            col += mix(vec3(0.86, 0.94, 1.0), vec3(1.0, 0.95, 0.78), spark) * intensity;
+            alpha += intensity;
+          }
+          alpha = clamp(alpha * env, 0.0, 0.95);
+          return vec4(col / max(alpha, 0.001), alpha);
+        }
+
+        // 3: Aurora Veil Curtain
+        if (kind < 3.5) {
+          if (lat < 0.01) return vec4(0.0);
+          float band = smoothstep(0.02, 0.12, lat) * (1.0 - smoothstep(0.24, 0.42, lat));
+          float w1 = sin(heading * 9.5 + time * 0.35 + sin(heading * 4.0 - time * 0.22));
+          float w2 = cos(heading * 14.0 - time * 0.48 + lat * 6.0);
+          float curtain = smoothstep(-0.15, 0.85, 0.5 + 0.5 * w1) * (0.55 + 0.45 * smoothstep(-0.2, 0.9, w2));
+          float rays = 0.65 + 0.35 * sin(heading * 34.0 + time * 0.9);
+          vec3 greenCol = vec3(0.24, 0.92, 0.70);
+          vec3 violetCol = vec3(0.62, 0.44, 0.96);
+          vec3 aCol = mix(greenCol, violetCol, smoothstep(0.08, 0.28, lat) * 0.75);
+          float aAlpha = band * curtain * rays * env * mix(0.24, 0.52, isNight);
+          return vec4(aCol, clamp(aAlpha, 0.0, 0.62));
+        }
+
+        // 4: Coastal Fireflies
+        if (kind < 4.5) {
+          vec3 col = vec3(1.0, 0.90, 0.46);
+          float glow = 0.0;
+          for (int i = 0; i < 8; i++) {
+            float fi = float(i);
+            float fx = 0.52 + mod(fi * 0.113, 0.56) + 0.025 * sin(time * 0.72 + fi * 2.1);
+            float fy = 0.015 + mod(fi * 0.053, 0.14) + 0.016 * cos(time * 0.86 + fi * 1.7);
+            float d = length(vec2(heading - fx, (lat - fy) * 1.15));
+            float pulse = 0.42 + 0.58 * (0.5 + 0.5 * sin(time * 2.8 + fi * 3.7));
+            glow += (exp(-pow(d / 0.0045, 2.0)) * 0.95 + exp(-pow(d / 0.016, 2.0)) * 0.36) * pulse;
+          }
+          float alpha = clamp(glow * env * mix(0.68, 0.95, max(isNight, isDusk)), 0.0, 0.92);
+          return vec4(col, alpha);
+        }
+
+        // 5: Golden Sunset Pillar Sky Glow
+        if (kind < 5.5) {
+          float sunGlow = exp(-pow((heading - 0.80) / 0.20, 2.0)) * exp(-pow((lat - 0.03) / 0.11, 2.0));
+          float core = exp(-pow(length(vec2((heading - 0.80) * 0.85, lat - 0.035)) / 0.045, 2.0));
+          vec3 col = mix(vec3(1.0, 0.62, 0.28), vec3(1.0, 0.92, 0.64), core);
+          return vec4(col, clamp((sunGlow * 0.40 + core * 0.45) * env, 0.0, 0.72));
+        }
+
+        // 6: Moon Halo Ring
+        if (kind < 6.5) {
+          vec2 mp = vec2((heading - 0.84) * 0.88, lat - 0.175);
+          float r = length(mp);
+          float disc = 1.0 - smoothstep(0.019, 0.024, r);
+          float softGlow = exp(-pow(r / 0.055, 2.0)) * 0.34;
+          float ring = exp(-pow((r - 0.072) / 0.010, 2.0)) * 0.36;
+          float outerRing = exp(-pow((r - 0.084) / 0.008, 2.0)) * 0.18;
+          vec3 col = mix(vec3(0.76, 0.88, 1.0), vec3(1.0, 0.97, 0.88), clamp(disc + softGlow, 0.0, 1.0));
+          col = mix(col, vec3(0.95, 0.84, 0.72), outerRing * 1.4);
+          float a = clamp((disc * 0.92 + softGlow + ring + outerRing) * env * mix(0.45, 0.95, isNight), 0.0, 0.94);
+          return vec4(col, a);
+        }
+
+        // 7: Storm Petrels Skimming the Gale
+        if (kind < 7.5) {
+          float sCross = mix(1.18, 0.42, phase);
+          if (abs(heading - sCross) > 0.28) return vec4(0.0);
+          vec2 base = vec2(heading - sCross, lat - 0.045 - 0.012 * sin(time * 1.4));
+          float pf = 0.0;
+          for (int i = 0; i < 5; i++) {
+            float fi = float(i);
+            vec2 off = vec2((fi - 2.0) * 0.036, sin(fi * 2.1 + time * 1.6) * 0.016);
+            vec2 bp = (base - off) / (0.0095 - fi * 0.0005);
+            float rx = abs(bp.x);
+            if (rx < 1.15 && abs(bp.y) < 1.0) {
+              float wing = rx * (0.12 + 0.44 * sin(time * 14.5 + fi * 1.9)) + 0.16 * sin(3.8 * rx);
+              pf += (1.0 - smoothstep(0.025, 0.14, abs(bp.y - wing) + 0.045 * rx)) * (1.0 - smoothstep(0.82, 1.05, rx));
+            }
+          }
+          vec3 col = mix(vec3(0.10, 0.15, 0.22), vec3(0.76, 0.84, 0.92), isNight * 0.8);
+          return vec4(col, clamp(min(1.0, pf) * env * 0.82, 0.0, 0.85));
+        }
+
+        // 8: Morning Mist Twin Sails
+        if (kind < 8.5) {
+          float driftA = mix(0.64, 0.96, phase);
+          float driftB = mix(0.54, 0.84, phase);
+          float sailMask = 0.0;
+          for (int i = 0; i < 2; i++) {
+            float cx = i == 0 ? driftA : driftB;
+            float sc = i == 0 ? 1.0 : 0.78;
+            vec2 sp = vec2((heading - cx) / (0.022 * sc), (lat - 0.002) / (0.042 * sc));
+            if (sp.y >= 0.0 && sp.y <= 1.0 && abs(sp.x) <= 1.0) {
+              float tri = step(-0.35 * (1.0 - sp.y), sp.x) * step(sp.x, 0.72 * (1.0 - sp.y));
+              sailMask = max(sailMask, tri * (i == 0 ? 0.85 : 0.65));
+            }
+          }
+          vec3 col = mix(vec3(0.98, 0.95, 0.90), vec3(0.72, 0.82, 0.92), isNight);
+          return vec4(col, sailMask * env * 0.78);
+        }
+
+        // 9: Cloud Whale Dream in High Sky
+        float wx = mix(0.56, 1.04, phase);
+        float wy = 0.165 + 0.015 * sin(phase * 6.2831);
+        vec2 cp = vec2(heading - wx, lat - wy);
+        float arch = -0.008 * (cp.x / 0.085) * (cp.x / 0.085);
+        vec2 bp = vec2(cp.x / 0.095, (cp.y - arch) / mix(0.026, 0.009, smoothstep(0.35, -0.95, cp.x / 0.095)));
+        float body = 1.0 - smoothstep(0.62, 1.08, length(bp));
+        vec2 tp = cp - vec2(-0.086, -0.004);
+        float fluke = max(
+          1.0 - smoothstep(0.007, 0.020, length(vec2((tp.x + 0.008) * 1.1, tp.y - 0.018))),
+          1.0 - smoothstep(0.007, 0.020, length(vec2((tp.x + 0.007) * 1.1, tp.y + 0.016)))
+        );
+        float cloudNoise = 0.78 + 0.22 * sin(heading * 46.0 + lat * 32.0 + time * 0.6);
+        float mask = clamp(max(body, fluke * 0.85) * cloudNoise, 0.0, 1.0);
+        vec3 col = mix(vec3(0.99, 0.97, 0.93), vec3(1.0, 0.84, 0.66), isDusk * 0.75);
+        col = mix(col, vec3(0.70, 0.84, 0.98), isNight * 0.65);
+        return vec4(col, mask * env * 0.64);
+      }
 
       // Bay Almanac Wonder: Watercolor rainbow arc spanning gently across the lighthouse bay sky.
       vec4 bayRainbow(float heading, float lat, float phase, float isNight) {
@@ -226,7 +371,7 @@ export async function riverSurface(seats) {
         vec3 ray = normalize(orientation * vec3((2.0 * uv - 1.0) / lens, -1.0));
 
         if (currentMap.r > 0.004) {
-          if (night > 0.999 && whalePhase <= 0.001 && rainbowPhase <= 0.001 && gullFlockPhase <= 0.001) discard;
+          if (night > 0.999 && whalePhase <= 0.001 && rainbowPhase <= 0.001 && gullFlockPhase <= 0.001 && specialPhase <= 0.001) discard;
           if (night > 0.001) moon = texture2D(evening, uv).rgb;
           float heading = atan(-ray.z, -ray.x);
           float lat = asin(ray.y);
@@ -265,6 +410,13 @@ export async function riverSurface(seats) {
           if (whaleSky.a > 0.005) {
             clouds = mix(clouds, whaleSky.rgb, whaleSky.a);
             moon = mix(moon, whaleSky.rgb, whaleSky.a * 0.92);
+          }
+          if (specialPhase > 0.001) {
+            vec4 spSky = baySpecialSky(heading, lat, specialType, specialPhase, night, dusk);
+            if (spSky.a > 0.004) {
+              clouds = mix(clouds, spSky.rgb, spSky.a);
+              moon = mix(moon, spSky.rgb, spSky.a * 0.96);
+            }
           }
           color = mix(texture2D(plate, uv).rgb, clouds, smoothstep(0.12, 1.0, currentMap.r));
         } else {
@@ -393,6 +545,22 @@ export async function riverSurface(seats) {
             }
           }
 
+          // Special Bay Wonders on Sea Surface: 1=blue-tears bioluminescence, 3=aurora reflection, 5=golden sun pillar, 6=moon path
+          float spEnv = specialPhase > 0.001 ? smoothstep(0.0, 0.14, specialPhase) * (1.0 - smoothstep(0.84, 1.0, specialPhase)) : 0.0;
+          float seaHeading = spEnv > 0.001 ? atan(-ray.z, -ray.x) : 0.0;
+          if (spEnv > 0.001 && specialType > 4.5 && specialType < 5.5) {
+            // 5: Golden Sunset Pillar shimmering across the bay water
+            float pillar = exp(-pow((seaHeading - 0.80) / mix(0.16, 0.075, smoothstep(14.0, 140.0, dist)), 2.0));
+            float shimmer = 0.55 + 0.45 * sin(worldXZ.x * 2.4 + worldXZ.y * 1.9 + t * 3.1);
+            sea += vec3(1.0, 0.72, 0.30) * pillar * shimmer * spEnv * 0.62;
+          } else if (spEnv > 0.001 && specialType > 0.5 && specialType < 1.5) {
+            // 1: Blue Tears Bioluminescence visible even in twilight
+            float bioCell = voronoi(worldXZ * 0.45 + vec2(t * 0.18, -t * 0.12), t * 1.35);
+            float bioBand = clamp(shoreContact * 1.35 + smoothstep(0.18, 0.62, hC) * (1.0 - smoothstep(18.0, 95.0, dist)) * 0.72, 0.0, 1.0);
+            float bioGlow = smoothstep(0.32, 0.84, bioCell) * bioBand * spEnv;
+            sea += vec3(0.08, 0.72, 1.0) * bioGlow * 0.55;
+          }
+
           color = mix(stillPlate, sea, edgeSoft);
 
           // Night Stylized Moonlight Water
@@ -408,6 +576,24 @@ export async function riverSurface(seats) {
             if (shoreContact > 0.02) {
               float nFoam = smoothstep(0.45, 0.62, shoreContact);
               nightSea = mix(nightSea, vec3(0.14, 0.24, 0.36), nFoam * 0.55);
+            }
+            if (spEnv > 0.001) {
+              if (specialType > 0.5 && specialType < 1.5) {
+                // 1: Vivid Starlight Blue Tears bioluminescent surf
+                float bioCell = voronoi(worldXZ * 0.48 + vec2(t * 0.20, -t * 0.14), t * 1.45);
+                float waveCrest = smoothstep(0.14, 0.58, hC) * (1.0 - smoothstep(14.0, 108.0, dist));
+                float bioMask = clamp(shoreContact * 1.55 + waveCrest * 0.85, 0.0, 1.0);
+                float spark = smoothstep(0.30, 0.86, bioCell) * (0.65 + 0.35 * sin(worldXZ.x * 2.1 + t * 2.8));
+                nightSea += vec3(0.10, 0.82, 1.0) * bioMask * spark * spEnv * 0.92;
+              } else if (specialType > 2.5 && specialType < 3.5) {
+                // 3: Emerald & violet aurora shimmer reflected on night water
+                float aurRefl = (0.5 + 0.5 * sin(seaHeading * 8.0 + t * 0.45)) * smoothstep(20.0, 130.0, dist);
+                nightSea += mix(vec3(0.12, 0.56, 0.44), vec3(0.36, 0.24, 0.64), 0.5 + 0.5 * sin(seaHeading * 5.0)) * aurRefl * spEnv * 0.34;
+              } else if (specialType > 5.5 && specialType < 6.5) {
+                // 6: Luminous silver moon-halo reflection column
+                float mCol = exp(-pow((seaHeading - 0.84) / 0.11, 2.0)) * (0.6 + 0.4 * sin(worldXZ.y * 2.3 + t * 2.5));
+                nightSea += vec3(0.68, 0.82, 0.96) * mCol * spEnv * 0.46;
+              }
             }
             if (whaleSea.a > 0.005) {
               nightSea = mix(nightSea, whaleSea.rgb, whaleSea.a * 0.94);
@@ -444,6 +630,21 @@ export async function riverSurface(seats) {
   let gullFlockElapsed = 0;
   const GULL_FLOCK_DURATION = 9.5;
 
+  const SPECIAL_WONDERS = {
+    'blue-tears': {code: 1, duration: 14.0},
+    'meteors': {code: 2, duration: 11.5},
+    'aurora-veil': {code: 3, duration: 15.5},
+    'fireflies': {code: 4, duration: 12.5},
+    'sun-pillar': {code: 5, duration: 13.0},
+    'moon-halo': {code: 6, duration: 13.5},
+    'storm-petrel': {code: 7, duration: 10.5},
+    'morning-mist-sail': {code: 8, duration: 12.0},
+    'cloud-whale': {code: 9, duration: 14.5}
+  };
+  let specialActive = false;
+  let specialElapsed = 0;
+  let specialDuration = 12.0;
+
   function startBreach() {
     whaleActive = true;
     whaleElapsed = 0;
@@ -463,10 +664,22 @@ export async function riverSurface(seats) {
     u.gullFlockPhase.value = 0.002;
   }
 
+  function startSpecialWonder(id) {
+    const spec = SPECIAL_WONDERS[id];
+    if (!spec) return false;
+    specialActive = true;
+    specialElapsed = 0;
+    specialDuration = spec.duration;
+    u.specialType.value = spec.code;
+    u.specialPhase.value = 0.002;
+    return true;
+  }
+
   function triggerBayWonder(id) {
     if (id === 'rainbow') startRainbow();
     else if (id === 'gulls') startGullFlock();
     else if (id === 'whale') startBreach();
+    else startSpecialWonder(id);
   }
 
   return {
@@ -538,6 +751,17 @@ export async function riverSurface(seats) {
             u.gullFlockPhase.value = 0;
           } else {
             u.gullFlockPhase.value = gullFlockElapsed / GULL_FLOCK_DURATION;
+          }
+        }
+        if (specialActive) {
+          specialElapsed += dt;
+          if (specialElapsed >= specialDuration) {
+            specialActive = false;
+            specialElapsed = 0;
+            u.specialPhase.value = 0;
+            u.specialType.value = 0;
+          } else {
+            u.specialPhase.value = specialElapsed / specialDuration;
           }
         }
       }

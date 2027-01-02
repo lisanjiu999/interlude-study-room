@@ -24,7 +24,7 @@ const SHEET_ROUTES = {
   settings: '/settings'
 };
 
-export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () => {}, canOpen = () => true, onToggleTimer = () => {}, onTabSwitch = () => {}} = {}) {
+export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () => {}, canOpen = () => true, onToggleTimer = () => {}, onToggleMini = () => {}, onTabSwitch = () => {}} = {}) {
   const stage = $('stage'), sheet = $('sheet');
   let seat = readSeat() === 'computer' ? 'computer' : 'sofa';
   let pack = DEFAULT_ROOM_PACK;
@@ -201,6 +201,7 @@ export function roomUI(onSeat, onSheet, {beforeSwap = () => {}, afterSwap = () =
     if (e.key.toLowerCase() === 'h') hide(!stage.classList.contains('hidden-hud'));
     if (e.key.toLowerCase() === 'c') swap();
     if (e.key.toLowerCase() === 'b') show('journal');
+    if (e.key.toLowerCase() === 'p') onToggleMini();
   });
 
   place();
